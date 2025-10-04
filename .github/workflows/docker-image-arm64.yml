@@ -43,7 +43,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            calciumion/new-api
+            llmhubteam/llm-hub
             ghcr.io/${{ github.repository }}
 
       - name: Build and push Docker images
