@@ -39,6 +39,13 @@ export function getLogo() {
   return logo;
 }
 
+// 设置 favicon--LLM Hub
+export function getFavicon() {
+    let favicon = localStorage.getItem('favicon');
+    if (!favicon) return '/favicon.png';
+    return favicon;
+}
+
 export function getUserIdFromLocalStorage() {
   let user = localStorage.getItem('user');
   if (!user) return -1;

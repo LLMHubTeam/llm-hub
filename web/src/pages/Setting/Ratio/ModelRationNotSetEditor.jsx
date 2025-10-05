@@ -191,6 +191,7 @@ export default function ModelRatioNotSetEditor(props) {
     {
       title: t('模型名称'),
       dataIndex: 'name',
+      width: 360,
       key: 'name',
     },
     {

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
 import { useSetTheme, useTheme, useActualTheme } from '../../context/Theme';
-import { getLogo, getSystemName, API, showSuccess } from '../../helpers';
+import { getFavicon, getLogo, getSystemName, API, showSuccess } from '../../helpers';
 import { useIsMobile } from './useIsMobile';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { useMinimumLoadingTime } from './useMinimumLoadingTime';
@@ -24,7 +24,7 @@ export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
   const isLoading = useMinimumLoadingTime(loading, 200);
 
   const systemName = getSystemName();
-  const logo = getLogo();
+  const logo = getFavicon();
   const currentDate = new Date();
   const isNewYear = currentDate.getMonth() === 0 && currentDate.getDate() === 1;
 

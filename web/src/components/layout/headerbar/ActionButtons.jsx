@@ -31,7 +31,8 @@ const ActionButtons = ({
         t={t}
       />
 
-      <ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />
+      {/*隐藏主题切换按钮--LLM Hub*/}
+      {/*<ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />*/}
 
       <LanguageSelector
         currentLang={currentLang}

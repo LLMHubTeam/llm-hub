@@ -1,345 +1,484 @@
-import React, { useContext, useEffect, useState } from 'react';
-import {
-  Button,
-  Typography,
-  Input,
-  ScrollList,
-  ScrollItem,
-} from '@douyinfe/semi-ui';
-import { API, showError, copy, showSuccess } from '../../helpers';
-import { useIsMobile } from '../../hooks/common/useIsMobile';
-import { API_ENDPOINTS } from '../../constants/common.constant';
-import { StatusContext } from '../../context/Status';
-import { useActualTheme } from '../../context/Theme';
-import { marked } from 'marked';
-import { useTranslation } from 'react-i18next';
-import {
-  IconGithubLogo,
-  IconPlay,
-  IconFile,
-  IconCopy,
-} from '@douyinfe/semi-icons';
-import { Link } from 'react-router-dom';
+import React, {useContext, useEffect, useState} from 'react';
+import {Button, Input, Typography} from '@douyinfe/semi-ui';
+import {API, copy, showError, showSuccess} from '../../helpers';
+import {useIsMobile} from '../../hooks/common/useIsMobile';
+import {StatusContext} from '../../context/Status';
+import {useActualTheme} from '../../context/Theme';
+import {marked} from 'marked';
+import {useTranslation} from 'react-i18next';
+import {IconCopy, IconPlay} from '@douyinfe/semi-icons';
+import {Code, Globe, Shield, Zap} from 'lucide-react';
+import {Link} from 'react-router-dom';
 import NoticeModal from '../../components/layout/NoticeModal';
 import {
-  Moonshot,
-  OpenAI,
-  XAI,
-  Zhipu,
-  Volcengine,
-  Cohere,
-  Claude,
-  Gemini,
-  Suno,
-  Minimax,
-  Wenxin,
-  Spark,
-  Qingyan,
-  DeepSeek,
-  Qwen,
-  Midjourney,
-  Grok,
-  AzureAI,
-  Hunyuan,
-  Xinference,
+    Claude,
+    Cline,
+    Cursor,
+    DeepSeek,
+    Dify,
+    Doc2X,
+    Doubao,
+    FastGPT,
+    Gemini,
+    Gradio,
+    Grok,
+    Kimi,
+    LobeHub,
+    N8n,
+    OpenAI,
+    OpenWebUI,
+    Qwen,
+    Zhipu
 } from '@lobehub/icons';
 
-const { Text } = Typography;
+const {Text} = Typography;
 
 const Home = () => {
-  const { t, i18n } = useTranslation();
-  const [statusState] = useContext(StatusContext);
-  const actualTheme = useActualTheme();
-  const [homePageContentLoaded, setHomePageContentLoaded] = useState(false);
-  const [homePageContent, setHomePageContent] = useState('');
-  const [noticeVisible, setNoticeVisible] = useState(false);
-  const isMobile = useIsMobile();
-  const isDemoSiteMode = statusState?.status?.demo_site_enabled || false;
-  const docsLink = statusState?.status?.docs_link || '';
-  const serverAddress =
-    statusState?.status?.server_address || `${window.location.origin}`;
-  const endpointItems = API_ENDPOINTS.map((e) => ({ value: e }));
-  const [endpointIndex, setEndpointIndex] = useState(0);
-  const isChinese = i18n.language.startsWith('zh');
+    const {t, i18n} = useTranslation();
+    const [statusState] = useContext(StatusContext);
+    const actualTheme = useActualTheme();
+    const [homePageContentLoaded, setHomePageContentLoaded] = useState(false);
+    const [homePageContent, setHomePageContent] = useState('');
+    const [noticeVisible, setNoticeVisible] = useState(false);
+    const [statsCounter, setStatsCounter] = useState({requests: 0, users: 0, models: 0});
+    const [isVisible, setIsVisible] = useState(false);
+    const isMobile = useIsMobile();
+    const isDemoSiteMode = statusState?.status?.demo_site_enabled || false;
+    const docsLink = statusState?.status?.docs_link || '';
+    const serverAddress = 'https://api.llmhub.com.cn';
+    const isChinese = i18n.language.startsWith('zh');
 
-  const displayHomePageContent = async () => {
-    setHomePageContent(localStorage.getItem('home_page_content') || '');
-    const res = await API.get('/api/home_page_content');
-    const { success, message, data } = res.data;
-    if (success) {
-      let content = data;
-      if (!data.startsWith('https://')) {
-        content = marked.parse(data);
-      }
-      setHomePageContent(content);
-      localStorage.setItem('home_page_content', content);
-
-      // 如果内容是 URL，则发送主题模式
-      if (data.startsWith('https://')) {
-        const iframe = document.querySelector('iframe');
-        if (iframe) {
-          iframe.onload = () => {
-            iframe.contentWindow.postMessage({ themeMode: actualTheme }, '*');
-            iframe.contentWindow.postMessage({ lang: i18n.language }, '*');
-          };
+    // 用户评价数据 - 更新内容，移除avatar和星级
+    const testimonials = [
+        {
+            name: t('张伟'),
+            role: t('AI创业公司CTO'),
+            content: t('使用这个网关后，我们的API调用成本降低了60%，稳定性也大幅提升。')
+        },
+        {
+            name: t('徐港'),
+            role: t('独立开发者'),
+            content: t('集成非常简单，几分钟就完成了迁移，现在可以随意切换不同的AI模型。')
+        },
+        {
+            name: t('黄婕'),
+            role: t('产品经理'),
+            content: t('统一的API接口让我们的开发效率提升了300%，强烈推荐！')
+        },
+        {
+            name: t('陈金国'),
+            role: t('培训机构负责人'),
+            content: t('通过AI分析，我们能精准发现每个学生的学习弱项，个性化教学效果显著提升。')
+        },
+        {
+            name: t('李岩'),
+            role: t('研究生'),
+            content: t('AI帮助我大幅提升了论文写作效率，从文献综述到语言润色都很有帮助。')
+        },
+        {
+            name: t('王伟'),
+            role: t('电商平台运营总监'),
+            content: t('自从接入这个AI网关，我们的客户服务响应时间缩短了70%，用户满意度大幅提升。')
         }
-      }
-    } else {
-      showError(message);
-      setHomePageContent('加载首页内容失败...');
-    }
-    setHomePageContentLoaded(true);
-  };
+    ];
 
-  const handleCopyBaseURL = async () => {
-    const ok = await copy(serverAddress);
-    if (ok) {
-      showSuccess(t('已复制到剪切板'));
-    }
-  };
+    // 统计数字动画
+    useEffect(() => {
+        setIsVisible(true);
+        let frameId;
+        let isMounted = true; // 添加挂载状态标记
 
-  useEffect(() => {
-    const checkNoticeAndShow = async () => {
-      const lastCloseDate = localStorage.getItem('notice_close_date');
-      const today = new Date().toDateString();
-      if (lastCloseDate !== today) {
-        try {
-          const res = await API.get('/api/notice');
-          const { success, data } = res.data;
-          if (success && data && data.trim() !== '') {
-            setNoticeVisible(true);
-          }
-        } catch (error) {
-          console.error('获取公告失败:', error);
+        const start = performance.now();
+        const duration = 2000;
+        const targetStats = {requests: 1250000, users: 15000, models: 100};
+
+        const animate = (now) => {
+            if (!isMounted) return; // 防止组件卸载后继续执行
+
+            const progress = Math.min((now - start) / duration, 1);
+
+            // 使用更高效的计算方式
+            const currentStats = {
+                requests: Math.floor(targetStats.requests * progress),
+                users: Math.floor(targetStats.users * progress),
+                models: Math.floor(targetStats.models * progress),
+            };
+
+            setStatsCounter(currentStats);
+
+            if (progress < 1) {
+                frameId = requestAnimationFrame(animate);
+            } else {
+                // 确保最终值准确
+                setStatsCounter(targetStats);
+            }
+        };
+
+        frameId = requestAnimationFrame(animate);
+
+        return () => {
+            isMounted = false;
+            if (frameId) {
+                cancelAnimationFrame(frameId);
+            }
+        };
+    }, []);
+
+    const displayHomePageContent = async () => {
+        setHomePageContent(localStorage.getItem('home_page_content') || '');
+        const res = await API.get('/api/home_page_content');
+        const {success, message, data} = res.data;
+        if (success) {
+            let content = data;
+            if (!data.startsWith('https://')) {
+                content = marked.parse(data);
+            }
+            setHomePageContent(content);
+            localStorage.setItem('home_page_content', content);
+
+            // 如果内容是 URL，则发送主题模式
+            if (data.startsWith('https://')) {
+                const iframe = document.querySelector('iframe');
+                if (iframe) {
+                    iframe.onload = () => {
+                        iframe.contentWindow.postMessage({themeMode: actualTheme}, '*');
+                        iframe.contentWindow.postMessage({lang: i18n.language}, '*');
+                    };
+                }
+            }
+        } else {
+            showError(message);
+            setHomePageContent('加载首页内容失败...');
         }
-      }
+        setHomePageContentLoaded(true);
     };
 
-    checkNoticeAndShow();
-  }, []);
+    const handleCopyBaseURL = async () => {
+        const ok = await copy(serverAddress);
+        if (ok) {
+            showSuccess(t('已复制到剪切板'));
+        }
+    };
 
-  useEffect(() => {
-    displayHomePageContent().then();
-  }, []);
+    useEffect(() => {
+        const checkNoticeAndShow = async () => {
+            const lastCloseDate = localStorage.getItem('notice_close_date');
+            const today = new Date().toDateString();
+            if (lastCloseDate !== today) {
+                try {
+                    const res = await API.get('/api/notice');
+                    const {success, data} = res.data;
+                    if (success && data && data.trim() !== '') {
+                        setNoticeVisible(true);
+                    }
+                } catch (error) {
+                    console.error('获取公告失败:', error);
+                }
+            }
+        };
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setEndpointIndex((prev) => (prev + 1) % endpointItems.length);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [endpointItems.length]);
+        checkNoticeAndShow();
+    }, []);
 
-  return (
-    <div className='w-full overflow-x-hidden'>
-      <NoticeModal
-        visible={noticeVisible}
-        onClose={() => setNoticeVisible(false)}
-        isMobile={isMobile}
-      />
-      {homePageContentLoaded && homePageContent === '' ? (
-        <div className='w-full overflow-x-hidden'>
-          {/* Banner 部分 */}
-          <div className='w-full border-b border-semi-color-border min-h-[500px] md:min-h-[600px] lg:min-h-[700px] relative overflow-x-hidden'>
-            {/* 背景模糊晕染球 */}
-            <div className='blur-ball blur-ball-indigo' />
-            <div className='blur-ball blur-ball-teal' />
-            <div className='flex items-center justify-center h-full px-4 py-20 md:py-24 lg:py-32 mt-10'>
-              {/* 居中内容区 */}
-              <div className='flex flex-col items-center justify-center text-center max-w-4xl mx-auto'>
-                <div className='flex flex-col items-center justify-center mb-6 md:mb-8'>
-                  <h1
-                    className={`text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-semi-color-text-0 leading-tight ${isChinese ? 'tracking-wide md:tracking-wider' : ''}`}
-                  >
-                    {i18n.language === 'en' ? (
-                      <>
-                        The Unified
-                        <br />
-                        <span className='shine-text'>LLMs API Gateway</span>
-                      </>
-                    ) : (
-                      <>
-                        统一的
-                        <br />
-                        <span className='shine-text'>大模型接口网关</span>
-                      </>
-                    )}
-                  </h1>
-                  <p className='text-base md:text-lg lg:text-xl text-semi-color-text-1 mt-4 md:mt-6 max-w-xl'>
-                    {t('更好的价格，更好的稳定性，只需要将模型基址替换为：')}
-                  </p>
-                  {/* BASE URL 与端点选择 */}
-                  <div className='flex flex-col md:flex-row items-center justify-center gap-4 w-full mt-4 md:mt-6 max-w-md'>
-                    <Input
-                      readonly
-                      value={serverAddress}
-                      className='flex-1 !rounded-full'
-                      size={isMobile ? 'default' : 'large'}
-                      suffix={
-                        <div className='flex items-center gap-2'>
-                          <ScrollList
-                            bodyHeight={32}
-                            style={{ border: 'unset', boxShadow: 'unset' }}
-                          >
-                            <ScrollItem
-                              mode='wheel'
-                              cycled={true}
-                              list={endpointItems}
-                              selectedIndex={endpointIndex}
-                              onSelect={({ index }) => setEndpointIndex(index)}
-                            />
-                          </ScrollList>
-                          <Button
-                            type='primary'
-                            onClick={handleCopyBaseURL}
-                            icon={<IconCopy />}
-                            className='!rounded-full'
-                          />
+    useEffect(() => {
+        displayHomePageContent().then();
+    }, []);
+
+    // 特性数据 - 使用Lucide React图标
+    const features = [
+        {
+            icon: <Zap style={{color: '#1890ff'}} size={32}/>,
+            title: t('极速响应'),
+            description: t('毫秒级延迟，全球CDN加速，确保最佳性能体验')
+        },
+        {
+            icon: <Shield style={{color: '#52c41a'}} size={32}/>,
+            title: t('安全可靠'),
+            description: t('企业级安全保障，数据加密传输，100%隐私保护')
+        },
+        {
+            icon: <Code style={{color: '#722ed1'}} size={32}/>,
+            title: t('简单集成'),
+            description: t('一行代码接入，兼容OpenAI格式，无需修改现有代码')
+        },
+        {
+            icon: <Globe style={{color: '#fa8c16'}} size={32}/>,
+            title: t('全球覆盖'),
+            description: t('多节点部署，覆盖全球主要地区，服务稳定不掉线')
+        }
+    ];
+
+    return (
+        <div className="w-full overflow-x-hidden">
+            <NoticeModal
+                visible={noticeVisible}
+                onClose={() => setNoticeVisible(false)}
+                isMobile={isMobile}
+            />
+            {homePageContentLoaded && homePageContent === '' ? (
+                <div className="w-full overflow-x-hidden enhanced-homepage">
+                    {/* Enhanced Hero Section */}
+                    <section className="enhanced-hero-section">
+                        {/* 背景模糊渲染球 */}
+                        <div className="blur-ball blur-ball-indigo"/>
+                        <div className="blur-ball blur-ball-teal"/>
+
+                        <div className="enhanced-hero-content">
+                            <div className={`enhanced-hero-title ${isVisible ? 'visible' : ''}`}>
+                                <h1 className={`enhanced-main-title ${isChinese ? 'tracking-wide md:tracking-wider' : ''}`}>
+                                    {t('一站式')}<br/>
+                                    <span className="shine-text enhanced-highlight">
+                                        {t('人工智能集成平台')}
+                                    </span>
+                                </h1>
+                            </div>
+
+                            {/* 实时统计 */}
+                            <div className={`enhanced-stats ${isVisible ? 'visible' : ''}`}>
+                                <div className="enhanced-stat-item">
+                                    <div className="enhanced-stat-number">
+                                        {statsCounter.requests.toLocaleString()}+
+                                    </div>
+                                    <div className="enhanced-stat-label">
+                                        {t('API请求处理')}
+                                    </div>
+                                </div>
+                                <div className="enhanced-stat-item">
+                                    <div className="enhanced-stat-number">
+                                        {statsCounter.users.toLocaleString()}+
+                                    </div>
+                                    <div className="enhanced-stat-label">
+                                        {t('活跃开发者')}
+                                    </div>
+                                </div>
+                                <div className="enhanced-stat-item">
+                                    <div className="enhanced-stat-number">
+                                        {statsCounter.models}+
+                                    </div>
+                                    <div className="enhanced-stat-label">
+                                        {t('AI模型支持')}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* BASE URL 与端点选择 */}
+                            <div className={`enhanced-api-showcase ${isVisible ? 'visible' : ''}`}>
+                                <div className="enhanced-api-card">
+                                    <div className="enhanced-api-header">
+                                        <span className="enhanced-api-label">API Endpoint</span>
+                                        <div className="enhanced-status-indicator">
+                                            <div className="enhanced-status-dot"></div>
+                                            <span className="enhanced-status-text">
+                                                {t('在线服务')}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="enhanced-api-input-group">
+                                        <Input
+                                            readonly
+                                            value={serverAddress}
+                                            className="enhanced-api-input"
+                                            size={isMobile ? 'default' : 'large'}
+                                            suffix={
+                                                <div className="flex items-center gap-2">
+                                                    <Button
+                                                        type="primary"
+                                                        onClick={handleCopyBaseURL}
+                                                        icon={<IconCopy/>}
+                                                        className="!rounded-full"
+                                                    />
+                                                </div>
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* CTA 按钮 */}
+                            <div className={`enhanced-cta-buttons ${isVisible ? 'visible' : ''}`}>
+                                <Link to="/console">
+                                    <Button
+                                        theme="solid"
+                                        type="primary"
+                                        size={isMobile ? "default" : "large"}
+                                        className="enhanced-primary-btn"
+                                        icon={<IconPlay/>}
+                                    >
+                                        {t('获取密钥')}
+                                    </Button>
+                                </Link>
+                            </div>
+
+                            {/* 框架兼容性图标 - 使用指定的模型图标 */}
+                            <div className="enhanced-models-section">
+                                <div className="enhanced-models-header">
+                                    <Text type="tertiary" className="enhanced-models-title">
+                                        {t('探索 GPT-5、Claude Opus 4.1、Grok 4、Gemini 2.5 Pro 等全球顶尖大模型')}
+                                    </Text>
+                                </div>
+                                <div className="enhanced-models-grid">
+                                    <div className="enhanced-model-icon">
+                                        <OpenAI size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Claude.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Grok size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Gemini.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <DeepSeek.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Qwen.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Doubao.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Kimi.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Zhipu.Color size={40}/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 支持的应用部分 */}
+                            <div className="enhanced-models-section">
+                                <div className="enhanced-models-header">
+                                    <Text type="tertiary" className="enhanced-models-title">
+                                        {t('一键接入，更低成本，更高稳定性，更简单集成')}
+                                    </Text>
+                                </div>
+                                <div className="enhanced-models-grid">
+                                    <div className="enhanced-model-icon">
+                                        <Cline size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Cursor size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Dify.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <N8n.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Doc2X.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <FastGPT.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <Gradio.Color size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <OpenWebUI size={40}/>
+                                    </div>
+                                    <div className="enhanced-model-icon">
+                                        <LobeHub.Color size={40}/>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                      }
-                    />
-                  </div>
-                </div>
+                    </section>
 
-                {/* 操作按钮 */}
-                <div className='flex flex-row gap-4 justify-center items-center'>
-                  <Link to='/console'>
-                    <Button
-                      theme='solid'
-                      type='primary'
-                      size={isMobile ? 'default' : 'large'}
-                      className='!rounded-3xl px-8 py-2'
-                      icon={<IconPlay />}
-                    >
-                      {t('获取密钥')}
-                    </Button>
-                  </Link>
-                  {isDemoSiteMode && statusState?.status?.version ? (
-                    <Button
-                      size={isMobile ? 'default' : 'large'}
-                      className='flex items-center !rounded-3xl px-6 py-2'
-                      icon={<IconGithubLogo />}
-                      onClick={() =>
-                        window.open(
-                          'https://github.com/LLMHubTeam/llm-hub',
-                          '_blank',
-                        )
-                      }
-                    >
-                      {statusState.status.version}
-                    </Button>
-                  ) : (
-                    docsLink && (
-                      <Button
-                        size={isMobile ? 'default' : 'large'}
-                        className='flex items-center !rounded-3xl px-6 py-2'
-                        icon={<IconFile />}
-                        onClick={() => window.open(docsLink, '_blank')}
-                      >
-                        {t('文档')}
-                      </Button>
-                    )
-                  )}
-                </div>
+                    {/* Features Section */}
+                    <section className="enhanced-features-section">
+                        <div className="enhanced-container">
+                            <div className="enhanced-section-header">
+                                <h2 className="enhanced-section-title">
+                                    {t('为什么选择我们？')}
+                                </h2>
+                                <p className="enhanced-section-subtitle">
+                                    {t('专业、可靠、高效的AI API网关服务')}
+                                </p>
+                            </div>
+                            <div className="enhanced-features-grid">
+                                {features.map((feature, index) => (
+                                    <div key={index} className="enhanced-feature-card">
+                                        <div className="enhanced-feature-icon">
+                                            {feature.icon}
+                                        </div>
+                                        <h3 className="enhanced-feature-title">{feature.title}</h3>
+                                        <p className="enhanced-feature-description">{feature.description}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
 
-                {/* 框架兼容性图标 */}
-                <div className='mt-12 md:mt-16 lg:mt-20 w-full'>
-                  <div className='flex items-center mb-6 md:mb-8 justify-center'>
-                    <Text
-                      type='tertiary'
-                      className='text-lg md:text-xl lg:text-2xl font-light'
-                    >
-                      {t('支持众多的大模型供应商')}
-                    </Text>
-                  </div>
-                  <div className='flex flex-wrap items-center justify-center gap-3 sm:gap-4 md:gap-6 lg:gap-8 max-w-5xl mx-auto px-4'>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Moonshot size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <OpenAI size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <XAI size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Zhipu.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Volcengine.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Cohere.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Claude.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Gemini.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Suno size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Minimax.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Wenxin.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Spark.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Qingyan.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <DeepSeek.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Qwen.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Midjourney size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Grok size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <AzureAI.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Hunyuan.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Xinference.Color size={40} />
-                    </div>
-                    <div className='w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 flex items-center justify-center'>
-                      <Typography.Text className='!text-lg sm:!text-xl md:!text-2xl lg:!text-3xl font-bold'>
-                        30+
-                      </Typography.Text>
-                    </div>
-                  </div>
+                    {/* Testimonials Section */}
+                    <section className="enhanced-testimonials-section">
+                        <div className="enhanced-container">
+                            <div className="enhanced-section-header">
+                                <h2 className="enhanced-section-title">
+                                    {t('用户好评如潮')}
+                                </h2>
+                                <p className="enhanced-section-subtitle">
+                                    {t('看看其他用户怎么说')}
+                                </p>
+                            </div>
+                            <div className="enhanced-testimonials-grid">
+                                {testimonials.map((testimonial, index) => (
+                                    <div key={index} className="enhanced-testimonial-card">
+                                        <div className="enhanced-testimonial-header">
+                                            <div className="enhanced-testimonial-info">
+                                                <div className="enhanced-testimonial-name">{testimonial.name}</div>
+                                                <div className="enhanced-testimonial-role">{testimonial.role}</div>
+                                            </div>
+                                        </div>
+                                        <p className="enhanced-testimonial-content">
+                                            "{testimonial.content}"
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Final CTA Section */}
+                    <section className="enhanced-final-cta-section">
+                        <div className="enhanced-container">
+                            <h2 className="enhanced-final-cta-title">
+                                {t('准备好开始了吗？')}
+                            </h2>
+                            <p className="enhanced-final-cta-subtitle">
+                                {t('加入数万名开发者，体验最专业的AI API网关服务')}
+                            </p>
+                            <div className="enhanced-final-cta-buttons">
+                                <Link to="/console">
+                                    <Button
+                                        theme="solid"
+                                        size="large"
+                                        className="enhanced-final-cta-primary"
+                                        icon={<IconPlay/>}
+                                    >
+                                        {t('免费注册账户')}
+                                    </Button>
+                                </Link>
+                            </div>
+                        </div>
+                    </section>
                 </div>
-              </div>
-            </div>
-          </div>
+            ) : (
+                <div className="overflow-x-hidden w-full">
+                    {homePageContent.startsWith('https://') ? (
+                        <iframe
+                            src={homePageContent}
+                            className="w-full h-screen border-none"
+                        />
+                    ) : (
+                        <div className="mt-[60px]" dangerouslySetInnerHTML={{__html: homePageContent}}/>
+                    )}
+                </div>
+            )}
         </div>
-      ) : (
-        <div className='overflow-x-hidden w-full'>
-          {homePageContent.startsWith('https://') ? (
-            <iframe
-              src={homePageContent}
-              className='w-full h-screen border-none'
-            />
-          ) : (
-            <div
-              className='mt-[60px]'
-              dangerouslySetInnerHTML={{ __html: homePageContent }}
-            />
-          )}
-        </div>
-      )}
-    </div>
-  );
+    );
 };
 
 export default Home;

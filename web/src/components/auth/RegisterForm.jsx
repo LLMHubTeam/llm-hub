@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   API,
   getLogo,
@@ -36,6 +36,7 @@ import { useTranslation } from 'react-i18next';
 const RegisterForm = () => {
   let navigate = useNavigate();
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [inputs, setInputs] = useState({
     username: '',
     password: '',
@@ -63,6 +64,7 @@ const RegisterForm = () => {
   const [wechatCodeSubmitLoading, setWechatCodeSubmitLoading] = useState(false);
   const [disableButton, setDisableButton] = useState(false);
   const [countdown, setCountdown] = useState(30);
+  const [autoRedirectTriggered, setAutoRedirectTriggered] = useState(false);
 
   const logo = getLogo();
   const systemName = getSystemName();
@@ -80,6 +82,32 @@ const RegisterForm = () => {
   const [showEmailVerification, setShowEmailVerification] = useState(() => {
     return status.email_verification ?? false;
   });
+
+    // 检查是否启用自动 OIDC 重定向--LLM Hub
+    const shouldAutoRedirectToOIDC = () => {
+        // 检查 URL 参数是否包含 auto_oidc=true
+        const autoOidcParam = searchParams.get('auto_oidc');
+        if (autoOidcParam === 'true') {
+            return true;
+        }
+
+        // 检查 localStorage 中是否设置了自动重定向偏好
+        const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
+        if (autoOidcPreference === 'true') {
+            return true;
+        }
+
+        // 检查是否是唯一可用的注册方式
+        const availableRegisterMethods = [
+            status.github_oauth,
+            status.wechat_login,
+            status.linuxdo_oauth,
+            status.telegram_oauth,
+            true // 邮箱注册总是可用
+        ].filter(Boolean);
+
+        return status.oidc_enabled && availableRegisterMethods.length === 1;
+    };
 
   useEffect(() => {
     setShowEmailVerification(status.email_verification);
@@ -101,6 +129,35 @@ const RegisterForm = () => {
     }
     return () => clearInterval(countdownInterval); // Clean up on unmount
   }, [disableButton, countdown]);
+
+    // 自动 OIDC 重定向逻辑--LLM Hub
+    useEffect(() => {
+        if (
+            status.oidc_enabled &&
+            status.oidc_authorization_endpoint &&
+            status.oidc_client_id &&
+            shouldAutoRedirectToOIDC() &&
+            !autoRedirectTriggered
+        ) {
+            setAutoRedirectTriggered(true);
+            setOidcLoading(true);
+
+            // 添加短暂延迟，确保页面已完全加载
+            setTimeout(() => {
+                try {
+                    onOIDCClicked(
+                        status.oidc_authorization_endpoint,
+                        status.oidc_client_id
+                    );
+                } catch (error) {
+                    console.error('自动 OIDC 重定向失败:', error);
+                    setOidcLoading(false);
+                    setAutoRedirectTriggered(false);
+                    showError(t('自动登录失败，请手动选择注册方式'));
+                }
+            }, 500);
+        }
+    }, [status, autoRedirectTriggered, searchParams, t]);
 
   const onWeChatLoginClicked = () => {
     setWechatLoading(true);
@@ -278,6 +335,41 @@ const RegisterForm = () => {
       showError('登录失败，请重试');
     }
   };
+
+    // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
+    if (oidcLoading && autoRedirectTriggered) {
+        return (
+            <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+                <div className="blur-ball blur-ball-indigo" style={{ top: '-80px', right: '-80px', transform: 'none' }} />
+                <div className="blur-ball blur-ball-teal" style={{ top: '50%', left: '-120px' }} />
+                <div className="w-full max-w-md">
+                    <div className="flex items-center justify-center mb-6 gap-2">
+                        <img src={logo} alt="Logo" className="h-10 rounded-full" />
+                        <Title heading={3} className='!text-gray-800'>{systemName}</Title>
+                    </div>
+                    <Card className="shadow-xl border-0 !rounded-2xl overflow-hidden">
+                        <div className="flex flex-col items-center justify-center py-16">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
+                            <Title heading={4} className="text-gray-800 dark:text-gray-200 mb-2">
+                                {t('正在跳转到 OIDC 注册...')}
+                            </Title>
+                            <Text className="text-gray-600 dark:text-gray-400 text-center">
+                                {t('如果未自动跳转，请点击下方按钮手动注册')}
+                            </Text>
+                            <Button
+                                theme="solid"
+                                type="primary"
+                                className="mt-4 !rounded-full"
+                                onClick={handleOIDCClick}
+                            >
+                                {t('手动跳转 OIDC 注册')}
+                            </Button>
+                        </div>
+                    </Card>
+                </div>
+            </div>
+        );
+    }
 
   const renderOAuthOptions = () => {
     return (

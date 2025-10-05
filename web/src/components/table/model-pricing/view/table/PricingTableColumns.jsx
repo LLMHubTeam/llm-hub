@@ -123,6 +123,7 @@ export const getPricingTableColumns = ({
   const modelNameColumn = {
     title: t('模型名称'),
     dataIndex: 'model_name',
+    width: 360, // 设置一个宽度，防止名称过长时表格布局被破坏
     render: (text, record, index) => {
       return renderModelTag(text, {
         onClick: () => {
@@ -209,6 +210,7 @@ export const getPricingTableColumns = ({
   const priceColumn = {
     title: t('模型价格'),
     dataIndex: 'model_price',
+    width: 360,
     ...(isMobile ? {} : { fixed: 'right' }),
     render: (text, record, index) => {
       const priceData = getPriceData(record);
