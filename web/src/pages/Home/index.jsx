@@ -31,17 +31,9 @@ import {
 // 配置常量
 const CONFIG = {
     stats: {requests: 1250000, users: 15000, models: 100},
-    animationDuration: 2500,
-    carouselInterval: 3000,
+    apiEndpoint: 'https://api.llmhub.com.cn',
     mouseThrottleMs: 16, // ~60fps
 };
-
-// API 端点轮播数据
-const API_ENDPOINTS = [
-    'https://api.llmhub.com.cn/v1/chat/completions',
-    'https://api.llmhub.com.cn/v1/images/generations',
-    'https://api.llmhub.com.cn/v1/embeddings',
-];
 
 // 模型与应用图标数据
 const MODEL_ICONS = [
@@ -176,8 +168,7 @@ const Home = () => {
     const [noticeVisible, setNoticeVisible] = useState(false);
 
     // 新设计引入的状态
-    const [statsCounter, setStatsCounter] = useState({requests: 0, users: 0, models: 0});
-    const [apiEndpoint, setApiEndpoint] = useState(API_ENDPOINTS[0]);
+    const [apiEndpoint] = useState(CONFIG.apiEndpoint);
     const [copySuccess, setCopySuccess] = useState(false);
     const heroSectionRef = useRef(null);
 
@@ -238,42 +229,6 @@ const Home = () => {
             description: t('多节点部署，覆盖全球主要地区，服务稳定不掉线')
         }
     ], [t]);
-
-    // 统计数字动画 - 优化版本
-    useEffect(() => {
-        let frameId;
-        const startTime = performance.now();
-
-        const animate = (currentTime) => {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / CONFIG.animationDuration, 1);
-            const easeOutExpo = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-
-            setStatsCounter({
-                requests: Math.floor(CONFIG.stats.requests * easeOutExpo),
-                users: Math.floor(CONFIG.stats.users * easeOutExpo),
-                models: Math.floor(CONFIG.stats.models * easeOutExpo),
-            });
-
-            if (progress < 1) {
-                frameId = requestAnimationFrame(animate);
-            }
-        };
-
-        frameId = requestAnimationFrame(animate);
-        return () => cancelAnimationFrame(frameId);
-    }, []);
-
-    // API 端点轮播
-    useEffect(() => {
-        let currentIndex = 0;
-        const interval = setInterval(() => {
-            currentIndex = (currentIndex + 1) % API_ENDPOINTS.length;
-            setApiEndpoint(API_ENDPOINTS[currentIndex]);
-        }, CONFIG.carouselInterval);
-
-        return () => clearInterval(interval);
-    }, []);
 
     // 鼠标跟随视差效果 - 使用节流优化
     useEffect(() => {
@@ -384,9 +339,9 @@ const Home = () => {
                     <p className="subtitle">{t('集成全球顶尖AI模型，一个API搞定所有需求')}</p>
 
                     <div className="stats-container">
-                        <StatCard value={statsCounter.requests} label={t('API请求处理')}/>
-                        <StatCard value={statsCounter.users} label={t('活跃开发者')}/>
-                        <StatCard value={statsCounter.models} label={t('AI模型支持')}/>
+                        <StatCard value={CONFIG.stats.requests} label={t('API请求处理')}/>
+                        <StatCard value={CONFIG.stats.users} label={t('活跃开发者')}/>
+                        <StatCard value={CONFIG.stats.models} label={t('AI模型支持')}/>
                     </div>
 
                     <div className="api-showcase">
