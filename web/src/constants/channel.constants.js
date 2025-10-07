@@ -140,7 +140,7 @@ export const CHANNEL_OPTIONS = [
     color: 'purple',
     label: 'Vidu',
   },
-   {
+  {
     value: 53,
     color: 'blue',
     label: 'SubModel',

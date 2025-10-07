@@ -1279,6 +1279,10 @@ code {
     position: relative;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.3);
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .testimonial-card::before {
