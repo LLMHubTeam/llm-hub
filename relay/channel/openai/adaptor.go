@@ -203,7 +203,7 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, header *http.Header, info *
 		header.Set("Authorization", "Bearer "+info.ApiKey)
 	}
 	if info.ChannelType == constant.ChannelTypeOpenRouter {
-		header.Set("HTTP-Referer", "https://www.llmhub.com.cn")
+		header.Set("HTTP-Referer", "https://api.llmhub.com.cn")
 		header.Set("X-Title", "LLM Hub")
 	}
 	return nil

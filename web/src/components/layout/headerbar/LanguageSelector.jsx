@@ -1,7 +1,7 @@
 import React from 'react';
 import {Button, Dropdown} from '@douyinfe/semi-ui';
 import {Languages} from 'lucide-react';
-import {CN, FR, GB, JP, RU} from 'country-flag-icons/react/3x2';
+import {CN, GB, FR, RU, JP} from 'country-flag-icons/react/3x2';
 
 const LanguageSelector = ({currentLang, onLanguageChange, t}) => {
     return (
