@@ -871,6 +871,8 @@ code {
     text-align: center;
     z-index: 10;
     position: relative;
+    padding-top: clamp(2rem, 2vh, 2rem);
+    margin-top: clamp(2rem, 2vh, 2rem);
 }
 
 .main-title {
