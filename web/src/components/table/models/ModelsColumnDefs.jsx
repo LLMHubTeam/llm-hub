@@ -273,6 +273,7 @@ export const getModelsColumns = ({
     {
       title: t('模型名称'),
       dataIndex: 'model_name',
+      sorter: (a, b) => a.model_name.localeCompare(b.model_name),
       render: (text) => (
         <Text copyable onClick={(e) => e.stopPropagation()}>
           {text}
