@@ -75,6 +75,9 @@ export const customSortOrder = [
     'gemini-2.5-flash-lite',
     'gemini-2.0-flash',
     'gemini-2.0-flash-lite',
+    'gemini-1.5-pro',
+    'gemini-1.5-flash',
+    'gemini-1.5-flash-8b',
     // x.AI Language
     'grok-code-fast-1',
     'grok-4-fast-reasoning',
@@ -92,6 +95,7 @@ export const customSortOrder = [
     'deepseek-v3',
     // Qwen
     'qwen3-max',
+    'qwen-max',
     'qwen-plus',
     'qwen-flash',
     'qwen-turbo',
