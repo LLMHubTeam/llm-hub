@@ -12,10 +12,6 @@ export const customSortOrder = [
     'gpt-4o',
     'gpt-4o-2024-05-13',
     'gpt-4o-mini',
-    'gpt-4o-realtime-preview',
-    'gpt-4o-mini-realtime-preview',
-    'gpt-4o-audio-preview',
-    'gpt-4o-mini-audio-preview',
     'o1',
     'o1-pro',
     'o3-pro',
@@ -36,8 +32,12 @@ export const customSortOrder = [
     // OpenAI Audio
     'gpt-realtime',
     'gpt-realtime-mini',
+    'gpt-4o-realtime-preview',
+    'gpt-4o-mini-realtime-preview',
     'gpt-audio',
     'gpt-audio-mini',
+    'gpt-4o-audio-preview',
+    'gpt-4o-mini-audio-preview',
     // OpenAI Video
     'sora-2',
     'sora-2-pro',
