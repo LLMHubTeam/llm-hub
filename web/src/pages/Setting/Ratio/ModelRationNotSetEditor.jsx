@@ -62,34 +62,54 @@ export default function ModelRatioNotSetEditor(props) {
   }, []);
 
   useEffect(() => {
-    try {
-      const modelPrice = JSON.parse(props.options.ModelPrice || '{}');
-      const modelRatio = JSON.parse(props.options.ModelRatio || '{}');
-      const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
+    const loadUnsetModels = async () => {
+      try {
+        const modelPrice = JSON.parse(props.options.ModelPrice || '{}');
+        const modelRatio = JSON.parse(props.options.ModelRatio || '{}');
+        const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
 
-      // 找出所有未设置价格和倍率的模型
-      const unsetModels = enabledModels.filter((modelName) => {
-        const hasPrice = modelPrice[modelName] !== undefined;
-        const hasRatio = modelRatio[modelName] !== undefined;
+        // 获取分段倍率配置
+        let segmentedRatioModels = new Set();
+        try {
+          const segmentedRes = await API.get('/api/segmented_ratio/');
+          if (segmentedRes.data.success) {
+            const configs = Object.values(segmentedRes.data.data || {});
+            configs.forEach((config) => {
+              segmentedRatioModels.add(config.model_name);
+            });
+          }
+        } catch (error) {
+          console.error('获取分段倍率配置失败:', error);
+        }
 
-        // 如果模型没有价格或者没有倍率设置，则显示
-        return !hasPrice && !hasRatio;
-      });
+        // 找出所有未设置价格和倍率的模型
+        const unsetModels = enabledModels.filter((modelName) => {
+          const hasPrice = modelPrice[modelName] !== undefined;
+          const hasRatio = modelRatio[modelName] !== undefined;
+          const hasCompletionRatio = completionRatio[modelName] !== undefined;
+          const hasSegmentedRatio = segmentedRatioModels.has(modelName);
 
-      // 创建模型数据
-      const modelData = unsetModels.map((name) => ({
-        name,
-        price: modelPrice[name] || '',
-        ratio: modelRatio[name] || '',
-        completionRatio: completionRatio[name] || '',
-      }));
+          // 如果模型没有任何价格或倍率设置，则显示
+          return !hasPrice && !hasRatio && !hasCompletionRatio && !hasSegmentedRatio;
+        });
 
-      setModels(modelData);
-      // 清空选择
-      setSelectedRowKeys([]);
-    } catch (error) {
-      console.error(t('JSON解析错误:'), error);
-    }
+        // 创建模型数据
+        const modelData = unsetModels.map((name) => ({
+          name,
+          price: modelPrice[name] || '',
+          ratio: modelRatio[name] || '',
+          completionRatio: completionRatio[name] || '',
+        }));
+
+        setModels(modelData);
+        // 清空选择
+        setSelectedRowKeys([]);
+      } catch (error) {
+        console.error(t('JSON解析错误:'), error);
+      }
+    };
+
+    loadUnsetModels();
   }, [props.options, enabledModels]);
 
   // 首先声明分页相关的工具函数
