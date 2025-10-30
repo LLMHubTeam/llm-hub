@@ -579,7 +579,7 @@ export const selectFilter = (input, option) => {
 };
 
 // -------------------------------
-// 格式化分段规则的描述
+// 格式化分段规则的描述--LLM Hub
 export const formatSegmentRuleDescription = (rule, t) => {
   const parts = [];
 
@@ -697,7 +697,7 @@ export const calculateModelPrice = ({
 
   // 2. 根据计费类型计算价格
   if (record.quota_type === 0) {
-    // 按量计费 - 检查是否使用分段定价
+    // 按量计费 - 检查是否使用分段定价--LLM Hub
     if (record.use_segmented_pricing && record.segmented_rules && record.segmented_rules.length > 0) {
       // 添加调试日志
       console.log('[calculateModelPrice] 检测到分段定价模型:', record.model_name);
@@ -788,7 +788,7 @@ export const calculateModelPrice = ({
 
 // 格式化价格信息（用于卡片视图）
 export const formatPriceInfo = (priceData, t) => {
-  // 分段定价显示
+  // 分段定价显示--LLM Hub
   if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
     // 对于卡片视图，只显示第一条规则的价格，点击后可以看详情
     const firstSegment = priceData.segmentedPrices[0];

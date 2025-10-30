@@ -15,20 +15,21 @@ import (
 )
 
 type Pricing struct {
-	ModelName              string                      `json:"model_name"`
-	Description            string                      `json:"description,omitempty"`
-	Icon                   string                      `json:"icon,omitempty"`
-	Tags                   string                      `json:"tags,omitempty"`
-	VendorID               int                         `json:"vendor_id,omitempty"`
-	QuotaType              int                         `json:"quota_type"`
-	ModelRatio             float64                     `json:"model_ratio"`
-	ModelPrice             float64                     `json:"model_price"`
-	OwnerBy                string                      `json:"owner_by"`
-	CompletionRatio        float64                     `json:"completion_ratio"`
-	EnableGroup            []string                    `json:"enable_groups"`
-	SupportedEndpointTypes []constant.EndpointType     `json:"supported_endpoint_types"`
-	SegmentedRules         []ratio_setting.SegmentRule `json:"segmented_rules,omitempty"`
-	UseSegmentedPricing    bool                        `json:"use_segmented_pricing"`
+	ModelName              string                  `json:"model_name"`
+	Description            string                  `json:"description,omitempty"`
+	Icon                   string                  `json:"icon,omitempty"`
+	Tags                   string                  `json:"tags,omitempty"`
+	VendorID               int                     `json:"vendor_id,omitempty"`
+	QuotaType              int                     `json:"quota_type"`
+	ModelRatio             float64                 `json:"model_ratio"`
+	ModelPrice             float64                 `json:"model_price"`
+	OwnerBy                string                  `json:"owner_by"`
+	CompletionRatio        float64                 `json:"completion_ratio"`
+	EnableGroup            []string                `json:"enable_groups"`
+	SupportedEndpointTypes []constant.EndpointType `json:"supported_endpoint_types"`
+	// 分段倍率功能--LLM Hub
+	SegmentedRules      []ratio_setting.SegmentRule `json:"segmented_rules,omitempty"`
+	UseSegmentedPricing bool                        `json:"use_segmented_pricing"`
 }
 
 type PricingVendor struct {
@@ -288,7 +289,7 @@ func updatePricing() {
 			pricing.ModelPrice = modelPrice
 			pricing.QuotaType = 1
 		} else {
-			// 尝试从分段倍率获取
+			// 尝试从分段倍率获取--LLM Hub
 			segmentedConfig, hasSegmented := ratio_setting.GetSegmentedRatio(model)
 			if hasSegmented && segmentedConfig.Enabled && len(segmentedConfig.Rules) > 0 {
 				// 使用第一条规则（优先级最高）作为默认显示值

@@ -218,7 +218,7 @@ func postConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usage 
 	modelPrice := relayInfo.PriceData.ModelPrice
 	cachedCreationRatio := relayInfo.PriceData.CacheCreationRatio
 
-	// If segmented ratio is enabled, recalculate ratios based on actual token usage
+	// If segmented ratio is enabled, recalculate ratios based on actual token usage--LLM Hub
 	if relayInfo.PriceData.UseSegmentedRatio {
 		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
 			modelName,

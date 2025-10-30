@@ -89,7 +89,7 @@ export default function ModelRatioNotSetEditor(props) {
           const hasCompletionRatio = completionRatio[modelName] !== undefined;
           const hasSegmentedRatio = segmentedRatioModels.has(modelName);
 
-          // 如果模型没有任何价格或倍率设置，则显示
+          // 如果模型没有价格或者没有倍率设置，则显示
           return !hasPrice && !hasRatio && !hasCompletionRatio && !hasSegmentedRatio;
         });
 
