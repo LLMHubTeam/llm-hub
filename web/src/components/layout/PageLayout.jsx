@@ -30,18 +30,11 @@ const PageLayout = () => {
   const location = useLocation();
 
   const cardProPages = [
-    '/console/channel',
-    '/console/log',
-    '/console/redemption',
-    '/console/user',
-    '/console/token',
-    '/console/midjourney',
-    '/console/task',
-    '/console/models',
     '/pricing',
+        '/about',
   ];
 
-  const shouldHideFooter = cardProPages.includes(location.pathname);
+    const shouldHideFooter = location.pathname.startsWith('/console') || cardProPages.includes(location.pathname);
 
   const shouldInnerPadding =
     location.pathname.includes('/console') &&
