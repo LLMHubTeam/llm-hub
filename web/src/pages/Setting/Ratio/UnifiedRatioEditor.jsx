@@ -29,7 +29,7 @@ import { useTranslation } from 'react-i18next';
 
 const { Text, Title } = Typography;
 
-export default function UnifiedRatioEditor() {
+export default function UnifiedRatioEditor({ refresh }) {
     const { t } = useTranslation();
     const [configs, setConfigs] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -326,7 +326,7 @@ export default function UnifiedRatioEditor() {
         console.log('config.model_ratio:', config.model_ratio);
         console.log('config.completion_ratio:', config.completion_ratio);
 
-        // 判断是固定倍率还是分段倍率
+        // 判断固定倍率或分段倍率
         const isFixed = config.is_fixed_mode || checkIsFixedMode(config);
         const mode = isFixed ? 'fixed' : 'segmented';
 
@@ -433,6 +433,10 @@ export default function UnifiedRatioEditor() {
                 if (allSuccess) {
                     showSuccess('删除成功');
                     loadConfigs();
+                    // 通知父组件刷新以同步其他标签页的数据
+                    if (refresh) {
+                        refresh();
+                    }
                 } else {
                     showError('删除失败，请重试');
                 }
@@ -442,6 +446,10 @@ export default function UnifiedRatioEditor() {
                 if (res.data.success) {
                     showSuccess('删除成功');
                     loadConfigs();
+                    // 通知父组件刷新以同步其他标签页的数据
+                    if (refresh) {
+                        refresh();
+                    }
                 } else {
                     showError(res.data.message || '删除失败');
                 }
@@ -478,6 +486,10 @@ export default function UnifiedRatioEditor() {
                     showSuccess(editingConfig ? '更新成功' : '创建成功');
                     setVisible(false);
                     loadConfigs();
+                    // 通知父组件刷新以同步其他标签页的数据
+                    if (refresh) {
+                        refresh();
+                    }
                 } else {
                     showError(res.data.message || '保存失败');
                 }
@@ -562,6 +574,10 @@ export default function UnifiedRatioEditor() {
                     showSuccess(editingConfig ? '更新成功' : '创建成功');
                     setVisible(false);
                     loadConfigs();
+                    // 通知父组件刷新以同步其他标签页的数据
+                    if (refresh) {
+                        refresh();
+                    }
                 } else {
                     showError('保存失败，请重试');
                 }
@@ -637,7 +653,7 @@ export default function UnifiedRatioEditor() {
         if (config.is_fixed_mode === true) return true;
         if (config.is_fixed_mode === false) return false;
 
-        // 如果没有规则或规则为空数组，认为是固定倍率
+        // 如果没有规则或规则为空数组，认为固定倍率
         if (!config.rules || config.rules.length === 0) return true;
 
         // 如果有多条规则，肯定是分段倍率
