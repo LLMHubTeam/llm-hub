@@ -49,6 +49,8 @@ export const customSortOrder = [
     'text-embedding-ada-002',
     // OpenAI Legacy
     'chatgpt-4o-latest',
+    'gpt-4-turbo',
+    'gpt-4',
     'gpt-4-turbo-2024-04-09',
     'gpt-4-0613',
     'gpt-4-0314',
