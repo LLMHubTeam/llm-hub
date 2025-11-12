@@ -347,8 +347,6 @@ const RegisterForm = () => {
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">
-                <div className="blur-ball blur-ball-indigo" style={{ top: '-80px', right: '-80px', transform: 'none' }} />
-                <div className="blur-ball blur-ball-teal" style={{ top: '50%', left: '-120px' }} />
                 <div className="w-full max-w-md">
                     <div className="flex items-center justify-center mb-6 gap-2">
                         <img src={logo} alt="Logo" className="h-10 rounded-full" />
