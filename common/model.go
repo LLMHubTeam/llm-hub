@@ -5,7 +5,9 @@ import "strings"
 var (
 	// OpenAIResponseOnlyModels is a list of models that are only available for OpenAI responses.
 	OpenAIResponseOnlyModels = []string{
+		"gpt-5-pro",
 		"o3-pro",
+		"o1-pro",
 		"o3-deep-research",
 		"o4-mini-deep-research",
 	}
