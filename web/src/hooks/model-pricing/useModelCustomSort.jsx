@@ -70,6 +70,8 @@ export const customSortOrder = [
     'claude-3.7-sonnet',
     'claude-3.7-sonnet-thinking',
     'claude-haiku-4.5',
+    'claude-haiku-3.5',
+    'claude-haiku-3',
     'claude-3.5-haiku',
     'claude-3-haiku',
     // Google Gemini
