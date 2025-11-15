@@ -46,15 +46,15 @@ export const customSortOrder = [
     // OpenAI Video
     'sora-2',
     'sora-2-pro',
-    // OpenAI Embeddings
-    'text-embedding-3-small',
-    'text-embedding-3-large',
-    'text-embedding-ada-002',
     // OpenAI Legacy
     'chatgpt-4o-latest',
     'gpt-3.5-turbo',
     'davinci-002',
     'babbage-002',
+    // OpenAI Embeddings
+    'text-embedding-3-small',
+    'text-embedding-3-large',
+    'text-embedding-ada-002',
     // Anthropic
     'claude-opus-4.1',
     'claude-opus-4.1-thinking',
