@@ -495,7 +495,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 }
             } else {
                 // 固定倍率模式：更新系统选项（ModelPrice、ModelRatio、CompletionRatio）
-                if (!values.fixed_price && !values.model_ratio) {
+                if (values.fixed_price === undefined && values.model_ratio === undefined) {
                     showError('请至少设置固定价格或模型倍率');
                     return;
                 }
@@ -529,7 +529,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 });
 
                 // 更新配置
-                if (values.fixed_price) {
+                if (values.fixed_price !== undefined) {
                     // 设置固定价格，清除倍率
                     modelPrice[modelName] = parseFloat(values.fixed_price);
                     delete modelRatio[modelName];
@@ -537,10 +537,10 @@ export default function UnifiedRatioEditor({ refresh }) {
                 } else {
                     // 设置倍率，清除固定价格
                     delete modelPrice[modelName];
-                    if (values.model_ratio) {
+                    if (values.model_ratio !== undefined) {
                         modelRatio[modelName] = parseFloat(values.model_ratio);
                     }
-                    if (values.completion_ratio) {
+                    if (values.completion_ratio !== undefined) {
                         completionRatio[modelName] = parseFloat(values.completion_ratio);
                     }
                 }
@@ -819,7 +819,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 style={{ maxHeight: '80vh' }}
             >
                 <Form
-                    key={editingConfig ? `edit-${editingConfig.model_name}-${pricingSubMode}-${segmentedPricingSubMode}` : `add-new-${pricingSubMode}-${segmentedPricingSubMode}`}
+                    key={editingConfig ? `edit-${editingConfig.model_name}` : 'add-new'}
                     ref={formRef}
                     labelPosition="left"
                     labelWidth={120}
@@ -889,6 +889,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                                     style={{ width: '100%' }}
                                     prefix="$"
                                     initValue={editingConfig?.fixed_price}
+                                    rules={[{ type: 'number', min: 0, message: '固定价格不能小于0' }]}
                                 />
 
                                 <Divider margin="12px">或按量计费</Divider>

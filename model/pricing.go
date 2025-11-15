@@ -206,17 +206,13 @@ func updatePricing() {
 		}
 		var raw map[string]interface{}
 		if err := json.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
-			// Skip empty endpoint configurations to avoid leaving model with no endpoints--LLM Hub
-			if len(raw) == 0 {
-				continue
-			}
-			// When a model defines custom endpoint mappings, treat them as authoritative
-			// and avoid mixing in capability-based defaults.
-			overrideEndpoints := make([]string, 0, len(raw))
+			endpoints := modelSupportEndpointsStr[modelName]
 			for k := range raw {
-				overrideEndpoints = append(overrideEndpoints, k)
+				if !common.StringsContains(endpoints, k) {
+					endpoints = append(endpoints, k)
+				}
 			}
-			modelSupportEndpointsStr[modelName] = overrideEndpoints
+			modelSupportEndpointsStr[modelName] = endpoints
 		}
 	}
 
