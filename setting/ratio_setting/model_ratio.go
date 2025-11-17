@@ -837,5 +837,12 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 	if success {
 		return modelRatio, false, true
 	}
+	// Check if model has segmented ratio configured--LLM Hub
+	_, exists := GetSegmentedRatio(model)
+	if exists {
+		// Return a placeholder value to indicate the model is configured
+		// The actual ratio will be determined by EvaluateSegmentedRatio at runtime
+		return 0, false, true
+	}
 	return 37.5, false, false
 }
