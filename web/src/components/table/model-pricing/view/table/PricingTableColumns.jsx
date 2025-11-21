@@ -216,14 +216,6 @@ export const getPricingTableColumns = ({
     render: (text, record, index) => {
       const priceData = getPriceData(record);
 
-      // 添加调试日志
-      if (record.model_name === 'gemini-2.5-pro' || record.model_name === 'doubao-seed-1.6') {
-        console.log(`[priceColumn] 模型: ${record.model_name}`);
-        console.log(`[priceColumn] record.use_segmented_pricing:`, record.use_segmented_pricing);
-        console.log(`[priceColumn] record.segmented_rules:`, record.segmented_rules);
-        console.log(`[priceColumn] priceData:`, priceData);
-      }
-
       // 分段定价显示
       if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
         return (
