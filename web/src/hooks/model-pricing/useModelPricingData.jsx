@@ -4,7 +4,7 @@ import { API, copy, showError, showInfo, showSuccess } from '../../helpers';
 import { Modal } from '@douyinfe/semi-ui';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
-import {customSortOrder} from "@/hooks/model-pricing/useModelCustomSort.jsx";
+import { customSortOrder } from "@/hooks/model-pricing/useModelCustomSort.jsx";
 
 export const useModelPricingData = () => {
     const { t } = useTranslation();
@@ -33,6 +33,7 @@ export const useModelPricingData = () => {
     const [usableGroup, setUsableGroup] = useState({});
     const [endpointMap, setEndpointMap] = useState({});
     const [autoGroups, setAutoGroups] = useState([]);
+    const [cacheRatio, setCacheRatio] = useState({});
 
     const [statusState] = useContext(StatusContext);
     const [userState] = useContext(UserContext);
@@ -233,6 +234,7 @@ export const useModelPricingData = () => {
             usable_group,
             supported_endpoint,
             auto_groups,
+            cache_ratio,
         } = res.data;
         if (success) {
             setGroupRatio(group_ratio);
@@ -248,6 +250,7 @@ export const useModelPricingData = () => {
             setVendorsMap(vendorMap);
             setEndpointMap(supported_endpoint || {});
             setAutoGroups(auto_groups || []);
+            setCacheRatio(cache_ratio || {});
             setModelsFormat(data, group_ratio, vendorMap);
         } else {
             showError(message);
@@ -368,6 +371,7 @@ export const useModelPricingData = () => {
         usableGroup,
         endpointMap,
         autoGroups,
+        cacheRatio,
 
         // 计算属性
         priceRate,

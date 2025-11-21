@@ -14,6 +14,7 @@ const ModelPricingTable = ({
   showRatio,
   usableGroup,
   autoGroups = [],
+  cacheRatio = {},
   t,
 }) => {
   const modelEnableGroups = Array.isArray(modelData?.enable_groups)
@@ -36,13 +37,22 @@ const ModelPricingTable = ({
       return null;
     }
 
-    const tableData = priceData.segmentedPrices.map((segment, index) => ({
-      key: index,
-      rule: formatSegmentRuleDescription(segment.rule, t),
-      inputPrice: segment.inputPrice,
-      outputPrice: segment.completionPrice,
-      priority: segment.rule.priority,
-    }));
+    const tableData = priceData.segmentedPrices.map((segment, index) => {
+      // Calculate cache price
+      const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
+      const inputPriceNum = parseFloat(segment.inputPrice.replace(/[^0-9.]/g, ''));
+      const symbol = segment.inputPrice.replace(/[0-9.]/g, '');
+      const cachePrice = modelCacheRatio > 0 ? `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}` : '-';
+
+      return {
+        key: index,
+        rule: formatSegmentRuleDescription(segment.rule, t),
+        inputPrice: segment.inputPrice,
+        outputPrice: segment.completionPrice,
+        cachePrice: cachePrice,
+        priority: segment.rule.priority,
+      };
+    });
 
     const columns = [
       {
@@ -78,6 +88,18 @@ const ModelPricingTable = ({
         render: (text) => (
           <>
             <div className='font-semibold text-orange-600'>{text}</div>
+            <div className='text-xs text-gray-500'>
+              / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+            </div>
+          </>
+        ),
+      },
+      {
+        title: t('缓存'),
+        dataIndex: 'cachePrice',
+        render: (text) => (
+          <>
+            <div className='font-semibold text-blue-600'>{text}</div>
             <div className='text-xs text-gray-500'>
               / {tokenUnit === 'K' ? '1K' : '1M'} tokens
             </div>
@@ -120,18 +142,27 @@ const ModelPricingTable = ({
     const tableData = availableGroups.map((group) => {
       const priceData = modelData
         ? calculateModelPrice({
-            record: modelData,
-            selectedGroup: group,
-            groupRatio,
-            tokenUnit,
-            displayPrice,
-            currency,
-          })
+          record: modelData,
+          selectedGroup: group,
+          groupRatio,
+          tokenUnit,
+          displayPrice,
+          currency,
+        })
         : { inputPrice: '-', outputPrice: '-', price: '-' };
 
       // 获取分组倍率
       const groupRatioValue =
         groupRatio && groupRatio[group] ? groupRatio[group] : 1;
+
+      // Calculate cache price
+      const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
+      let cachePrice = '-';
+      if (modelData?.quota_type === 0 && modelCacheRatio > 0) {
+        const inputPriceNum = parseFloat(priceData.inputPrice.replace(/[^0-9.]/g, ''));
+        const symbol = priceData.inputPrice.replace(/[0-9.]/g, '');
+        cachePrice = `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}`;
+      }
 
       return {
         key: group,
@@ -148,6 +179,7 @@ const ModelPricingTable = ({
           modelData?.quota_type === 0
             ? priceData.completionPrice || priceData.outputPrice
             : '-',
+        cachePrice: cachePrice,
         fixedPrice: modelData?.quota_type === 1 ? priceData.price : '-',
       };
     });
@@ -217,6 +249,18 @@ const ModelPricingTable = ({
           render: (text) => (
             <>
               <div className='font-semibold text-orange-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        },
+        {
+          title: t('缓存'),
+          dataIndex: 'cachePrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-blue-600'>{text}</div>
               <div className='text-xs text-gray-500'>
                 / {tokenUnit === 'K' ? '1K' : '1M'} tokens
               </div>

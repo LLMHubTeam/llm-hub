@@ -23,6 +23,7 @@ const ModelDetailSideSheet = ({
   vendorsMap,
   endpointMap,
   autoGroups,
+  cacheRatio,
   t,
 }) => {
   const isMobile = useIsMobile();
@@ -78,6 +79,7 @@ const ModelDetailSideSheet = ({
               showRatio={showRatio}
               usableGroup={usableGroup}
               autoGroups={autoGroups}
+              cacheRatio={cacheRatio}
               t={t}
             />
           </>
