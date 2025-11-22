@@ -47,7 +47,7 @@ const ModelPricingTable = ({
     }
 
     const tableData = priceData.segmentedPrices.map((segment, index) => {
-      // Calculate cache price
+      // Calculate cache prices
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
       const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
       const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
@@ -222,7 +222,7 @@ const ModelPricingTable = ({
       const groupRatioValue =
         groupRatio && groupRatio[group] ? groupRatio[group] : 1;
 
-      // Calculate cache price
+      // Calculate cache prices
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
       const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
       const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
