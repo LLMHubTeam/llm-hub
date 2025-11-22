@@ -139,3 +139,23 @@ func GetCacheRatioCopy() map[string]float64 {
 	}
 	return copyMap
 }
+
+// GetCreateCacheRatioCopy returns a copy of the default cache creation ratio map (5m cache)
+func GetCreateCacheRatioCopy() map[string]float64 {
+	copyMap := make(map[string]float64, len(defaultCreateCacheRatio))
+	for k, v := range defaultCreateCacheRatio {
+		copyMap[k] = v
+	}
+	return copyMap
+}
+
+// GetCreateCacheRatio1hCopy returns a copy of the 1h cache creation ratio map
+// The 1h cache creation ratio is calculated as 5m ratio * 1.6 (6 / 3.75)
+func GetCreateCacheRatio1hCopy() map[string]float64 {
+	const claudeCacheCreation1hMultiplier = 6.0 / 3.75 // ≈ 1.6
+	copyMap := make(map[string]float64, len(defaultCreateCacheRatio))
+	for k, v := range defaultCreateCacheRatio {
+		copyMap[k] = v * claudeCacheCreation1hMultiplier
+	}
+	return copyMap
+}

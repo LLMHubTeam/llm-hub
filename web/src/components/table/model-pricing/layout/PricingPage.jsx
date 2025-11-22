@@ -58,6 +58,9 @@ const PricingPage = () => {
         endpointMap={pricingData.endpointMap}
         autoGroups={pricingData.autoGroups}
         cacheRatio={pricingData.cacheRatio}
+        cacheCreationRatio5m={pricingData.cacheCreationRatio5m}
+        cacheCreationRatio1h={pricingData.cacheCreationRatio1h}
+        imageRatio={pricingData.imageRatio}
         t={pricingData.t}
       />
     </div>

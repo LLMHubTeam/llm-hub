@@ -39,14 +39,17 @@ func GetPricing(c *gin.Context) {
 	}
 
 	c.JSON(200, gin.H{
-		"success":            true,
-		"data":               pricing,
-		"vendors":            model.GetVendors(),
-		"group_ratio":        groupRatio,
-		"usable_group":       usableGroup,
-		"supported_endpoint": model.GetSupportedEndpointMap(),
-		"auto_groups":        service.GetUserAutoGroup(group),
-		"cache_ratio":        ratio_setting.GetCacheRatioCopy(),
+		"success":                 true,
+		"data":                    pricing,
+		"vendors":                 model.GetVendors(),
+		"group_ratio":             groupRatio,
+		"usable_group":            usableGroup,
+		"supported_endpoint":      model.GetSupportedEndpointMap(),
+		"auto_groups":             service.GetUserAutoGroup(group),
+		"cache_ratio":             ratio_setting.GetCacheRatioCopy(),
+		"cache_creation_ratio_5m": ratio_setting.GetCreateCacheRatioCopy(),
+		"cache_creation_ratio_1h": ratio_setting.GetCreateCacheRatio1hCopy(),
+		"image_ratio":             ratio_setting.GetImageRatioCopy(),
 	})
 }
 

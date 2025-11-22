@@ -34,6 +34,9 @@ export const useModelPricingData = () => {
     const [endpointMap, setEndpointMap] = useState({});
     const [autoGroups, setAutoGroups] = useState([]);
     const [cacheRatio, setCacheRatio] = useState({});
+    const [cacheCreationRatio5m, setCacheCreationRatio5m] = useState({});
+    const [cacheCreationRatio1h, setCacheCreationRatio1h] = useState({});
+    const [imageRatio, setImageRatio] = useState({});
 
     const [statusState] = useContext(StatusContext);
     const [userState] = useContext(UserContext);
@@ -235,6 +238,9 @@ export const useModelPricingData = () => {
             supported_endpoint,
             auto_groups,
             cache_ratio,
+            cache_creation_ratio_5m,
+            cache_creation_ratio_1h,
+            image_ratio,
         } = res.data;
         if (success) {
             setGroupRatio(group_ratio);
@@ -251,6 +257,9 @@ export const useModelPricingData = () => {
             setEndpointMap(supported_endpoint || {});
             setAutoGroups(auto_groups || []);
             setCacheRatio(cache_ratio || {});
+            setCacheCreationRatio5m(cache_creation_ratio_5m || {});
+            setCacheCreationRatio1h(cache_creation_ratio_1h || {});
+            setImageRatio(image_ratio || {});
             setModelsFormat(data, group_ratio, vendorMap);
         } else {
             showError(message);
@@ -372,6 +381,9 @@ export const useModelPricingData = () => {
         endpointMap,
         autoGroups,
         cacheRatio,
+        cacheCreationRatio5m,
+        cacheCreationRatio1h,
+        imageRatio,
 
         // 计算属性
         priceRate,

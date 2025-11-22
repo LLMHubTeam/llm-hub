@@ -15,12 +15,21 @@ const ModelPricingTable = ({
   usableGroup,
   autoGroups = [],
   cacheRatio = {},
+  cacheCreationRatio5m = {},
+  cacheCreationRatio1h = {},
+  imageRatio = {},
   t,
 }) => {
   const modelEnableGroups = Array.isArray(modelData?.enable_groups)
     ? modelData.enable_groups
     : [];
   const autoChain = autoGroups.filter((g) => modelEnableGroups.includes(g));
+
+  // Check if model is Claude (supports 5m and 1h cache creation)
+  const isClaudeModel = modelData?.model_name?.toLowerCase().includes('claude') || false;
+
+  // Check if model has image ratio configured
+  const hasImageRatio = (imageRatio[modelData?.model_name] || 0) > 0;
 
   // 渲染分段定价表
   const renderSegmentedPricingTable = (group) => {
@@ -40,16 +49,26 @@ const ModelPricingTable = ({
     const tableData = priceData.segmentedPrices.map((segment, index) => {
       // Calculate cache price
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
+      const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
+      const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
+      const modelImageRatio = imageRatio[modelData?.model_name] || 0;
       const inputPriceNum = parseFloat(segment.inputPrice.replace(/[^0-9.]/g, ''));
       const symbol = segment.inputPrice.replace(/[0-9.]/g, '');
-      const cachePrice = modelCacheRatio > 0 ? `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}` : '-';
+
+      const cacheReadPrice = modelCacheRatio > 0 ? `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}` : '-';
+      const cacheWrite5mPrice = modelCacheCreationRatio5m > 0 ? `${symbol}${(inputPriceNum * modelCacheCreationRatio5m).toFixed(4)}` : '-';
+      const cacheWrite1hPrice = modelCacheCreationRatio1h > 0 ? `${symbol}${(inputPriceNum * modelCacheCreationRatio1h).toFixed(4)}` : '-';
+      const imageInputPrice = modelImageRatio > 0 ? `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}` : '-';
 
       return {
         key: index,
         rule: formatSegmentRuleDescription(segment.rule, t),
         inputPrice: segment.inputPrice,
         outputPrice: segment.completionPrice,
-        cachePrice: cachePrice,
+        cacheReadPrice: cacheReadPrice,
+        cacheWrite5mPrice: cacheWrite5mPrice,
+        cacheWrite1hPrice: cacheWrite1hPrice,
+        imageInputPrice: imageInputPrice,
         priority: segment.rule.priority,
       };
     });
@@ -95,8 +114,8 @@ const ModelPricingTable = ({
         ),
       },
       {
-        title: t('缓存'),
-        dataIndex: 'cachePrice',
+        title: t('缓存读取'),
+        dataIndex: 'cacheReadPrice',
         render: (text) => (
           <>
             <div className='font-semibold text-blue-600'>{text}</div>
@@ -107,6 +126,54 @@ const ModelPricingTable = ({
         ),
       },
     ];
+
+    // Only add cache write columns for Claude models
+    if (isClaudeModel) {
+      columns.push(
+        {
+          title: t('5m缓存写入'),
+          dataIndex: 'cacheWrite5mPrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-purple-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        },
+        {
+          title: t('1h缓存写入'),
+          dataIndex: 'cacheWrite1hPrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-indigo-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        },
+      );
+    }
+
+    // Only add image input column if model has image ratio configured
+    if (hasImageRatio) {
+      columns.push(
+        {
+          title: t('图片输入'),
+          dataIndex: 'imageInputPrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-green-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        },
+      );
+    }
 
     return (
       <div className='mb-4'>
@@ -157,11 +224,31 @@ const ModelPricingTable = ({
 
       // Calculate cache price
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
-      let cachePrice = '-';
-      if (modelData?.quota_type === 0 && modelCacheRatio > 0) {
+      const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
+      const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
+      const modelImageRatio = imageRatio[modelData?.model_name] || 0;
+
+      let cacheReadPrice = '-';
+      let cacheWrite5mPrice = '-';
+      let cacheWrite1hPrice = '-';
+      let imageInputPrice = '-';
+
+      if (modelData?.quota_type === 0) {
         const inputPriceNum = parseFloat(priceData.inputPrice.replace(/[^0-9.]/g, ''));
         const symbol = priceData.inputPrice.replace(/[0-9.]/g, '');
-        cachePrice = `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}`;
+
+        if (modelCacheRatio > 0) {
+          cacheReadPrice = `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}`;
+        }
+        if (modelCacheCreationRatio5m > 0) {
+          cacheWrite5mPrice = `${symbol}${(inputPriceNum * modelCacheCreationRatio5m).toFixed(4)}`;
+        }
+        if (modelCacheCreationRatio1h > 0) {
+          cacheWrite1hPrice = `${symbol}${(inputPriceNum * modelCacheCreationRatio1h).toFixed(4)}`;
+        }
+        if (modelImageRatio > 0) {
+          imageInputPrice = `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}`;
+        }
       }
 
       return {
@@ -179,7 +266,10 @@ const ModelPricingTable = ({
           modelData?.quota_type === 0
             ? priceData.completionPrice || priceData.outputPrice
             : '-',
-        cachePrice: cachePrice,
+        cacheReadPrice: cacheReadPrice,
+        cacheWrite5mPrice: cacheWrite5mPrice,
+        cacheWrite1hPrice: cacheWrite1hPrice,
+        imageInputPrice: imageInputPrice,
         fixedPrice: modelData?.quota_type === 1 ? priceData.price : '-',
       };
     });
@@ -256,8 +346,8 @@ const ModelPricingTable = ({
           ),
         },
         {
-          title: t('缓存'),
-          dataIndex: 'cachePrice',
+          title: t('缓存读取'),
+          dataIndex: 'cacheReadPrice',
           render: (text) => (
             <>
               <div className='font-semibold text-blue-600'>{text}</div>
@@ -268,6 +358,54 @@ const ModelPricingTable = ({
           ),
         },
       );
+
+      // Only add cache write columns for Claude models
+      if (isClaudeModel) {
+        columns.push(
+          {
+            title: t('5m缓存写入'),
+            dataIndex: 'cacheWrite5mPrice',
+            render: (text) => (
+              <>
+                <div className='font-semibold text-purple-600'>{text}</div>
+                <div className='text-xs text-gray-500'>
+                  / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+                </div>
+              </>
+            ),
+          },
+          {
+            title: t('1h缓存写入'),
+            dataIndex: 'cacheWrite1hPrice',
+            render: (text) => (
+              <>
+                <div className='font-semibold text-indigo-600'>{text}</div>
+                <div className='text-xs text-gray-500'>
+                  / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+                </div>
+              </>
+            ),
+          },
+        );
+      }
+
+      // Only add image input column if model has image ratio configured
+      if (hasImageRatio) {
+        columns.push(
+          {
+            title: t('图片输入'),
+            dataIndex: 'imageInputPrice',
+            render: (text) => (
+              <>
+                <div className='font-semibold text-green-600'>{text}</div>
+                <div className='text-xs text-gray-500'>
+                  / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+                </div>
+              </>
+            ),
+          },
+        );
+      }
     } else {
       // 按次计费
       columns.push({
