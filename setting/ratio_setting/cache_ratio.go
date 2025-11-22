@@ -58,22 +58,17 @@ var defaultCacheRatio = map[string]float64{
 }
 
 var defaultCreateCacheRatio = map[string]float64{
-	"claude-3-sonnet-20240229":            1.25,
-	"claude-3-opus-20240229":              1.25,
-	"claude-3-haiku-20240307":             1.25,
-	"claude-3-5-haiku-20241022":           1.25,
-	"claude-3-5-sonnet-20240620":          1.25,
-	"claude-3-5-sonnet-20241022":          1.25,
-	"claude-3-7-sonnet-20250219":          1.25,
-	"claude-3-7-sonnet-20250219-thinking": 1.25,
-	"claude-sonnet-4-20250514":            1.25,
-	"claude-sonnet-4-20250514-thinking":   1.25,
-	"claude-opus-4-20250514":              1.25,
-	"claude-opus-4-20250514-thinking":     1.25,
-	"claude-opus-4-1-20250805":            1.25,
-	"claude-opus-4-1-20250805-thinking":   1.25,
-	"claude-sonnet-4-5-20250929":          1.25,
-	"claude-sonnet-4-5-20250929-thinking": 1.25,
+	"claude-opus-4.1":            1.25,
+	"claude-opus-4.1-thinking":   1.25,
+	"claude-opus-4":              1.25,
+	"claude-opus-4-thinking":     1.25,
+	"claude-sonnet-4.5":          1.25,
+	"claude-sonnet-4.5-thinking": 1.25,
+	"claude-sonnet-4":            1.25,
+	"claude-sonnet-4-thinking":   1.25,
+	"claude-haiku-4.5":           1.25,
+	"claude-haiku-3.5":           1.25,
+	"claude-haiku-3":             1.25,
 }
 
 //var defaultCreateCacheRatio = map[string]float64{}
