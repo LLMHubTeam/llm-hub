@@ -160,7 +160,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                             completionRatio = JSON.parse(item.value || '{}');
                         }
                     } catch (e) {
-                        console.error('解析配置失败:', e);
+                        console.error(t('解析配置失败') + ':', e);
                     }
                 });
 
@@ -201,7 +201,7 @@ export default function UnifiedRatioEditor({ refresh }) {
             // 合并配置
             setConfigs([...segmentedConfigs, ...fixedConfigs]);
         } catch (error) {
-            showError('加载倍率配置失败: ' + error.message);
+            showError(t('加载倍率配置失败') + ': ' + error.message);
         } finally {
             setLoading(false);
         }
@@ -238,7 +238,7 @@ export default function UnifiedRatioEditor({ refresh }) {
 
     const calculateCompletionRatioFromPrices = (inputPrice, outputPrice) => {
         if (!inputPrice || inputPrice === 0) {
-            showError('输入价格不能为0');
+            showError(t('输入价格不能为0'));
             return '';
         }
         return outputPrice / inputPrice;
@@ -384,7 +384,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 // 删除固定倍率：从系统选项中删除
                 const optionsRes = await API.get('/api/option/');
                 if (!optionsRes.data.success) {
-                    showError('获取当前配置失败');
+                    showError(t('获取当前配置失败'));
                     return;
                 }
 
@@ -431,31 +431,31 @@ export default function UnifiedRatioEditor({ refresh }) {
                 const allSuccess = results.every((r) => r.data.success);
 
                 if (allSuccess) {
-                    showSuccess('删除成功');
+                    showSuccess(t('删除成功'));
                     loadConfigs();
                     // 通知父组件刷新以同步其他标签页的数据
                     if (refresh) {
                         refresh();
                     }
                 } else {
-                    showError('删除失败，请重试');
+                    showError(t('删除失败，请重试'));
                 }
             } else {
                 // 删除分段倍率：使用分段倍率API
                 const res = await API.delete(`/api/segmented_ratio/${modelName}`);
                 if (res.data.success) {
-                    showSuccess('删除成功');
+                    showSuccess(t('删除成功'));
                     loadConfigs();
                     // 通知父组件刷新以同步其他标签页的数据
                     if (refresh) {
                         refresh();
                     }
                 } else {
-                    showError(res.data.message || '删除失败');
+                    showError(res.data.message || t('删除失败'));
                 }
             }
         } catch (error) {
-            showError('删除失败: ' + error.message);
+            showError(t('删除失败') + ': ' + error.message);
         }
     };
 
@@ -463,7 +463,7 @@ export default function UnifiedRatioEditor({ refresh }) {
         const values = formRef.current?.formApi?.getValues();
 
         if (!values?.model_name) {
-            showError('请输入模型名称');
+            showError(t('请输入模型名称'));
             return;
         }
 
@@ -471,7 +471,7 @@ export default function UnifiedRatioEditor({ refresh }) {
             if (ratioMode === 'segmented') {
                 // 分段倍率模式：使用分段倍率API
                 if (!values?.rules || values.rules.length === 0) {
-                    showError('分段倍率模式至少需要配置一条规则');
+                    showError(t('分段倍率模式至少需要配置一条规则'));
                     return;
                 }
 
@@ -483,7 +483,7 @@ export default function UnifiedRatioEditor({ refresh }) {
 
                 const res = await API.post('/api/segmented_ratio/', submitData);
                 if (res.data.success) {
-                    showSuccess(editingConfig ? '更新成功' : '创建成功');
+                    showSuccess(editingConfig ? t('更新成功') : t('创建成功'));
                     setVisible(false);
                     loadConfigs();
                     // 通知父组件刷新以同步其他标签页的数据
@@ -491,12 +491,12 @@ export default function UnifiedRatioEditor({ refresh }) {
                         refresh();
                     }
                 } else {
-                    showError(res.data.message || '保存失败');
+                    showError(res.data.message || t('保存失败'));
                 }
             } else {
                 // 固定倍率模式：更新系统选项（ModelPrice、ModelRatio、CompletionRatio）
                 if (values.fixed_price === undefined && values.model_ratio === undefined) {
-                    showError('请至少设置固定价格或模型倍率');
+                    showError(t('请至少设置固定价格或模型倍率'));
                     return;
                 }
 
@@ -505,7 +505,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 // 获取当前的配置
                 const modelPriceRes = await API.get('/api/option/');
                 if (!modelPriceRes.data.success) {
-                    showError('获取当前配置失败');
+                    showError(t('获取当前配置失败'));
                     return;
                 }
 
@@ -524,7 +524,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                             completionRatio = JSON.parse(item.value || '{}');
                         }
                     } catch (e) {
-                        console.error('解析配置失败:', e);
+                        console.error(t('解析配置失败') + ':', e);
                     }
                 });
 
@@ -571,7 +571,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 const allSuccess = results.every((r) => r.data.success);
 
                 if (allSuccess) {
-                    showSuccess(editingConfig ? '更新成功' : '创建成功');
+                    showSuccess(editingConfig ? t('更新成功') : t('创建成功'));
                     setVisible(false);
                     loadConfigs();
                     // 通知父组件刷新以同步其他标签页的数据
@@ -579,11 +579,11 @@ export default function UnifiedRatioEditor({ refresh }) {
                         refresh();
                     }
                 } else {
-                    showError('保存失败，请重试');
+                    showError(t('保存失败，请重试'));
                 }
             }
         } catch (error) {
-            showError('保存失败: ' + error.message);
+            showError(t('保存失败') + ': ' + error.message);
         }
     };
 
@@ -636,12 +636,12 @@ export default function UnifiedRatioEditor({ refresh }) {
 
     const formatTokenRange = (min, max) => {
         const formatNum = (num) => {
-            if (num === 0) return '无限制';
+            if (num === 0) return t('无限制');
             if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
             return num;
         };
 
-        if (min === 0 && max === 0) return '无限制';
+        if (min === 0 && max === 0) return t('无限制');
         if (min === 0) return `≤ ${formatNum(max)}`;
         if (max === 0) return `> ${formatNum(min)}`;
         return `${formatNum(min)} ~ ${formatNum(max)}`;
@@ -663,7 +663,7 @@ export default function UnifiedRatioEditor({ refresh }) {
         if (config.rules.length === 1) {
             const rule = config.rules[0];
             return rule.input_min === 0 && rule.input_max === 0 &&
-                   rule.output_min === 0 && rule.output_max === 0;
+                rule.output_min === 0 && rule.output_max === 0;
         }
 
         return false;
@@ -671,36 +671,36 @@ export default function UnifiedRatioEditor({ refresh }) {
 
     const columns = [
         {
-            title: '模型名称',
+            title: t('模型名称'),
             dataIndex: 'model_name',
             key: 'model_name',
             render: (text) => <Text strong>{text}</Text>,
         },
         {
-            title: '倍率模式',
+            title: t('倍率模式'),
             dataIndex: 'rules',
             key: 'ratio_mode',
             render: (rules, record) => {
                 const isFixed = checkIsFixedMode(record);
                 return (
                     <Tag color={isFixed ? 'blue' : 'purple'}>
-                        {isFixed ? '固定倍率' : '分段倍率'}
+                        {isFixed ? t('固定倍率') : t('分段倍率')}
                     </Tag>
                 );
             },
         },
         {
-            title: '状态',
+            title: t('状态'),
             dataIndex: 'enabled',
             key: 'enabled',
             render: (enabled) => (
                 <Tag color={enabled ? 'green' : 'red'}>
-                    {enabled ? '启用' : '禁用'}
+                    {enabled ? t('启用') : t('禁用')}
                 </Tag>
             ),
         },
         {
-            title: '配置详情',
+            title: t('配置详情'),
             dataIndex: 'rules',
             key: 'config_detail',
             render: (rules, record) => {
@@ -708,12 +708,12 @@ export default function UnifiedRatioEditor({ refresh }) {
                 if (isFixed) {
                     // 固定倍率模式
                     if (record.fixed_price !== undefined) {
-                        return <Text>固定价格: ${record.fixed_price}</Text>;
+                        return <Text>{t('固定价格')}: ${record.fixed_price}</Text>;
                     }
                     if (record.model_ratio !== undefined || record.completion_ratio !== undefined) {
                         return (
                             <Text>
-                                模型倍率: {record.model_ratio || '-'} | 补全倍率: {record.completion_ratio || '-'}
+                                {t('模型倍率')}: {record.model_ratio || '-'} | {t('补全倍率')}: {record.completion_ratio || '-'}
                             </Text>
                         );
                     }
@@ -727,18 +727,18 @@ export default function UnifiedRatioEditor({ refresh }) {
                         {rules.slice(0, 2).map((rule, idx) => (
                             <Tooltip
                                 key={idx}
-                                content={`输入: ${formatTokenRange(rule.input_min, rule.input_max)} | 输出: ${formatTokenRange(rule.output_min, rule.output_max)} | 模型倍率: ${rule.model_ratio} | 补全倍率: ${rule.completion_ratio}`}
+                                content={`${t('输入')}: ${formatTokenRange(rule.input_min, rule.input_max)} | ${t('输出')}: ${formatTokenRange(rule.output_min, rule.output_max)} | ${t('模型倍率')}: ${rule.model_ratio} | ${t('补全倍率')}: ${rule.completion_ratio}`}
                             >
-                                <Tag>规则 {idx + 1}</Tag>
+                                <Tag>{t('规则')} {idx + 1}</Tag>
                             </Tooltip>
                         ))}
-                        {rules.length > 2 && <Text type="tertiary">等 {rules.length} 条</Text>}
+                        {rules.length > 2 && <Text type="tertiary">{t('等')} {rules.length} {t('条')}</Text>}
                     </Space>
                 );
             },
         },
         {
-            title: '操作',
+            title: t('操作'),
             key: 'action',
             render: (_, record) => (
                 <Space>
@@ -748,11 +748,11 @@ export default function UnifiedRatioEditor({ refresh }) {
                         size="small"
                         onClick={() => handleEdit(record)}
                     >
-                        编辑
+                        {t('编辑')}
                     </Button>
                     <Popconfirm
-                        title="确认删除此配置？"
-                        content="删除后该模型将使用默认倍率计费"
+                        title={t('确认删除此配置？')}
+                        content={t('删除后该模型将使用默认倍率计费')}
                         onConfirm={() => handleDelete(record.model_name, checkIsFixedMode(record))}
                     >
                         <Button
@@ -761,7 +761,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                             size="small"
                             type="danger"
                         >
-                            删除
+                            {t('删除')}
                         </Button>
                     </Popconfirm>
                 </Space>
@@ -778,14 +778,14 @@ export default function UnifiedRatioEditor({ refresh }) {
             <Banner
                 type="info"
                 icon={<IconInfoCircle />}
-                description="统一倍率管理：支持固定倍率和分段倍率两种模式。固定倍率：为整个模型设置统一的价格或倍率；分段倍率：根据输入输出token数量配置不同的计费倍率，规则按优先级从高到低匹配。"
+                description={t('统一倍率管理说明')}
                 style={{ marginBottom: 20 }}
             />
 
             <Space style={{ marginBottom: 16 }}>
                 <Input
                     prefix={<IconSearch />}
-                    placeholder="搜索模型名称"
+                    placeholder={t('搜索模型名称')}
                     value={searchText}
                     onChange={(value) => setSearchText(value)}
                     style={{ width: 300 }}
@@ -795,7 +795,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                     theme="solid"
                     onClick={handleAdd}
                 >
-                    新增配置
+                    {t('新增配置')}
                 </Button>
             </Space>
 
@@ -811,7 +811,7 @@ export default function UnifiedRatioEditor({ refresh }) {
             />
 
             <Modal
-                title={editingConfig ? '编辑倍率配置' : '新增倍率配置'}
+                title={editingConfig ? t('编辑倍率配置') : t('新增倍率配置')}
                 visible={visible}
                 onCancel={handleModalClose}
                 onOk={handleSubmit}
@@ -826,17 +826,17 @@ export default function UnifiedRatioEditor({ refresh }) {
                 >
                     <Form.Input
                         field="model_name"
-                        label="模型名称"
-                        placeholder="例如：gpt-4, doubao-seed-1.6"
-                        rules={[{ required: true, message: '请输入模型名称' }]}
+                        label={t('模型名称')}
+                        placeholder={t('例如：gpt-4, doubao-seed-1.6')}
+                        rules={[{ required: true, message: t('请输入模型名称') }]}
                         disabled={!!editingConfig}
                         initValue={editingConfig?.model_name || ''}
                     />
                     <Form.Switch
                         field="enabled"
-                        label="启用状态"
-                        checkedText="启用"
-                        uncheckedText="禁用"
+                        label={t('启用状态')}
+                        checkedText={t('启用')}
+                        uncheckedText={t('禁用')}
                         initValue={editingConfig?.enabled !== false}
                     />
 
@@ -845,22 +845,22 @@ export default function UnifiedRatioEditor({ refresh }) {
                     {/* 倍率模式选择 */}
                     <div style={{ marginBottom: 20 }}>
                         <Space align="start">
-                            <Text strong style={{ lineHeight: '32px' }}>倍率模式：</Text>
+                            <Text strong style={{ lineHeight: '32px' }}>{t('倍率模式')}：</Text>
                             <RadioGroup
                                 type="button"
                                 value={ratioMode}
                                 onChange={(e) => handleModeChange(e.target.value)}
                                 buttonSize="middle"
                             >
-                                <Radio value="fixed">固定倍率</Radio>
-                                <Radio value="segmented">分段倍率</Radio>
+                                <Radio value="fixed">{t('固定倍率')}</Radio>
+                                <Radio value="segmented">{t('分段倍率')}</Radio>
                             </RadioGroup>
                         </Space>
                         <div style={{ marginTop: 8, marginLeft: 0 }}>
                             <Text type="tertiary" size="small">
                                 {ratioMode === 'fixed'
-                                    ? '为整个模型设置统一的固定价格或倍率，适用于计费规则简单的模型'
-                                    : '根据输入输出token数量范围配置不同的倍率，适用于复杂计费规则的模型'}
+                                    ? t('固定倍率说明')
+                                    : t('分段倍率说明')}
                             </Text>
                         </div>
                     </div>
@@ -875,38 +875,38 @@ export default function UnifiedRatioEditor({ refresh }) {
                             bodyStyle={{ padding: 20 }}
                         >
                             <Space vertical align="start" style={{ width: '100%' }}>
-                                <Text strong>固定倍率设置</Text>
+                                <Text strong>{t('固定倍率设置')}</Text>
                                 <Text type="tertiary" size="small">
-                                    固定价格优先级高于倍率设置。如果设置了固定价格，则忽略倍率设置。
+                                    {t('固定价格优先级提示')}
                                 </Text>
 
                                 <Form.InputNumber
                                     field="fixed_price"
-                                    label="固定价格"
-                                    placeholder="每次调用的固定价格（单位：美元）"
+                                    label={t('固定价格')}
+                                    placeholder={t('固定价格说明')}
                                     min={0}
                                     step={0.01}
                                     style={{ width: '100%' }}
                                     prefix="$"
                                     initValue={editingConfig?.fixed_price}
-                                    rules={[{ type: 'number', min: 0, message: '固定价格不能小于0' }]}
+                                    rules={[{ type: 'number', min: 0, message: t('固定价格不能小于0') }]}
                                 />
 
-                                <Divider margin="12px">或按量计费</Divider>
+                                <Divider margin="12px">{t('或按量计费')}</Divider>
 
                                 {/* 价格设置方式选择 */}
                                 <div style={{ width: '100%' }}>
                                     <Space align="start" style={{ marginBottom: 12 }}>
-                                        <Text strong style={{ lineHeight: '32px' }}>设置方式：</Text>
+                                        <Text strong style={{ lineHeight: '32px' }}>{t('设置方式')}：</Text>
                                         <RadioGroup
                                             type="button"
                                             value={pricingSubMode}
                                             onChange={(e) => setPricingSubMode(e.target.value)}
                                             buttonSize="small"
                                         >
-                                            <Radio value="ratio">按倍率</Radio>
-                                            <Radio value="price-usd">按美元价格</Radio>
-                                            <Radio value="price-cny">按人民币价格</Radio>
+                                            <Radio value="ratio">{t('按倍率')}</Radio>
+                                            <Radio value="price-usd">{t('按美元价格')}</Radio>
+                                            <Radio value="price-cny">{t('按人民币价格')}</Radio>
                                         </RadioGroup>
                                     </Space>
                                 </div>
@@ -916,8 +916,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                     <Space style={{ width: '100%' }}>
                                         <Form.InputNumber
                                             field="model_ratio"
-                                            label="模型倍率"
-                                            placeholder="输入token倍率"
+                                            label={t('模型倍率')}
+                                            placeholder={t('输入token倍率')}
                                             min={0}
                                             step={0.1}
                                             style={{ width: 200 }}
@@ -925,8 +925,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                         />
                                         <Form.InputNumber
                                             field="completion_ratio"
-                                            label="补全倍率"
-                                            placeholder="输出token倍率"
+                                            label={t('补全倍率')}
+                                            placeholder={t('输出token倍率')}
                                             min={0}
                                             step={0.1}
                                             style={{ width: 200 }}
@@ -941,8 +941,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                         <Space style={{ width: '100%' }}>
                                             <Form.InputNumber
                                                 field="input_price_usd"
-                                                label="输入价格"
-                                                placeholder="输入token价格"
+                                                label={t('输入价格')}
+                                                placeholder={t('输入token价格')}
                                                 min={0}
                                                 step={0.01}
                                                 style={{ width: 200 }}
@@ -952,8 +952,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             />
                                             <Form.InputNumber
                                                 field="output_price_usd"
-                                                label="输出价格"
-                                                placeholder="输出token价格"
+                                                label={t('输出价格')}
+                                                placeholder={t('输出token价格')}
                                                 min={0}
                                                 step={0.01}
                                                 style={{ width: 200 }}
@@ -963,8 +963,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             />
                                         </Space>
                                         <Text type="tertiary" size="small">
-                                            当前倍率：输入 {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
-                                            输出 {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
+                                            {t('当前倍率')}：{t('输入')} {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
+                                            {t('输出')} {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
                                         </Text>
                                     </>
                                 )}
@@ -975,8 +975,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                         <Space style={{ width: '100%' }}>
                                             <Form.InputNumber
                                                 field="input_price_cny"
-                                                label="输入价格"
-                                                placeholder="输入token价格"
+                                                label={t('输入价格')}
+                                                placeholder={t('输入token价格')}
                                                 min={0}
                                                 step={0.01}
                                                 style={{ width: 200 }}
@@ -986,8 +986,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             />
                                             <Form.InputNumber
                                                 field="output_price_cny"
-                                                label="输出价格"
-                                                placeholder="输出token价格"
+                                                label={t('输出价格')}
+                                                placeholder={t('输出token价格')}
                                                 min={0}
                                                 step={0.01}
                                                 style={{ width: 200 }}
@@ -997,16 +997,16 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             />
                                         </Space>
                                         <Text type="tertiary" size="small">
-                                            当前倍率：输入 {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
-                                            输出 {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
-                                            （汇率：1 USD = {USD_TO_CNY_RATE} CNY）
+                                            {t('当前倍率')}：{t('输入')} {formRef.current?.formApi?.getValue('model_ratio')?.toFixed(2) || '0.00'}x，
+                                            {t('输出')} {formRef.current?.formApi?.getValue('completion_ratio')?.toFixed(2) || '0.00'}x
+                                            （{t('汇率')}：1 USD = {USD_TO_CNY_RATE} CNY）
                                         </Text>
                                     </>
                                 )}
 
                                 <Banner
                                     type="warning"
-                                    description="注意：固定价格适用于按次计费的模型（如 gpt-4-gizmo-*）；模型倍率和补全倍率适用于按token计费的模型。"
+                                    description={t('固定价格提示')}
                                     style={{ marginTop: 12 }}
                                 />
                             </Space>
@@ -1018,41 +1018,41 @@ export default function UnifiedRatioEditor({ refresh }) {
                         <>
                             <div style={{ marginBottom: 16 }}>
                                 <Space align="start" style={{ marginBottom: 12 }}>
-                                    <Text strong style={{ lineHeight: '32px' }}>设置方式：</Text>
+                                    <Text strong style={{ lineHeight: '32px' }}>{t('设置方式')}：</Text>
                                     <RadioGroup
                                         type="button"
                                         value={segmentedPricingSubMode}
                                         onChange={(e) => setSegmentedPricingSubMode(e.target.value)}
                                         buttonSize="small"
                                     >
-                                        <Radio value="ratio">按倍率</Radio>
-                                        <Radio value="price-usd">按美元价格</Radio>
-                                        <Radio value="price-cny">按人民币价格</Radio>
+                                        <Radio value="ratio">{t('按倍率')}</Radio>
+                                        <Radio value="price-usd">{t('按美元价格')}</Radio>
+                                        <Radio value="price-cny">{t('按人民币价格')}</Radio>
                                     </RadioGroup>
                                 </Space>
                                 <Text type="tertiary" size="small" style={{ display: 'block', marginBottom: 12 }}>
-                                    {segmentedPricingSubMode === 'ratio' && '直接设置模型倍率和补全倍率'}
-                                    {segmentedPricingSubMode === 'price-usd' && '输入美元价格，自动计算倍率（基于 $1 = 500倍率）'}
-                                    {segmentedPricingSubMode === 'price-cny' && '输入人民币价格，自动计算倍率（基于 ¥1 = 68.49倍率）'}
+                                    {segmentedPricingSubMode === 'ratio' && t('分段倍率提示倍率')}
+                                    {segmentedPricingSubMode === 'price-usd' && t('分段倍率提示美元')}
+                                    {segmentedPricingSubMode === 'price-cny' && t('分段倍率提示人民币')}
                                 </Text>
                             </div>
 
                             <div style={{ marginBottom: 10 }}>
                                 <Space>
-                                    <Text strong>分段规则</Text>
+                                    <Text strong>{t('分段规则')}</Text>
                                     <Button
                                         icon={<IconPlus />}
                                         size="small"
                                         onClick={addRule}
                                     >
-                                        添加规则
+                                        {t('添加规则')}
                                     </Button>
                                 </Space>
                             </div>
 
                             <div>
                                 {formRules.length === 0 && (
-                                    <Text type="tertiary">暂无规则，点击"添加规则"按钮创建</Text>
+                                    <Text type="tertiary">{t('暂无规则提示')}</Text>
                                 )}
                                 {formRules.map((rule, index) => (
                                     <Card
@@ -1069,7 +1069,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             style={{ width: '100%' }}
                                         >
                                             <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                                                <Text strong>规则 {index + 1}</Text>
+                                                <Text strong>{t('规则')} {index + 1}</Text>
                                                 <Button
                                                     icon={<IconDelete />}
                                                     size="small"
@@ -1077,15 +1077,15 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                     theme="borderless"
                                                     onClick={() => removeRule(index)}
                                                 >
-                                                    删除
+                                                    {t('删除')}
                                                 </Button>
                                             </Space>
 
                                             <Space>
                                                 <Form.InputNumber
                                                     field={`rules[${index}].input_min`}
-                                                    label="输入最小值"
-                                                    placeholder="0表示无限制"
+                                                    label={t('输入最小值')}
+                                                    placeholder={t('0表示无限制')}
                                                     min={0}
                                                     style={{ width: 150 }}
                                                     suffix="tokens"
@@ -1093,8 +1093,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                 />
                                                 <Form.InputNumber
                                                     field={`rules[${index}].input_max`}
-                                                    label="输入最大值"
-                                                    placeholder="0表示无限制"
+                                                    label={t('输入最大值')}
+                                                    placeholder={t('0表示无限制')}
                                                     min={0}
                                                     style={{ width: 150 }}
                                                     suffix="tokens"
@@ -1105,8 +1105,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             <Space>
                                                 <Form.InputNumber
                                                     field={`rules[${index}].output_min`}
-                                                    label="输出最小值"
-                                                    placeholder="0表示无限制"
+                                                    label={t('输出最小值')}
+                                                    placeholder={t('0表示无限制')}
                                                     min={0}
                                                     style={{ width: 150 }}
                                                     suffix="tokens"
@@ -1114,8 +1114,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                 />
                                                 <Form.InputNumber
                                                     field={`rules[${index}].output_max`}
-                                                    label="输出最大值"
-                                                    placeholder="0表示无限制"
+                                                    label={t('输出最大值')}
+                                                    placeholder={t('0表示无限制')}
                                                     min={0}
                                                     style={{ width: 150 }}
                                                     suffix="tokens"
@@ -1128,28 +1128,28 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                 <Space>
                                                     <Form.InputNumber
                                                         field={`rules[${index}].model_ratio`}
-                                                        label="模型倍率"
-                                                        placeholder="输入token倍率"
+                                                        label={t('模型倍率')}
+                                                        placeholder={t('输入token倍率')}
                                                         min={0}
                                                         step={0.1}
                                                         style={{ width: 150 }}
-                                                        rules={[{ required: true, message: '请输入模型倍率' }]}
+                                                        rules={[{ required: true, message: t('请输入模型倍率') }]}
                                                         initValue={rule.model_ratio}
                                                     />
                                                     <Form.InputNumber
                                                         field={`rules[${index}].completion_ratio`}
-                                                        label="补全倍率"
-                                                        placeholder="输出token倍率"
+                                                        label={t('补全倍率')}
+                                                        placeholder={t('输出token倍率')}
                                                         min={0}
                                                         step={0.1}
                                                         style={{ width: 150 }}
-                                                        rules={[{ required: true, message: '请输入补全倍率' }]}
+                                                        rules={[{ required: true, message: t('请输入补全倍率') }]}
                                                         initValue={rule.completion_ratio}
                                                     />
                                                     <Form.InputNumber
                                                         field={`rules[${index}].priority`}
-                                                        label="优先级"
-                                                        placeholder="数值越大优先级越高"
+                                                        label={t('优先级')}
+                                                        placeholder={t('优先级说明')}
                                                         min={0}
                                                         style={{ width: 150 }}
                                                         initValue={rule.priority}
@@ -1163,8 +1163,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                     <Space>
                                                         <Form.InputNumber
                                                             field={`rules[${index}].input_price_usd`}
-                                                            label="输入价格"
-                                                            placeholder="输入token价格"
+                                                            label={t('输入价格')}
+                                                            placeholder={t('输入token价格')}
                                                             min={0}
                                                             step={0.01}
                                                             style={{ width: 150 }}
@@ -1179,8 +1179,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                         />
                                                         <Form.InputNumber
                                                             field={`rules[${index}].output_price_usd`}
-                                                            label="输出价格"
-                                                            placeholder="输出token价格"
+                                                            label={t('输出价格')}
+                                                            placeholder={t('输出token价格')}
                                                             min={0}
                                                             step={0.01}
                                                             style={{ width: 150 }}
@@ -1196,8 +1196,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                         />
                                                         <Form.InputNumber
                                                             field={`rules[${index}].priority`}
-                                                            label="优先级"
-                                                            placeholder="数值越大优先级越高"
+                                                            label={t('优先级')}
+                                                            placeholder={t('优先级说明')}
                                                             min={0}
                                                             style={{ width: 100 }}
                                                             initValue={rule.priority}
@@ -1217,8 +1217,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                     <Space>
                                                         <Form.InputNumber
                                                             field={`rules[${index}].input_price_cny`}
-                                                            label="输入价格"
-                                                            placeholder="输入token价格"
+                                                            label={t('输入价格')}
+                                                            placeholder={t('输入token价格')}
                                                             min={0}
                                                             step={0.01}
                                                             style={{ width: 150 }}
@@ -1233,8 +1233,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                         />
                                                         <Form.InputNumber
                                                             field={`rules[${index}].output_price_cny`}
-                                                            label="输出价格"
-                                                            placeholder="输出token价格"
+                                                            label={t('输出价格')}
+                                                            placeholder={t('输出token价格')}
                                                             min={0}
                                                             step={0.01}
                                                             style={{ width: 150 }}
@@ -1250,8 +1250,8 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                         />
                                                         <Form.InputNumber
                                                             field={`rules[${index}].priority`}
-                                                            label="优先级"
-                                                            placeholder="数值越大优先级越高"
+                                                            label={t('优先级')}
+                                                            placeholder={t('优先级说明')}
                                                             min={0}
                                                             style={{ width: 100 }}
                                                             initValue={rule.priority}
@@ -1266,9 +1266,9 @@ export default function UnifiedRatioEditor({ refresh }) {
                                             )}
 
                                             <Text type="tertiary" size="small">
-                                                示例：输入{formatTokenRange(rule.input_min, rule.input_max)}，
-                                                输出{formatTokenRange(rule.output_min, rule.output_max)} →
-                                                模型倍率 {rule.model_ratio || 0}x，补全倍率 {rule.completion_ratio || 0}x
+                                                {t('规则示例')}：{t('输入')}{formatTokenRange(rule.input_min, rule.input_max)}，
+                                                {t('输出')}{formatTokenRange(rule.output_min, rule.output_max)} →
+                                                {t('模型倍率')} {rule.model_ratio || 0}x，{t('补全倍率')} {rule.completion_ratio || 0}x
                                             </Text>
                                         </Space>
                                     </Card>
