@@ -161,7 +161,7 @@ export default function ModelSettingsVisualEditor(props) {
         {
             title: t('模型名称'),
             dataIndex: 'name',
-            width: 360,
+            width: 360, // 设置一个宽度，防止名称过长时表格布局被破坏
             key: 'name',
             render: (text, record) => (
                 <span>

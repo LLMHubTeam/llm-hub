@@ -1,6 +1,7 @@
 import React from 'react';
 import { Card, Avatar, Typography, Table, Tag } from '@douyinfe/semi-ui';
 import { IconCoinMoneyStroked } from '@douyinfe/semi-icons';
+// formatSegmentRuleDescription: 用于格式化段规则描述的函数--LLM Hub
 import { calculateModelPrice, formatSegmentRuleDescription } from '../../../../../helpers';
 
 const { Text } = Typography;
@@ -14,9 +15,13 @@ const ModelPricingTable = ({
   showRatio,
   usableGroup,
   autoGroups = [],
+  // 缓存比率配置对象--LLM Hub
   cacheRatio = {},
+  // 5分钟创建比率缓存对象--LLM Hub
   cacheCreationRatio5m = {},
+  // 1小时创建比率缓存对象--LLM Hub
   cacheCreationRatio1h = {},
+  // 图像比率配置对象--LLM Hub
   imageRatio = {},
   t,
 }) => {
@@ -25,13 +30,14 @@ const ModelPricingTable = ({
     : [];
   const autoChain = autoGroups.filter((g) => modelEnableGroups.includes(g));
 
-  // Check if model is Claude (supports 5m and 1h cache creation)
+  // 检查模型数据中的模型名称是否包含'claude'字符串--LLM Hub
   const isClaudeModel = modelData?.model_name?.toLowerCase().includes('claude') || false;
 
-  // Check if model has image ratio configured
+  // 检查当前模型是否配置了图片比例值--LLM Hub
   const hasImageRatio = (imageRatio[modelData?.model_name] || 0) > 0;
 
-  // 渲染分段定价表
+  // 渲染分段定价表--LLM Hub
+  // 行32-205
   const renderSegmentedPricingTable = (group) => {
     const priceData = calculateModelPrice({
       record: modelData,
@@ -222,7 +228,8 @@ const ModelPricingTable = ({
       const groupRatioValue =
         groupRatio && groupRatio[group] ? groupRatio[group] : 1;
 
-      // Calculate cache prices
+      // 从缓存比率对象中获取当前模型的各类缓存比率，如果不存在则默认为0--LLM Hub
+      // 行231-260
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
       const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
       const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
@@ -266,9 +273,13 @@ const ModelPricingTable = ({
           modelData?.quota_type === 0
             ? priceData.completionPrice || priceData.outputPrice
             : '-',
+        // 从缓存中读取价格信息--LLM Hub
         cacheReadPrice: cacheReadPrice,
+        // 将价格信息写入5分钟缓存--LLM Hub
         cacheWrite5mPrice: cacheWrite5mPrice,
+        // 将价格信息写入1小时缓存--LLM Hub
         cacheWrite1hPrice: cacheWrite1hPrice,
+        // 处理图像输入并提取价格信息--LLM Hub
         imageInputPrice: imageInputPrice,
         fixedPrice: modelData?.quota_type === 1 ? priceData.price : '-',
       };
@@ -345,6 +356,8 @@ const ModelPricingTable = ({
             </>
           ),
         },
+        // 渲染缓存读取价格列--LLM Hub
+        // 行359-401，行403-421
         {
           title: t('缓存读取'),
           dataIndex: 'cacheReadPrice',
@@ -359,7 +372,7 @@ const ModelPricingTable = ({
         },
       );
 
-      // Only add cache write columns for Claude models
+      // 如果是Claude模型，则添加缓存写入价格列配置--LLM Hub
       if (isClaudeModel) {
         columns.push(
           {
@@ -389,7 +402,7 @@ const ModelPricingTable = ({
         );
       }
 
-      // Only add image input column if model has image ratio configured
+      // 条件判断：检查是否需要显示图片比例相关列--LLM Hub
       if (hasImageRatio) {
         columns.push(
           {
@@ -460,9 +473,9 @@ const ModelPricingTable = ({
           ))}
         </div>
       )}
-      {/* 检查是否使用分段定价 */}
+      {/* 检查是否使用分段定价--LLM Hub */}
       {modelData?.use_segmented_pricing ? (
-        // 显示分段定价表
+        // 显示分段定价表--LLM Hub
         <>
           {Object.keys(usableGroup || {})
             .filter((g) => g !== '' && g !== 'auto')

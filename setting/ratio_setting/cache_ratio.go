@@ -57,6 +57,7 @@ var defaultCacheRatio = map[string]float64{
 	"claude-sonnet-4-5-20250929-thinking": 0.1,
 }
 
+// defaultCreateCacheRatio 定义了不同Claude模型的默认缓存创建比例--LLM Hub
 var defaultCreateCacheRatio = map[string]float64{
 	"claude-opus-4.1":            1.25,
 	"claude-opus-4.1-thinking":   1.25,
@@ -135,7 +136,7 @@ func GetCacheRatioCopy() map[string]float64 {
 	return copyMap
 }
 
-// GetCreateCacheRatioCopy returns a copy of the default cache creation ratio map (5m cache)
+// GetCreateCacheRatioCopy 返回默认缓存创建比率映射表的副本（5分钟缓存）--LLM Hub
 func GetCreateCacheRatioCopy() map[string]float64 {
 	copyMap := make(map[string]float64, len(defaultCreateCacheRatio))
 	for k, v := range defaultCreateCacheRatio {
@@ -144,7 +145,7 @@ func GetCreateCacheRatioCopy() map[string]float64 {
 	return copyMap
 }
 
-// GetCreateCacheRatio1hCopy returns a copy of the 1h cache creation ratio map
+// GetCreateCacheRatio1hCopy 返回默认缓存创建比率映射表的副本（1小时缓存）--LLM Hub
 // The 1h cache creation ratio is calculated as 5m ratio * 1.6 (6 / 3.75)
 func GetCreateCacheRatio1hCopy() map[string]float64 {
 	const claudeCacheCreation1hMultiplier = 6.0 / 3.75 // ≈ 1.6

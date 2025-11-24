@@ -23,9 +23,13 @@ const ModelDetailSideSheet = ({
   vendorsMap,
   endpointMap,
   autoGroups,
+  // 缓存比率阈值--LLM Hub
   cacheRatio,
+  // 5分钟缓存创建比率阈值--LLM Hub
   cacheCreationRatio5m,
+  // 1小时缓存创建比率阈值--LLM Hub
   cacheCreationRatio1h,
+  // 图片比率阈值--LLM Hub
   imageRatio,
   t,
 }) => {
@@ -82,9 +86,13 @@ const ModelDetailSideSheet = ({
               showRatio={showRatio}
               usableGroup={usableGroup}
               autoGroups={autoGroups}
+              // 缓存命中率指标--LLM Hub
               cacheRatio={cacheRatio}
+              // 5分钟缓存创建比率指标--LLM Hub
               cacheCreationRatio5m={cacheCreationRatio5m}
+              // 1小时缓存创建比率指标--LLM Hub
               cacheCreationRatio1h={cacheCreationRatio1h}
+              // 图片缓存比率指标--LLM Hub
               imageRatio={imageRatio}
               t={t}
             />

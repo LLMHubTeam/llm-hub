@@ -366,7 +366,7 @@ func InitRatioSettings() {
 	audioCompletionRatioMap = defaultAudioCompletionRatio
 	audioCompletionRatioMapMutex.Unlock()
 
-	// initialize segmented ratio map
+	// 初始化分段比率配置--LLM Hub
 	InitSegmentedRatio()
 }
 
@@ -712,6 +712,8 @@ func GetImageRatio(name string) (float64, bool) {
 	return ratio, true
 }
 
+// GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
+// 行715-726
 func GetImageRatioCopy() map[string]float64 {
 	imageRatioMapMutex.RLock()
 	defer imageRatioMapMutex.RUnlock()
@@ -817,7 +819,7 @@ func GetCompletionRatioCopy() map[string]float64 {
 	return copyMap
 }
 
-// 转换模型名，减少渠道必须配置各种带参数模型
+// FormatMatchingModelName 转换模型名，减少渠道必须配置各种带参数模型
 func FormatMatchingModelName(name string) string {
 
 	if strings.HasPrefix(name, "gemini-2.5-flash-lite") {
@@ -837,7 +839,7 @@ func FormatMatchingModelName(name string) string {
 	return name
 }
 
-// result: 倍率or价格， usePrice， exist
+// GetModelRatioOrPrice result: 倍率or价格， usePrice， exist
 func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or ratio
 	price, usePrice := GetModelPrice(model, false)
 	if usePrice {
@@ -847,7 +849,8 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 	if success {
 		return modelRatio, false, true
 	}
-	// Check if model has segmented ratio configured--LLM Hub
+	// 检查模型是否已配置分段比例--LLM Hub
+	// 行852-859
 	_, exists := GetSegmentedRatio(model)
 	if exists {
 		// Return a placeholder value to indicate the model is configured

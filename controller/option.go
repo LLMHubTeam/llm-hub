@@ -156,7 +156,9 @@ func UpdateOption(c *gin.Context) {
 			})
 			return
 		}
-	// 分段倍率功能--LLM Hub
+
+	// 更新分段倍率配置--LLM Hub
+	// 行159-170
 	case "SegmentedRatio":
 		err = ratio_setting.UpdateSegmentedRatioByJSONString(option.Value.(string))
 		if err != nil {

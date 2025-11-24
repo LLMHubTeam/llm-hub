@@ -18,6 +18,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	// 导入ratio_setting包，用于处理比率相关的配置设置--LLM Hub
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 
@@ -218,7 +219,8 @@ func postConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usage 
 	modelPrice := relayInfo.PriceData.ModelPrice
 	cachedCreationRatio := relayInfo.PriceData.CacheCreationRatio
 
-	// If segmented ratio is enabled, recalculate ratios based on actual token usage--LLM Hub
+	// 如果启用了分段比率计算，则根据模型名称和token数量评估分段比率--LLM Hub
+	// 行222-235
 	if relayInfo.PriceData.UseSegmentedRatio {
 		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
 			modelName,

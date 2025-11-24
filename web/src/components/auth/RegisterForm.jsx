@@ -36,6 +36,7 @@ import { useTranslation } from 'react-i18next';
 const RegisterForm = () => {
   let navigate = useNavigate();
   const { t } = useTranslation();
+  // 使用React Router DOM提供的useSearchParams钩子来获取和设置URL查询参数--LLM Hub
   const [searchParams, setSearchParams] = useSearchParams();
   const [inputs, setInputs] = useState({
     username: '',
@@ -64,6 +65,7 @@ const RegisterForm = () => {
   const [wechatCodeSubmitLoading, setWechatCodeSubmitLoading] = useState(false);
   const [disableButton, setDisableButton] = useState(false);
   const [countdown, setCountdown] = useState(30);
+  // 使用useState钩子创建一个状态变量和对应的设置函数--LLM Hub
   const [autoRedirectTriggered, setAutoRedirectTriggered] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [hasUserAgreement, setHasUserAgreement] = useState(false);
@@ -90,6 +92,7 @@ const RegisterForm = () => {
   });
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
+    // 行94-120
     const shouldAutoRedirectToOIDC = () => {
         // 检查 URL 参数是否包含 auto_oidc=true
         const autoOidcParam = searchParams.get('auto_oidc');
@@ -149,6 +152,7 @@ const RegisterForm = () => {
     }, []);
 
     // 自动 OIDC 重定向逻辑--LLM Hub
+    // 行154-183
     useEffect(() => {
         if (
             status.oidc_enabled &&
@@ -368,6 +372,7 @@ const RegisterForm = () => {
   };
 
     // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
+    // 行374-407
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">

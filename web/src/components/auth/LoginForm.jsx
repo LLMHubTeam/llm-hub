@@ -65,6 +65,7 @@ const LoginForm = () => {
   const [showTwoFA, setShowTwoFA] = useState(false);
   const [passkeySupported, setPasskeySupported] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
+  // 使用useState钩子创建一个状态变量autoRedirectTriggered及其更新函数setAutoRedirectTriggered--LLM Hub
   const [autoRedirectTriggered, setAutoRedirectTriggered] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [hasUserAgreement, setHasUserAgreement] = useState(false);
@@ -87,6 +88,7 @@ const LoginForm = () => {
   });
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
+    // 行90-116
     const shouldAutoRedirectToOIDC = () => {
         // 检查 URL 参数是否包含 auto_oidc=true
         const autoOidcParam = searchParams.get('auto_oidc');
@@ -142,6 +144,7 @@ const LoginForm = () => {
   }, []);
 
     // 自动 OIDC 重定向逻辑--LLM Hub
+    // 行146-175
     useEffect(() => {
         if (
             status.oidc_enabled &&
@@ -462,6 +465,7 @@ const LoginForm = () => {
   };
 
     // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
+    // 行467-500
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">

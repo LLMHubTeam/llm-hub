@@ -57,9 +57,13 @@ const PricingPage = () => {
         vendorsMap={pricingData.vendorsMap}
         endpointMap={pricingData.endpointMap}
         autoGroups={pricingData.autoGroups}
+        {/*缓存命中率指标配置--LLM Hub*/}
         cacheRatio={pricingData.cacheRatio}
+        {/*5分钟缓存创建比率指标配置--LLM Hub*/}
         cacheCreationRatio5m={pricingData.cacheCreationRatio5m}
+        {/*1小时缓存创建比率指标配置--LLM Hub*/}
         cacheCreationRatio1h={pricingData.cacheCreationRatio1h}
+        {/*图片处理比率指标配置--LLM Hub*/}
         imageRatio={pricingData.imageRatio}
         t={pricingData.t}
       />

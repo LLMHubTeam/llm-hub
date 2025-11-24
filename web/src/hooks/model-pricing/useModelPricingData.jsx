@@ -4,6 +4,7 @@ import { API, copy, showError, showInfo, showSuccess } from '../../helpers';
 import { Modal } from '@douyinfe/semi-ui';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
+// 导入自定义排序钩子函数--LLM Hub
 import { customSortOrder } from "@/hooks/model-pricing/useModelCustomSort.jsx";
 
 export const useModelPricingData = () => {
@@ -33,9 +34,13 @@ export const useModelPricingData = () => {
     const [usableGroup, setUsableGroup] = useState({});
     const [endpointMap, setEndpointMap] = useState({});
     const [autoGroups, setAutoGroups] = useState([]);
+    // React状态钩子，用于管理缓存比率数据--LLM Hub
     const [cacheRatio, setCacheRatio] = useState({});
+    // React状态钩子，用于管理5分钟缓存创建比率数据--LLM Hub
     const [cacheCreationRatio5m, setCacheCreationRatio5m] = useState({});
+    // React状态钩子，用于管理1小时缓存创建比率数据--LLM Hub
     const [cacheCreationRatio1h, setCacheCreationRatio1h] = useState({});
+    // React状态钩子，用于管理镜像比率数据--LLM Hub
     const [imageRatio, setImageRatio] = useState({});
 
     const [statusState] = useContext(StatusContext);
@@ -190,6 +195,7 @@ export const useModelPricingData = () => {
 
         models.sort((a, b) => {
             // 自定义排序逻辑--LLM Hub
+            // 行197-217
             const aIndex = customSortOrder.indexOf(a.model_name);
             const bIndex = customSortOrder.indexOf(b.model_name);
 
@@ -237,9 +243,13 @@ export const useModelPricingData = () => {
             usable_group,
             supported_endpoint,
             auto_groups,
+            // 缓存命中率--LLM Hub
             cache_ratio,
+            // 5分钟缓存创建比率--LLM Hub
             cache_creation_ratio_5m,
+            // 1小时缓存创建比率--LLM Hub
             cache_creation_ratio_1h,
+            // 图片缓存比率--LLM Hub
             image_ratio,
         } = res.data;
         if (success) {
@@ -256,10 +266,15 @@ export const useModelPricingData = () => {
             setVendorsMap(vendorMap);
             setEndpointMap(supported_endpoint || {});
             setAutoGroups(auto_groups || []);
+            // 设置缓存比率配置--LLM Hub
             setCacheRatio(cache_ratio || {});
+            // 设置5分钟缓存创建比率配置--LLM Hub
             setCacheCreationRatio5m(cache_creation_ratio_5m || {});
+            // 设置1小时缓存创建比率配置--LLM Hub
             setCacheCreationRatio1h(cache_creation_ratio_1h || {});
+            // 设置图片比率配置--LLM Hub
             setImageRatio(image_ratio || {});
+            // 设置模型格式化数据--LLM Hub
             setModelsFormat(data, group_ratio, vendorMap);
         } else {
             showError(message);
@@ -380,9 +395,13 @@ export const useModelPricingData = () => {
         usableGroup,
         endpointMap,
         autoGroups,
+        // 缓存比率配置项--LLM Hub
         cacheRatio,
+        // 5分钟缓存创建比率配置项--LLM Hub
         cacheCreationRatio5m,
+        // 1小时缓存创建比率配置项--LLM Hub
         cacheCreationRatio1h,
+        // 图像比率配置项--LLM Hub
         imageRatio,
 
         // 计算属性

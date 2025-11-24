@@ -61,6 +61,7 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 	var audioRatio float64
 	var audioCompletionRatio float64
 	var freeModel bool
+	// useSegmentedRatio 是一个布尔变量，用于控制是否使用分段比率计算方式--LLM Hub
 	var useSegmentedRatio bool
 
 	if !usePrice {
@@ -69,22 +70,21 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 			preConsumedTokens += meta.MaxTokens
 		}
 
-		// Check if segmented ratio is enabled for this model--LLM Hub
-		// For pre-consumption, we estimate using the maximum segment or first segment
-		// The actual ratio will be calculated in PostConsumeTextQuota when actual tokens are known
+		// 尝试使用分段倍率设置计算价格--LLM Hub
+		// 行72-87，行101-102
 		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
 			info.OriginModelName,
 			promptTokens,
-			meta.MaxTokens, // Use MaxTokens as estimated completion tokens
+			meta.MaxTokens,
 		)
 
 		if segMatched {
-			// Use segmented ratios
+			// 使用分段倍率设置--LLM Hub
 			modelRatio = segModelRatio
 			completionRatio = segCompletionRatio
 			useSegmentedRatio = true
 		} else {
-			// Use traditional fixed ratios
+			// 使用普通倍率设置--LLM Hub
 			var success bool
 			var matchName string
 			modelRatio, success, matchName = ratio_setting.GetModelRatio(info.OriginModelName)
@@ -148,7 +148,8 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		CacheCreation5mRatio: cacheCreationRatio5m,
 		CacheCreation1hRatio: cacheCreationRatio1h,
 		QuotaToPreConsume:    preConsumedQuota,
-		UseSegmentedRatio:    useSegmentedRatio,
+		// UseSegmentedRatio 设置是否使用分段比率配置--LLM Hub
+		UseSegmentedRatio: useSegmentedRatio,
 	}
 
 	if common.DebugEnabled {

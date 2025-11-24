@@ -3,7 +3,7 @@ package common
 import "strings"
 
 var (
-	// OpenAIResponseOnlyModels is a list of models that are only available for OpenAI responses.
+	// OpenAIResponseOnlyModels 仅适用于 OpenAI Response 响应的模型列表。--LLM Hub
 	OpenAIResponseOnlyModels = []string{
 		"gpt-5-pro",
 		"o4-mini-deep-research",
@@ -15,6 +15,7 @@ var (
 		"gpt-5-codex",
 		"codex-mini-latest",
 	}
+	// ImageGenerationModels 仅适用于 OpenAI ImageGeneration 响应的模型列表。--LLM Hub
 	ImageGenerationModels = []string{
 		"dall-e-3",
 		"dall-e-2",

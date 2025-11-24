@@ -27,9 +27,10 @@ type Pricing struct {
 	CompletionRatio        float64                 `json:"completion_ratio"`
 	EnableGroup            []string                `json:"enable_groups"`
 	SupportedEndpointTypes []constant.EndpointType `json:"supported_endpoint_types"`
-	// 分段倍率功能--LLM Hub
-	SegmentedRules      []ratio_setting.SegmentRule `json:"segmented_rules,omitempty"`
-	UseSegmentedPricing bool                        `json:"use_segmented_pricing"`
+	// SegmentedRules 定义了分段规则的切片，用于存储多个分段定价规则--LLM Hub
+	SegmentedRules []ratio_setting.SegmentRule `json:"segmented_rules,omitempty"`
+	// UseSegmentedPricing 是一个布尔值，用于控制是否启用分段定价功能--LLM Hub
+	UseSegmentedPricing bool `json:"use_segmented_pricing"`
 }
 
 type PricingVendor struct {
@@ -289,7 +290,8 @@ func updatePricing() {
 			pricing.ModelPrice = modelPrice
 			pricing.QuotaType = 1
 		} else {
-			// 尝试从分段倍率获取--LLM Hub
+			// 根据模型配置决定使用分段定价还是普通倍率定价--LLM Hub
+			// 行293-306，行311-312
 			segmentedConfig, hasSegmented := ratio_setting.GetSegmentedRatio(model)
 			if hasSegmented && segmentedConfig.Enabled && len(segmentedConfig.Rules) > 0 {
 				// 使用第一条规则（优先级最高）作为默认显示值
