@@ -601,6 +601,11 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 			return 2.5 / 0.3, false
 		} else if strings.HasPrefix(name, "gemini-robotics-er-1.5") {
 			return 2.5 / 0.3, false
+		} else if strings.HasPrefix(name, "gemini-3-pro") {
+			if strings.HasPrefix(name, "gemini-3-pro-image") {
+				return 60, false
+			}
+			return 6, false
 		}
 		return 4, false
 	}
@@ -713,7 +718,7 @@ func GetImageRatio(name string) (float64, bool) {
 }
 
 // GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-// 行715-726
+// 行720-731
 func GetImageRatioCopy() map[string]float64 {
 	imageRatioMapMutex.RLock()
 	defer imageRatioMapMutex.RUnlock()
@@ -850,7 +855,7 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 		return modelRatio, false, true
 	}
 	// 检查模型是否已配置分段比例--LLM Hub
-	// 行852-859
+	// 行857-864
 	_, exists := GetSegmentedRatio(model)
 	if exists {
 		// Return a placeholder value to indicate the model is configured

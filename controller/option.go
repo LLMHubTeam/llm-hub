@@ -71,6 +71,14 @@ func UpdateOption(c *gin.Context) {
 			})
 			return
 		}
+	case "discord.enabled":
+		if option.Value == "true" && system_setting.GetDiscordSettings().ClientId == "" {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": "无法启用 Discord OAuth，请先填入 Discord Client Id 以及 Discord Client Secret！",
+			})
+			return
+		}
 	case "oidc.enabled":
 		if option.Value == "true" && system_setting.GetOIDCSettings().ClientId == "" {
 			c.JSON(http.StatusOK, gin.H{
@@ -158,7 +166,7 @@ func UpdateOption(c *gin.Context) {
 		}
 
 	// 更新分段倍率配置--LLM Hub
-	// 行159-170
+	// 行167-178
 	case "SegmentedRatio":
 		err = ratio_setting.UpdateSegmentedRatioByJSONString(option.Value.(string))
 		if err != nil {

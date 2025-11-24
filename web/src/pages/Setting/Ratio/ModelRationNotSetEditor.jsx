@@ -95,7 +95,7 @@ export default function ModelRatioNotSetEditor(props) {
           // 检查当前模型是否在分段比例模型集合中--LLM Hub
           const hasSegmentedRatio = segmentedRatioModels.has(modelName);
 
-          // 如果模型没有价格或者没有倍率设置，则显示
+          // 如果模型没有价格或者没有倍率设置，则显示--LLM Hub
           return !hasPrice && !hasRatio && !hasCompletionRatio && !hasSegmentedRatio;
         });
 
