@@ -44,7 +44,6 @@ const PricingPage = () => {
         onVisibleChange={(visible) => pricingData.setIsModalOpenurl(visible)}
       />
 
-      {/* 模型详情侧边栏 - 包含缓存和图片处理配置 */}
       <ModelDetailSideSheet
         visible={pricingData.showModelDetail}
         onClose={pricingData.closeModelDetail}
