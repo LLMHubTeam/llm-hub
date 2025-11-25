@@ -51,6 +51,8 @@ export const customSortOrder = [
     'text-embedding-3-large',
     'text-embedding-ada-002',
     // Anthropic
+    'claude-opus-4.5',
+    'claude-opus-4.5-thinking',
     'claude-opus-4.1',
     'claude-opus-4.1-thinking',
     'claude-opus-4',

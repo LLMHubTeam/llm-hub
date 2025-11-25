@@ -59,6 +59,8 @@ var defaultCacheRatio = map[string]float64{
 
 // defaultCreateCacheRatio 定义了不同Claude模型的默认缓存创建比例--LLM Hub
 var defaultCreateCacheRatio = map[string]float64{
+	"claude-opus-4.5":            1.25,
+	"claude-opus-4.5-thinking":   1.25,
 	"claude-opus-4.1":            1.25,
 	"claude-opus-4.1-thinking":   1.25,
 	"claude-opus-4":              1.25,
