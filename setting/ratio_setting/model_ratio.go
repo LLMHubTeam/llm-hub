@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/reasoning"
 )
 
 // from songquanpeng/one-api
@@ -719,7 +720,7 @@ func GetImageRatio(name string) (float64, bool) {
 }
 
 // GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-// 行720-731
+// 行722-733
 func GetImageRatioCopy() map[string]float64 {
 	imageRatioMapMutex.RLock()
 	defer imageRatioMapMutex.RUnlock()
@@ -834,6 +835,10 @@ func FormatMatchingModelName(name string) string {
 		name = handleThinkingBudgetModel(name, "gemini-2.5-flash", "gemini-2.5-flash-thinking-*")
 	} else if strings.HasPrefix(name, "gemini-2.5-pro") {
 		name = handleThinkingBudgetModel(name, "gemini-2.5-pro", "gemini-2.5-pro-thinking-*")
+	}
+
+	if base, _, ok := reasoning.TrimEffortSuffix(name); ok {
+		name = base
 	}
 
 	if strings.HasPrefix(name, "gpt-4-gizmo") {
