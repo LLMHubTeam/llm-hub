@@ -861,7 +861,7 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 		return modelRatio, false, true
 	}
 	// 检查模型是否已配置分段比例--LLM Hub
-	// 行857-864
+	// 行863-870
 	_, exists := GetSegmentedRatio(model)
 	if exists {
 		// Return a placeholder value to indicate the model is configured
