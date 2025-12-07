@@ -55,7 +55,7 @@ const HeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
         unreadKeys={getUnreadKeys()}
       />
 
-      <div className='w-full px-6'>
+      <div className='w-full px-3 sm:px-6'>
         <div className='flex items-center justify-between h-16'>
           <div className='flex items-center'>
             <MobileMenuButton
@@ -87,6 +87,9 @@ const HeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
               isLoading={isLoading}
               userState={userState}
               pricingRequireAuth={pricingRequireAuth}
+              currentLang={currentLang}
+              onLanguageChange={handleLanguageChange}
+              t={t}
             />
 
             <ActionButtons

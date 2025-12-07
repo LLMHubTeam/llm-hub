@@ -22,7 +22,7 @@ const ActionButtons = ({
   t,
 }) => {
   return (
-    <div className='flex items-center gap-2 md:gap-3'>
+    <div className='flex items-center gap-1 md:gap-2'>
       <NewYearButton isNewYear={isNewYear} />
 
       <NotificationButton
@@ -34,11 +34,14 @@ const ActionButtons = ({
       {/*隐藏主题切换按钮--LLM Hub*/}
       {/*<ThemeToggle theme={theme} onThemeToggle={onThemeToggle} t={t} />*/}
 
-      <LanguageSelector
-        currentLang={currentLang}
-        onLanguageChange={onLanguageChange}
-        t={t}
-      />
+      {/* 在移动端隐藏语言选择器--LLM Hub */}
+      <div className='hidden md:block'>
+        <LanguageSelector
+          currentLang={currentLang}
+          onLanguageChange={onLanguageChange}
+          t={t}
+        />
+      </div>
 
       <UserArea
         userState={userState}
