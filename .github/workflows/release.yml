@@ -1,4 +1,4 @@
-name: Release (Linux, macOS, Windows)
+name: Release (Linux)
 permissions:
   contents: write
 
