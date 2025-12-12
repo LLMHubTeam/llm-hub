@@ -9,6 +9,7 @@ var (
 		"o3-deep-research",
 		"o4-mini-deep-research",
 		"o1-pro",
+		"gpt-5.2-pro",
 		"gpt-5.1-codex",
 		"gpt-5.1-codex-mini",
 		"gpt-5-pro",

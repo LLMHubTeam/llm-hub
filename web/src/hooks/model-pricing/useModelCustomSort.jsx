@@ -1,5 +1,8 @@
 export const customSortOrder = [
     // OpenAI Text
+    'gpt-5.2',
+    'gpt-5.2-pro',
+    'gpt-5.2-chat-latest',
     'gpt-5.1',
     'gpt-5.1-chat-latest',
     'gpt-5.1-codex',
