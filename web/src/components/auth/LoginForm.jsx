@@ -488,7 +488,7 @@ const LoginForm = () => {
   };
 
     // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
-    // 行485-518
+    // 行490-523
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">

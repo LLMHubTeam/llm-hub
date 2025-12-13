@@ -539,7 +539,7 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 			if name == "gpt-4o-2024-05-13" {
 				return 3, true
 			}
-			return 4, true
+			return 4, false
 		}
 		// gpt-5 匹配
 		if strings.HasPrefix(name, "gpt-5") {
@@ -721,7 +721,7 @@ func GetImageRatio(name string) (float64, bool) {
 }
 
 // GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-// 行722-733
+// 行723-734
 func GetImageRatioCopy() map[string]float64 {
 	imageRatioMapMutex.RLock()
 	defer imageRatioMapMutex.RUnlock()
@@ -862,7 +862,7 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 		return modelRatio, false, true
 	}
 	// 检查模型是否已配置分段比例--LLM Hub
-	// 行863-870
+	// 行864-871
 	_, exists := GetSegmentedRatio(model)
 	if exists {
 		// Return a placeholder value to indicate the model is configured
