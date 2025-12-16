@@ -105,6 +105,8 @@ export const customSortOrder = [
     // x.AI Image
     'grok-2-image-1212',
     // DeepSeek
+    'deepseek-v3.2',
+    'deepseek-v3.2-thinking',
     'deepseek-v3.2-exp',
     'deepseek-v3.2-exp-thinking',
     'deepseek-v3.1-terminus',
