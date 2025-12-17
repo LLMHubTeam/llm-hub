@@ -33,6 +33,7 @@ export const customSortOrder = [
     'o1-pro',
     'computer-use-preview',
     // OpenAI Image & Audio
+    'gpt-image-1.5',
     'gpt-image-1',
     'gpt-image-1-mini',
     'gpt-realtime',
