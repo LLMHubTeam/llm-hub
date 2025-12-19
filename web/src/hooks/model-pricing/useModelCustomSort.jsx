@@ -95,6 +95,10 @@ export const customSortOrder = [
     'veo-3.0-generate-001',
     'veo-3.0-fast-generate-001',
     'gemini-embedding-001',
+    'gemma-3-27b-it',
+    'gemma-3-12b-it',
+    'gemma-3-4b-it',
+    'gemma-3-1b-it',
     // x.AI Language
     'grok-code-fast-1',
     'grok-4-1-fast-reasoning',
