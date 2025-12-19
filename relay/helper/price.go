@@ -78,11 +78,15 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 			meta.MaxTokens,
 		)
 
+		// 检查当前模型是否启用分段比例功能--LLM Hub
+		// 如果启用了分段比例，则设置useSegmentedRatio标志为true--LLM Hub
+		if ratio_setting.IsSegmentedRatioEnabled(info.OriginModelName) {
+			useSegmentedRatio = true
+		}
+
 		if segMatched {
-			// 使用分段倍率设置--LLM Hub
 			modelRatio = segModelRatio
 			completionRatio = segCompletionRatio
-			useSegmentedRatio = true
 		} else {
 			// 使用普通倍率设置--LLM Hub
 			var success bool

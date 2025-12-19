@@ -18,6 +18,7 @@ import (
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+
 	// 导入ratio_setting包，用于处理比率相关的配置设置--LLM Hub
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
@@ -230,6 +231,15 @@ func postConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usage 
 		if segMatched {
 			modelRatio = segModelRatio
 			completionRatio = segCompletionRatio
+		} else {
+			// 当未设置自定义模型比例时，使用默认模型比例配置--LLM Hub
+			// // 获取指定模型的默认比例设置--LLM Hub
+			stdModelRatio, success, _ := ratio_setting.GetModelRatio(modelName)
+			if success {
+				// 如果成功获取到模型比例，则设置当前模型比例和完成比例--LLM Hub
+				modelRatio = stdModelRatio
+				completionRatio = ratio_setting.GetCompletionRatio(modelName)
+			}
 		}
 	}
 
