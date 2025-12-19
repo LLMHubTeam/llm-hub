@@ -142,6 +142,7 @@ export const customSortOrder = [
     'qwen3-30b-a3b-thinking-2507',
     'qwen3-30b-a3b-instruct-2507',
     // 火山方舟
+    'doubao-seed-1.8',
     'doubao-seed-1.6',
     'doubao-seed-1.6-thinking',
     'doubao-seed-1.6-flash',
