@@ -70,7 +70,7 @@ export default function ModelRatioNotSetEditor(props) {
         const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
 
         // 获取分段倍率配置--LLM Hub
-        // 行72-88
+        // 行72-96
         let segmentedRatioModels = new Set();
         try {
           const segmentedRes = await API.get('/api/segmented_ratio/');

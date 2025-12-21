@@ -291,7 +291,7 @@ func updatePricing() {
 			pricing.QuotaType = 1
 		} else {
 			// 根据模型配置决定使用分段定价还是普通倍率定价--LLM Hub
-			// 行293-306，行311-312
+			// 行293-312
 			segmentedConfig, hasSegmented := ratio_setting.GetSegmentedRatio(model)
 			if hasSegmented && segmentedConfig.Enabled && len(segmentedConfig.Rules) > 0 {
 				// 使用第一条规则（优先级最高）作为默认显示值

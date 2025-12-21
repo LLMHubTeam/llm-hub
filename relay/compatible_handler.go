@@ -221,7 +221,7 @@ func postConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usage 
 	cachedCreationRatio := relayInfo.PriceData.CacheCreationRatio
 
 	// 如果启用了分段比率计算，则根据模型名称和token数量评估分段比率--LLM Hub
-	// 行222-235
+	// 行223-245
 	if relayInfo.PriceData.UseSegmentedRatio {
 		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
 			modelName,

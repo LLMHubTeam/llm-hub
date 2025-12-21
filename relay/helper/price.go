@@ -71,7 +71,7 @@ func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens 
 		}
 
 		// 尝试使用分段倍率设置计算价格--LLM Hub
-		// 行72-87，行101-102
+		// 行72-106
 		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
 			info.OriginModelName,
 			promptTokens,

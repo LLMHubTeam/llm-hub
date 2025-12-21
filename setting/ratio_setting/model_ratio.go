@@ -727,7 +727,7 @@ func GetImageRatio(name string) (float64, bool) {
 }
 
 // GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-// 行723-734
+// 行729-740
 func GetImageRatioCopy() map[string]float64 {
 	imageRatioMapMutex.RLock()
 	defer imageRatioMapMutex.RUnlock()
@@ -868,7 +868,7 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 		return modelRatio, false, true
 	}
 	// 检查模型是否已配置分段比例--LLM Hub
-	// 行864-871
+	// 行870-877
 	_, exists := GetSegmentedRatio(model)
 	if exists {
 		// Return a placeholder value to indicate the model is configured
