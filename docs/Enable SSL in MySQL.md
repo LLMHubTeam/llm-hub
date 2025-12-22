@@ -1,3 +1,7 @@
+# 使用acme.sh获取域名证书
+```bash
+acme.sh --issue --dns dns_cf -d database.llmhub.com.cn
+```
 # 进入MySQL应用目录
 ```bash
 cd /opt/1panel/apps/mysql/mysql
