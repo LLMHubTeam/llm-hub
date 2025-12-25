@@ -31,13 +31,14 @@ const ModelPricingTable = ({
   const autoChain = autoGroups.filter((g) => modelEnableGroups.includes(g));
 
   // 检查模型数据中的模型名称是否包含'claude'字符串--LLM Hub
-  const isClaudeModel = modelData?.model_name?.toLowerCase().includes('claude') || false;
+  // 行32-221
+  const isClaudeModel =
+    modelData?.model_name?.toLowerCase().includes('claude') || false;
 
   // 检查当前模型是否配置了图片比例值--LLM Hub
   const hasImageRatio = (imageRatio[modelData?.model_name] || 0) > 0;
 
   // 渲染分段定价表--LLM Hub
-  // 行32-205
   const renderSegmentedPricingTable = (group) => {
     const priceData = calculateModelPrice({
       record: modelData,
@@ -55,16 +56,32 @@ const ModelPricingTable = ({
     const tableData = priceData.segmentedPrices.map((segment, index) => {
       // Calculate cache prices
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
-      const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
-      const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
+      const modelCacheCreationRatio5m =
+        cacheCreationRatio5m[modelData?.model_name] || 0;
+      const modelCacheCreationRatio1h =
+        cacheCreationRatio1h[modelData?.model_name] || 0;
       const modelImageRatio = imageRatio[modelData?.model_name] || 0;
-      const inputPriceNum = parseFloat(segment.inputPrice.replace(/[^0-9.]/g, ''));
+      const inputPriceNum = parseFloat(
+        segment.inputPrice.replace(/[^0-9.]/g, ''),
+      );
       const symbol = segment.inputPrice.replace(/[0-9.]/g, '');
 
-      const cacheReadPrice = modelCacheRatio > 0 ? `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}` : '-';
-      const cacheWrite5mPrice = modelCacheCreationRatio5m > 0 ? `${symbol}${(inputPriceNum * modelCacheCreationRatio5m).toFixed(4)}` : '-';
-      const cacheWrite1hPrice = modelCacheCreationRatio1h > 0 ? `${symbol}${(inputPriceNum * modelCacheCreationRatio1h).toFixed(4)}` : '-';
-      const imageInputPrice = modelImageRatio > 0 ? `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}` : '-';
+      const cacheReadPrice =
+        modelCacheRatio > 0
+          ? `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}`
+          : '-';
+      const cacheWrite5mPrice =
+        modelCacheCreationRatio5m > 0
+          ? `${symbol}${(inputPriceNum * modelCacheCreationRatio5m).toFixed(4)}`
+          : '-';
+      const cacheWrite1hPrice =
+        modelCacheCreationRatio1h > 0
+          ? `${symbol}${(inputPriceNum * modelCacheCreationRatio1h).toFixed(4)}`
+          : '-';
+      const imageInputPrice =
+        modelImageRatio > 0
+          ? `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}`
+          : '-';
 
       return {
         key: index,
@@ -165,27 +182,26 @@ const ModelPricingTable = ({
 
     // Only add image input column if model has image ratio configured
     if (hasImageRatio) {
-      columns.push(
-        {
-          title: t('图片输入'),
-          dataIndex: 'imageInputPrice',
-          render: (text) => (
-            <>
-              <div className='font-semibold text-green-600'>{text}</div>
-              <div className='text-xs text-gray-500'>
-                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
-              </div>
-            </>
-          ),
-        },
-      );
+      columns.push({
+        title: t('图片输入'),
+        dataIndex: 'imageInputPrice',
+        render: (text) => (
+          <>
+            <div className='font-semibold text-green-600'>{text}</div>
+            <div className='text-xs text-gray-500'>
+              / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+            </div>
+          </>
+        ),
+      });
     }
 
     return (
       <div className='mb-4'>
         <div className='mb-2'>
           <Tag color='violet' size='small' shape='circle'>
-            {group}{t('分组')}
+            {group}
+            {t('分组')}
           </Tag>
           <Text className='text-sm text-gray-600 ml-2'>
             {t('分段定价规则')}（{t('倍率')}: {groupRatio[group] || 1}x）
@@ -215,13 +231,13 @@ const ModelPricingTable = ({
     const tableData = availableGroups.map((group) => {
       const priceData = modelData
         ? calculateModelPrice({
-          record: modelData,
-          selectedGroup: group,
-          groupRatio,
-          tokenUnit,
-          displayPrice,
-          currency,
-        })
+            record: modelData,
+            selectedGroup: group,
+            groupRatio,
+            tokenUnit,
+            displayPrice,
+            currency,
+          })
         : { inputPrice: '-', outputPrice: '-', price: '-' };
 
       // 获取分组倍率
@@ -229,10 +245,12 @@ const ModelPricingTable = ({
         groupRatio && groupRatio[group] ? groupRatio[group] : 1;
 
       // 从缓存比率对象中获取当前模型的各类缓存比率，如果不存在则默认为0--LLM Hub
-      // 行231-260
+      // 行247-280
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
-      const modelCacheCreationRatio5m = cacheCreationRatio5m[modelData?.model_name] || 0;
-      const modelCacheCreationRatio1h = cacheCreationRatio1h[modelData?.model_name] || 0;
+      const modelCacheCreationRatio5m =
+        cacheCreationRatio5m[modelData?.model_name] || 0;
+      const modelCacheCreationRatio1h =
+        cacheCreationRatio1h[modelData?.model_name] || 0;
       const modelImageRatio = imageRatio[modelData?.model_name] || 0;
 
       let cacheReadPrice = '-';
@@ -241,7 +259,9 @@ const ModelPricingTable = ({
       let imageInputPrice = '-';
 
       if (modelData?.quota_type === 0) {
-        const inputPriceNum = parseFloat(priceData.inputPrice.replace(/[^0-9.]/g, ''));
+        const inputPriceNum = parseFloat(
+          priceData.inputPrice.replace(/[^0-9.]/g, ''),
+        );
         const symbol = priceData.inputPrice.replace(/[0-9.]/g, '');
 
         if (modelCacheRatio > 0) {
@@ -357,7 +377,7 @@ const ModelPricingTable = ({
           ),
         },
         // 渲染缓存读取价格列--LLM Hub
-        // 行359-401，行403-421
+        // 行379-392，行394-439
         {
           title: t('缓存读取'),
           dataIndex: 'cacheReadPrice',
@@ -404,20 +424,18 @@ const ModelPricingTable = ({
 
       // 条件判断：检查是否需要显示图片比例相关列--LLM Hub
       if (hasImageRatio) {
-        columns.push(
-          {
-            title: t('图片输入'),
-            dataIndex: 'imageInputPrice',
-            render: (text) => (
-              <>
-                <div className='font-semibold text-green-600'>{text}</div>
-                <div className='text-xs text-gray-500'>
-                  / {tokenUnit === 'K' ? '1K' : '1M'} tokens
-                </div>
-              </>
-            ),
-          },
-        );
+        columns.push({
+          title: t('图片输入'),
+          dataIndex: 'imageInputPrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-green-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        });
       }
     } else {
       // 按次计费
@@ -484,7 +502,7 @@ const ModelPricingTable = ({
         </>
       ) : (
         // 显示普通价格表
-        renderGroupPriceTable()
+      renderGroupPriceTable()
       )}
     </Card>
   );
