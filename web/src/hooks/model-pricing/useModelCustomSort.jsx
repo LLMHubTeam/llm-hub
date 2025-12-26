@@ -19,8 +19,9 @@ export const customSortOrder = [
   'gpt-4.1-mini',
   'gpt-4.1-nano',
   'gpt-4o',
-  'gpt-4o-search-preview',
   'gpt-4o-mini',
+  'chatgpt-4o-latest',
+  'gpt-4o-search-preview',
   'gpt-4o-mini-search-preview',
   'o4-mini',
   'o4-mini-high',
@@ -49,7 +50,6 @@ export const customSortOrder = [
   'sora-2',
   'sora-2-pro',
   // OpenAI Legacy
-  'chatgpt-4o-latest',
   'gpt-3.5-turbo',
   // OpenAI Embeddings
   'text-embedding-3-small',
@@ -172,6 +172,7 @@ export const customSortOrder = [
   'kimi-latest',
   'kimi-thinking-preview',
   // 智谱
+  'glm-4.7',
   'glm-4.6',
   'glm-4.5',
   'glm-4.5-air',
