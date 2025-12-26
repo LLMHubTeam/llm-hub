@@ -65,6 +65,10 @@ const PricingPage = () => {
         cacheCreationRatio1h={pricingData.cacheCreationRatio1h}
         // 图片处理配置 - LLM Hub
         imageRatio={pricingData.imageRatio}
+        // 音频配置 - LLM Hub
+        audioRatio={pricingData.audioRatio}
+        // 音频补全配置 - LLM Hub
+        audioCompletionRatio={pricingData.audioCompletionRatio}
         t={pricingData.t}
       />
     </div>

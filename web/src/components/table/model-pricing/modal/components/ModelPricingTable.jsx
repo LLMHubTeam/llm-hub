@@ -23,6 +23,10 @@ const ModelPricingTable = ({
   cacheCreationRatio1h = {},
   // 图像比率配置对象--LLM Hub
   imageRatio = {},
+  // 音频比率配置对象--LLM Hub
+  audioRatio = {},
+  // 音频补全比率配置对象--LLM Hub
+  audioCompletionRatio = {},
   t,
 }) => {
   const modelEnableGroups = Array.isArray(modelData?.enable_groups)
@@ -37,6 +41,10 @@ const ModelPricingTable = ({
 
   // 检查当前模型是否配置了图片比例值--LLM Hub
   const hasImageRatio = (imageRatio[modelData?.model_name] || 0) > 0;
+  // 检查当前模型是否配置了音频比例值--LLM Hub
+  const hasAudioRatio = (audioRatio[modelData?.model_name] || 0) > 0;
+  // 检查当前模型是否配置了音频补全比例值--LLM Hub
+  const hasAudioCompletionRatio = (audioCompletionRatio[modelData?.model_name] || 0) > 0;
 
   // 渲染分段定价表--LLM Hub
   const renderSegmentedPricingTable = (group) => {
@@ -82,6 +90,14 @@ const ModelPricingTable = ({
         modelImageRatio > 0
           ? `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}`
           : '-';
+      const audioInputPrice =
+        modelAudioRatio > 0
+          ? `${symbol}${(inputPriceNum * modelAudioRatio).toFixed(4)}`
+          : '-';
+      const audioCompletionPrice =
+        modelAudioCompletionRatio > 0
+          ? `${symbol}${(inputPriceNum * modelAudioCompletionRatio).toFixed(4)}`
+          : '-';
 
       return {
         key: index,
@@ -92,6 +108,8 @@ const ModelPricingTable = ({
         cacheWrite5mPrice: cacheWrite5mPrice,
         cacheWrite1hPrice: cacheWrite1hPrice,
         imageInputPrice: imageInputPrice,
+        audioInputPrice: audioInputPrice,
+        audioCompletionPrice: audioCompletionPrice,
         priority: segment.rule.priority,
       };
     });
@@ -196,6 +214,38 @@ const ModelPricingTable = ({
       });
     }
 
+    // Only add audio input column if model has audio ratio configured
+    if (hasAudioRatio) {
+      columns.push({
+        title: t('音频输入'),
+        dataIndex: 'audioInputPrice',
+        render: (text) => (
+          <>
+            <div className='font-semibold text-cyan-600'>{text}</div>
+            <div className='text-xs text-gray-500'>
+              / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+            </div>
+          </>
+        ),
+      });
+    }
+
+    // Only add audio completion column if model has audio completion ratio configured
+    if (hasAudioCompletionRatio) {
+      columns.push({
+        title: t('音频补全'),
+        dataIndex: 'audioCompletionPrice',
+        render: (text) => (
+          <>
+            <div className='font-semibold text-cyan-600'>{text}</div>
+            <div className='text-xs text-gray-500'>
+              / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+            </div>
+          </>
+        ),
+      });
+    }
+
     return (
       <div className='mb-4'>
         <div className='mb-2'>
@@ -252,11 +302,15 @@ const ModelPricingTable = ({
       const modelCacheCreationRatio1h =
         cacheCreationRatio1h[modelData?.model_name] || 0;
       const modelImageRatio = imageRatio[modelData?.model_name] || 0;
+      const modelAudioRatio = audioRatio[modelData?.model_name] || 0;
+      const modelAudioCompletionRatio = audioCompletionRatio[modelData?.model_name] || 0;
 
       let cacheReadPrice = '-';
       let cacheWrite5mPrice = '-';
       let cacheWrite1hPrice = '-';
       let imageInputPrice = '-';
+      let audioInputPrice = '-';
+      let audioCompletionPrice = '-';
 
       if (modelData?.quota_type === 0) {
         const inputPriceNum = parseFloat(
@@ -275,6 +329,12 @@ const ModelPricingTable = ({
         }
         if (modelImageRatio > 0) {
           imageInputPrice = `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}`;
+        }
+        if (modelAudioRatio > 0) {
+          audioInputPrice = `${symbol}${(inputPriceNum * modelAudioRatio).toFixed(4)}`;
+        }
+        if (modelAudioCompletionRatio > 0) {
+          audioCompletionPrice = `${symbol}${(inputPriceNum * modelAudioCompletionRatio).toFixed(4)}`;
         }
       }
 
@@ -301,6 +361,10 @@ const ModelPricingTable = ({
         cacheWrite1hPrice: cacheWrite1hPrice,
         // 处理图像输入并提取价格信息--LLM Hub
         imageInputPrice: imageInputPrice,
+        // 音频输入价格
+        audioInputPrice: audioInputPrice,
+        // 音频补全价格
+        audioCompletionPrice: audioCompletionPrice,
         fixedPrice: modelData?.quota_type === 1 ? priceData.price : '-',
       };
     });
@@ -430,6 +494,38 @@ const ModelPricingTable = ({
           render: (text) => (
             <>
               <div className='font-semibold text-green-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        });
+      }
+
+      // 条件判断：检查是否需要显示音频比例相关列--LLM Hub
+      if (hasAudioRatio) {
+        columns.push({
+          title: t('音频输入'),
+          dataIndex: 'audioInputPrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-cyan-600'>{text}</div>
+              <div className='text-xs text-gray-500'>
+                / {tokenUnit === 'K' ? '1K' : '1M'} tokens
+              </div>
+            </>
+          ),
+        });
+      }
+
+      // 条件判断：检查是否需要显示音频补全比例相关列--LLM Hub
+      if (hasAudioCompletionRatio) {
+        columns.push({
+          title: t('音频补全'),
+          dataIndex: 'audioCompletionPrice',
+          render: (text) => (
+            <>
+              <div className='font-semibold text-cyan-600'>{text}</div>
               <div className='text-xs text-gray-500'>
                 / {tokenUnit === 'K' ? '1K' : '1M'} tokens
               </div>

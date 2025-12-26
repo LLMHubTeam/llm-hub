@@ -54,6 +54,10 @@ func GetPricing(c *gin.Context) {
 		"cache_creation_ratio_1h": ratio_setting.GetCreateCacheRatio1hCopy(),
 		// GetImageRatioCopy 返回图片比率设置的副本--LLM Hub
 		"image_ratio": ratio_setting.GetImageRatioCopy(),
+		// GetAudioRatioCopy 返回音频比率设置的副本--LLM Hub
+		"audio_ratio": ratio_setting.GetAudioRatioCopy(),
+		// GetAudioCompletionRatioCopy 返回音频补全比率设置的副本--LLM Hub
+		"audio_completion_ratio": ratio_setting.GetAudioCompletionRatioCopy(),
 	})
 }
 

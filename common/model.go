@@ -17,10 +17,18 @@ var (
 		"gpt-5-codex",
 		"codex-mini-latest",
 	}
+	// OpenAIRealtimeModels 定义适用于 OpenAI Realtime 响应的模型列表。--LLM Hub
+	OpenAIRealtimeModels = []string{
+		"gpt-realtime",
+		"gpt-realtime-mini",
+		"gpt-4o-realtime-preview",
+		"gpt-4o-mini-realtime-preview",
+	}
 	// ImageGenerationModels 仅适用于 OpenAI ImageGeneration 响应的模型列表。--LLM Hub
 	ImageGenerationModels = []string{
 		"dall-e-3",
 		"dall-e-2",
+		"gpt-image-1.5",
 		"gpt-image-1",
 		"gpt-image-1-mini",
 		"prefix:imagen-",
@@ -38,6 +46,16 @@ var (
 
 func IsOpenAIResponseOnlyModel(modelName string) bool {
 	for _, m := range OpenAIResponseOnlyModels {
+		// 添加 OpenAI Realtime 端点支持--LLM Hub
+		if strings.Contains(modelName, m) {
+			return true
+		}
+	}
+	return false
+}
+
+func IsOpenAIRealtimeModel(modelName string) bool {
+	for _, m := range OpenAIRealtimeModels {
 		if strings.Contains(modelName, m) {
 			return true
 		}
