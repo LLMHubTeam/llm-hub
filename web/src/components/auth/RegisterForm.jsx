@@ -147,13 +147,13 @@ const RegisterForm = () => {
     return () => clearInterval(countdownInterval); // Clean up on unmount
   }, [disableButton, countdown]);
 
-    useEffect(() => {
-        return () => {
-            if (githubTimeoutRef.current) {
-                clearTimeout(githubTimeoutRef.current);
-            }
-        };
-    }, []);
+  useEffect(() => {
+    return () => {
+      if (githubTimeoutRef.current) {
+        clearTimeout(githubTimeoutRef.current);
+      }
+    };
+  }, []);
 
     // 自动 OIDC 重定向逻辑--LLM Hub
     // 行158-187

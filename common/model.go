@@ -3,7 +3,7 @@ package common
 import "strings"
 
 var (
-	// OpenAIResponseOnlyModels 仅适用于 OpenAI Response 响应的模型列表。--LLM Hub
+	// OpenAIResponseOnlyModels 定义适用于 OpenAI Response 响应的模型列表。--LLM Hub
 	OpenAIResponseOnlyModels = []string{
 		"o3-pro",
 		"o3-deep-research",
@@ -24,7 +24,7 @@ var (
 		"gpt-4o-realtime-preview",
 		"gpt-4o-mini-realtime-preview",
 	}
-	// ImageGenerationModels 仅适用于 OpenAI ImageGeneration 响应的模型列表。--LLM Hub
+	// ImageGenerationModels 定义适用于 OpenAI ImageGeneration 响应的模型列表。--LLM Hub
 	ImageGenerationModels = []string{
 		"dall-e-3",
 		"dall-e-2",
@@ -46,7 +46,6 @@ var (
 
 func IsOpenAIResponseOnlyModel(modelName string) bool {
 	for _, m := range OpenAIResponseOnlyModels {
-		// 添加 OpenAI Realtime 端点支持--LLM Hub
 		if strings.Contains(modelName, m) {
 			return true
 		}
@@ -54,6 +53,7 @@ func IsOpenAIResponseOnlyModel(modelName string) bool {
 	return false
 }
 
+// IsOpenAIRealtimeModel 添加 OpenAI Realtime 端点支持--LLM Hub
 func IsOpenAIRealtimeModel(modelName string) bool {
 	for _, m := range OpenAIRealtimeModels {
 		if strings.Contains(modelName, m) {

@@ -38,7 +38,7 @@ const ModelPricingTable = ({
   const autoChain = autoGroups.filter((g) => modelEnableGroups.includes(g));
 
   // 检查模型数据中的模型名称是否包含'claude'字符串--LLM Hub
-  // 行32-221
+  // 行39-278
   const isClaudeModel =
     modelData?.model_name?.toLowerCase().includes('claude') || false;
 
@@ -302,7 +302,7 @@ const ModelPricingTable = ({
         groupRatio && groupRatio[group] ? groupRatio[group] : 1;
 
       // 从缓存比率对象中获取当前模型的各类缓存比率，如果不存在则默认为0--LLM Hub
-      // 行247-280
+      // 304-348
       const modelCacheRatio = cacheRatio[modelData?.model_name] || 0;
       const modelCacheCreationRatio5m =
         cacheCreationRatio5m[modelData?.model_name] || 0;
@@ -449,7 +449,7 @@ const ModelPricingTable = ({
           ),
         },
         // 渲染缓存读取价格列--LLM Hub
-        // 行379-392，行394-439
+        // 448-543
         {
           title: t('缓存读取'),
           dataIndex: 'cacheReadPrice',

@@ -5,7 +5,7 @@ type EndpointType string
 const (
 	EndpointTypeOpenAI         EndpointType = "openai"
 	EndpointTypeOpenAIResponse EndpointType = "openai-response"
-	// 添加 OpenAI Realtime 端点支持--LLM Hub
+	// EndpointTypeOpenAIRealtime 添加 OpenAI Realtime 端点支持--LLM Hub
 	EndpointTypeOpenAIRealtime  EndpointType = "openai-realtime"
 	EndpointTypeAnthropic       EndpointType = "anthropic"
 	EndpointTypeGemini          EndpointType = "gemini"
