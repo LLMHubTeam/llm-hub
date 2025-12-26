@@ -2,7 +2,10 @@ import React from 'react';
 import { Card, Avatar, Typography, Table, Tag } from '@douyinfe/semi-ui';
 import { IconCoinMoneyStroked } from '@douyinfe/semi-icons';
 // formatSegmentRuleDescription: 用于格式化段规则描述的函数--LLM Hub
-import { calculateModelPrice, formatSegmentRuleDescription } from '../../../../../helpers';
+import {
+  calculateModelPrice,
+  formatSegmentRuleDescription,
+} from '../../../../../helpers';
 
 const { Text } = Typography;
 
@@ -44,7 +47,8 @@ const ModelPricingTable = ({
   // 检查当前模型是否配置了音频比例值--LLM Hub
   const hasAudioRatio = (audioRatio[modelData?.model_name] || 0) > 0;
   // 检查当前模型是否配置了音频补全比例值--LLM Hub
-  const hasAudioCompletionRatio = (audioCompletionRatio[modelData?.model_name] || 0) > 0;
+  const hasAudioCompletionRatio =
+    (audioCompletionRatio[modelData?.model_name] || 0) > 0;
 
   // 渲染分段定价表--LLM Hub
   const renderSegmentedPricingTable = (group) => {
@@ -69,6 +73,9 @@ const ModelPricingTable = ({
       const modelCacheCreationRatio1h =
         cacheCreationRatio1h[modelData?.model_name] || 0;
       const modelImageRatio = imageRatio[modelData?.model_name] || 0;
+      const modelAudioRatio = audioRatio[modelData?.model_name] || 0;
+      const modelAudioCompletionRatio =
+        audioCompletionRatio[modelData?.model_name] || 0;
       const inputPriceNum = parseFloat(
         segment.inputPrice.replace(/[^0-9.]/g, ''),
       );
@@ -303,7 +310,8 @@ const ModelPricingTable = ({
         cacheCreationRatio1h[modelData?.model_name] || 0;
       const modelImageRatio = imageRatio[modelData?.model_name] || 0;
       const modelAudioRatio = audioRatio[modelData?.model_name] || 0;
-      const modelAudioCompletionRatio = audioCompletionRatio[modelData?.model_name] || 0;
+      const modelAudioCompletionRatio =
+        audioCompletionRatio[modelData?.model_name] || 0;
 
       let cacheReadPrice = '-';
       let cacheWrite5mPrice = '-';
@@ -598,7 +606,7 @@ const ModelPricingTable = ({
         </>
       ) : (
         // 显示普通价格表
-      renderGroupPriceTable()
+        renderGroupPriceTable()
       )}
     </Card>
   );
