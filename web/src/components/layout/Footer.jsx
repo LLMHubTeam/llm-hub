@@ -5,7 +5,8 @@ import {getFavicon, getFooterHTML, getSystemName} from '../../helpers';
 import { StatusContext } from '../../context/Status';
 
 const FooterBar = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const isChinese = i18n.language === 'zh';
     const [footer, setFooter] = useState(getFooterHTML());
     const systemName = getSystemName();
     const logo = getFavicon();
@@ -264,29 +265,31 @@ const FooterBar = () => {
                         <Typography.Text className='text-sm !text-semi-color-text-2'>
                             © {currentYear} llmhub.com.cn {t('版权所有')}
                         </Typography.Text>
-                        <div className='flex flex-wrap items-center justify-center md:justify-end gap-4 text-sm'>
-                            <a
-                                href='https://beian.miit.gov.cn'
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                className='!text-semi-color-text-2 hover:!text-semi-color-primary transition-colors'
-                            >
-                                津ICP备2025029271号-1
-                            </a>
-                            <a
-                                href='https://www.beian.gov.cn/portal/registerSystemInfo?recordcode=33010902004083'
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                className='!text-semi-color-text-2 hover:!text-semi-color-primary transition-colors'
-                            >
-                                浙公网安备33010902004083号
-                            </a>
-                        </div>
+                        {isChinese && (
+                            <div className='flex flex-wrap items-center justify-center md:justify-end gap-4 text-sm'>
+                                <a
+                                    href='https://beian.miit.gov.cn'
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    className='!text-semi-color-text-2 hover:!text-semi-color-primary transition-colors'
+                                >
+                                    津ICP备2025029271号-1
+                                </a>
+                                <a
+                                    href='https://www.beian.gov.cn/portal/registerSystemInfo?recordcode=33010902004083'
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    className='!text-semi-color-text-2 hover:!text-semi-color-primary transition-colors'
+                                >
+                                    浙公网安备33010902004083号
+                                </a>
+                            </div>
+                        )}
                     </div>
                 </div>
             </footer>
         ),
-        [logo, systemName, t, currentYear, isDemoSiteMode],
+        [logo, systemName, t, currentYear, isDemoSiteMode, isChinese],
     );
 
     useEffect(() => {
