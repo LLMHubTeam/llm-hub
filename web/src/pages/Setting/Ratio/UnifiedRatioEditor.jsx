@@ -12,10 +12,10 @@ import {
     Typography,
     Banner,
     Popconfirm,
-    Switch,
     Divider,
     RadioGroup,
     Radio,
+    Select,
 } from '@douyinfe/semi-ui';
 import {
     IconDelete,
@@ -27,7 +27,7 @@ import {
 import { API, showError, showSuccess } from '../../../helpers';
 import { useTranslation } from 'react-i18next';
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 export default function UnifiedRatioEditor({ refresh }) {
     const { t } = useTranslation();
@@ -45,8 +45,6 @@ export default function UnifiedRatioEditor({ refresh }) {
 
     // 汇率常量（从后端 model_ratio.go）
     const USD_TO_CNY_RATE = 7.3; // 1 USD = 7.3 RMB
-    const USD_RATE = 500; // $0.002 = 1 -> $1 = 500
-    const RMB_RATE = USD_RATE / USD_TO_CNY_RATE; // ¥1 = USD_RATE / 7.3
 
     // 获取固定倍率的初始值（根据当前设置方式）
     const getFixedRatioInitValues = () => {
@@ -208,7 +206,7 @@ export default function UnifiedRatioEditor({ refresh }) {
     };
 
     useEffect(() => {
-        loadConfigs();
+        void loadConfigs();
     }, []);
 
     // 价格转换辅助函数
@@ -459,6 +457,30 @@ export default function UnifiedRatioEditor({ refresh }) {
         }
     };
 
+    // 检查规则覆盖度 - 警告是否存在兜底规则
+    const validateRuleCoverage = (rules) => {
+        if (!rules || rules.length === 0) return { hasWarning: false };
+        
+        // 检查是否有兜底规则（所有范围都为 0）
+        const hasFallbackRule = rules.some(rule => 
+            rule.input_min === 0 && 
+            rule.input_max === 0 && 
+            rule.output_min === 0 && 
+            rule.output_max === 0
+        );
+        
+        if (!hasFallbackRule) {
+            return {
+                hasWarning: true,
+                message: t('当前规则可能无法覆盖所有 token 范围。建议添加一条兜底规则（输入和输出范围均设为 0，表示无限制），并将其优先级设置为最低。')
+            };
+        }
+        return { hasWarning: false };
+    };
+
+    // 检查固定价格冲突
+    const [fixedPriceConflict, setFixedPriceConflict] = useState(null);
+
     const handleSubmit = async () => {
         const values = formRef.current?.formApi?.getValues();
 
@@ -473,6 +495,22 @@ export default function UnifiedRatioEditor({ refresh }) {
                 if (!values?.rules || values.rules.length === 0) {
                     showError(t('分段倍率模式至少需要配置一条规则'));
                     return;
+                }
+
+                // 覆盖度验证 - 显示警告但不阻止提交
+                const coverageCheck = validateRuleCoverage(values.rules);
+                if (coverageCheck.hasWarning) {
+                    const confirmed = await new Promise((resolve) => {
+                        Modal.confirm({
+                            title: t('规则覆盖度警告'),
+                            content: coverageCheck.message,
+                            okText: t('继续保存'),
+                            cancelText: t('返回修改'),
+                            onOk: () => resolve(true),
+                            onCancel: () => resolve(false),
+                        });
+                    });
+                    if (!confirmed) return;
                 }
 
                 const submitData = {
@@ -587,16 +625,46 @@ export default function UnifiedRatioEditor({ refresh }) {
         }
     };
 
-    const handleModeChange = (mode) => {
+    const handleModeChange = async (mode) => {
         setRatioMode(mode);
+        
+        // 检查固定价格冲突 - 当切换到分段模式时
+        if (mode === 'segmented' && editingConfig?.model_name) {
+            try {
+                const optionsRes = await API.get('/api/option/');
+                if (optionsRes.data.success) {
+                    let modelPrice = {};
+                    optionsRes.data.data.forEach((item) => {
+                        if (item.key === 'ModelPrice') {
+                            modelPrice = JSON.parse(item.value || '{}');
+                        }
+                    });
+                    const fixedPrice = modelPrice[editingConfig.model_name];
+                    if (fixedPrice !== undefined) {
+                        setFixedPriceConflict(fixedPrice);
+                    } else {
+                        setFixedPriceConflict(null);
+                    }
+                }
+            } catch (e) {
+                console.error('检查固定价格失败:', e);
+            }
+        } else {
+            setFixedPriceConflict(null);
+        }
+        
         if (mode === 'segmented' && formRules.length === 0) {
             // 切换到分段模式时，如果没有规则，添加一个默认规则
             const initialRules = [
                 {
                     input_min: 0,
                     input_max: 32000,
+                    input_min_exclusive: true,
+                    input_max_exclusive: false,
                     output_min: 0,
                     output_max: 200000,
+                    output_min_exclusive: true,
+                    output_max_exclusive: false,
                     model_ratio: 0.4,
                     completion_ratio: 2.5,
                     priority: 100,
@@ -613,8 +681,12 @@ export default function UnifiedRatioEditor({ refresh }) {
         const newRule = {
             input_min: 0,
             input_max: 0,
+            input_min_exclusive: true,
+            input_max_exclusive: false,
             output_min: 0,
             output_max: 0,
+            output_min_exclusive: true,
+            output_max_exclusive: false,
             model_ratio: 1.0,
             completion_ratio: 2.0,
             priority: 50,
@@ -815,7 +887,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 visible={visible}
                 onCancel={handleModalClose}
                 onOk={handleSubmit}
-                width={900}
+                width={1100}
                 style={{ maxHeight: '80vh' }}
             >
                 <Form
@@ -1016,6 +1088,16 @@ export default function UnifiedRatioEditor({ refresh }) {
                     {/* 分段倍率模式 */}
                     {ratioMode === 'segmented' && (
                         <>
+                            {/* 固定价格冲突警告 */}
+                            {fixedPriceConflict !== null && (
+                                <Banner
+                                    type="warning"
+                                    icon={<IconInfoCircle />}
+                                    description={t('此模型已配置固定价格') + ` $${fixedPriceConflict}` + t('，将优先使用固定价格计费。如需使用分段倍率，请先删除固定价格配置。')}
+                                    style={{ marginBottom: 16 }}
+                                    closeIcon={null}
+                                />
+                            )}
                             <div style={{ marginBottom: 16 }}>
                                 <Space align="start" style={{ marginBottom: 12 }}>
                                     <Text strong style={{ lineHeight: '32px' }}>{t('设置方式')}：</Text>
@@ -1081,45 +1163,85 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                 </Button>
                                             </Space>
 
-                                            <Space>
+                                            <Space wrap>
                                                 <Form.InputNumber
                                                     field={`rules[${index}].input_min`}
                                                     label={t('输入最小值')}
                                                     placeholder={t('0表示无限制')}
                                                     min={0}
-                                                    style={{ width: 150 }}
+                                                    style={{ width: 130 }}
                                                     suffix="tokens"
                                                     initValue={rule.input_min}
+                                                />
+                                                <Form.Select
+                                                    field={`rules[${index}].input_min_exclusive`}
+                                                    label={t('下限类型')}
+                                                    style={{ width: 100 }}
+                                                    initValue={rule.input_min_exclusive !== false}
+                                                    optionList={[
+                                                        { value: true, label: '大于(>)' },
+                                                        { value: false, label: '大于等于(≥)' },
+                                                    ]}
                                                 />
                                                 <Form.InputNumber
                                                     field={`rules[${index}].input_max`}
                                                     label={t('输入最大值')}
                                                     placeholder={t('0表示无限制')}
                                                     min={0}
-                                                    style={{ width: 150 }}
+                                                    style={{ width: 130 }}
                                                     suffix="tokens"
                                                     initValue={rule.input_max}
                                                 />
+                                                <Form.Select
+                                                    field={`rules[${index}].input_max_exclusive`}
+                                                    label={t('上限类型')}
+                                                    style={{ width: 100 }}
+                                                    initValue={rule.input_max_exclusive === true}
+                                                    optionList={[
+                                                        { value: false, label: '小于等于(≤)' },
+                                                        { value: true, label: '小于(<)' },
+                                                    ]}
+                                                />
                                             </Space>
 
-                                            <Space>
+                                            <Space wrap>
                                                 <Form.InputNumber
                                                     field={`rules[${index}].output_min`}
                                                     label={t('输出最小值')}
                                                     placeholder={t('0表示无限制')}
                                                     min={0}
-                                                    style={{ width: 150 }}
+                                                    style={{ width: 130 }}
                                                     suffix="tokens"
                                                     initValue={rule.output_min}
+                                                />
+                                                <Form.Select
+                                                    field={`rules[${index}].output_min_exclusive`}
+                                                    label={t('下限类型')}
+                                                    style={{ width: 100 }}
+                                                    initValue={rule.output_min_exclusive !== false}
+                                                    optionList={[
+                                                        { value: true, label: '大于(>)' },
+                                                        { value: false, label: '大于等于(≥)' },
+                                                    ]}
                                                 />
                                                 <Form.InputNumber
                                                     field={`rules[${index}].output_max`}
                                                     label={t('输出最大值')}
                                                     placeholder={t('0表示无限制')}
                                                     min={0}
-                                                    style={{ width: 150 }}
+                                                    style={{ width: 130 }}
                                                     suffix="tokens"
                                                     initValue={rule.output_max}
+                                                />
+                                                <Form.Select
+                                                    field={`rules[${index}].output_max_exclusive`}
+                                                    label={t('上限类型')}
+                                                    style={{ width: 100 }}
+                                                    initValue={rule.output_max_exclusive === true}
+                                                    optionList={[
+                                                        { value: false, label: '小于等于(≤)' },
+                                                        { value: true, label: '小于(<)' },
+                                                    ]}
                                                 />
                                             </Space>
 

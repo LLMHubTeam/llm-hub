@@ -19,7 +19,7 @@ const HeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
     isLoading,
     systemName,
     logo,
-    isNewYear,
+    // isNewYear,
     isSelfUseMode,
     docsLink,
     isDemoSiteMode,
@@ -93,7 +93,7 @@ const HeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
             />
 
             <ActionButtons
-              isNewYear={isNewYear}
+              /* isNewYear={isNewYear} */
               unreadCount={unreadCount}
               onNoticeOpen={handleNoticeOpen}
               theme={theme}

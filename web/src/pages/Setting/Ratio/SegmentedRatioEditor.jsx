@@ -7,28 +7,25 @@ import {
     Form,
     Space,
     Tag,
-    Collapse,
     Tooltip,
     Card,
     Typography,
     Banner,
     Popconfirm,
+    Select,
 } from '@douyinfe/semi-ui';
 import {
     IconDelete,
     IconPlus,
     IconSearch,
-    IconSave,
     IconEdit,
     IconInfoCircle,
 } from '@douyinfe/semi-icons';
 import { API, showError, showSuccess } from '../../../helpers';
-import { useTranslation } from 'react-i18next';
 
 const { Text } = Typography;
 
 export default function SegmentedRatioEditor() {
-    const { t } = useTranslation();
     const [configs, setConfigs] = useState([]);
     const [loading, setLoading] = useState(false);
     const [visible, setVisible] = useState(false);
@@ -56,7 +53,7 @@ export default function SegmentedRatioEditor() {
     };
 
     useEffect(() => {
-        loadConfigs();
+        void loadConfigs();
     }, []);
 
     const handleAdd = () => {
@@ -110,6 +107,27 @@ export default function SegmentedRatioEditor() {
         }
     };
 
+    // 检查规则覆盖度 - 警告是否存在兜底规则
+    const validateRuleCoverage = (rules) => {
+        if (!rules || rules.length === 0) return { hasWarning: false };
+        
+        // 检查是否有兜底规则（所有范围都为 0）
+        const hasFallbackRule = rules.some(rule => 
+            rule.input_min === 0 && 
+            rule.input_max === 0 && 
+            rule.output_min === 0 && 
+            rule.output_max === 0
+        );
+        
+        if (!hasFallbackRule) {
+            return {
+                hasWarning: true,
+                message: '当前规则可能无法覆盖所有 token 范围。建议添加一条兜底规则（输入和输出范围均设为 0，表示无限制），并将其优先级设置为最低。'
+            };
+        }
+        return { hasWarning: false };
+    };
+
     const handleSubmit = async () => {
         const values = formRef.current?.formApi?.getValues();
 
@@ -121,6 +139,23 @@ export default function SegmentedRatioEditor() {
         if (!values?.rules || values.rules.length === 0) {
             showError('至少需要配置一条规则');
             return;
+        }
+
+        // 覆盖度验证 - 显示警告但不阻止提交
+        const coverageCheck = validateRuleCoverage(values.rules);
+        if (coverageCheck.hasWarning) {
+            // 使用 Modal.confirm 实现确认/取消
+            const confirmed = await new Promise((resolve) => {
+                Modal.confirm({
+                    title: '规则覆盖度警告',
+                    content: coverageCheck.message,
+                    okText: '继续保存',
+                    cancelText: '返回修改',
+                    onOk: () => resolve(true),
+                    onCancel: () => resolve(false),
+                });
+            });
+            if (!confirmed) return;
         }
 
         try {
@@ -307,7 +342,7 @@ export default function SegmentedRatioEditor() {
                 visible={visible}
                 onCancel={() => setVisible(false)}
                 onOk={handleSubmit}
-                width={900}
+                width={1100}
                 style={{ maxHeight: '80vh' }}
             >
                 <Form ref={formRef} labelPosition="left" labelWidth={120}>
@@ -370,41 +405,77 @@ export default function SegmentedRatioEditor() {
                                         </Button>
                                     </Space>
 
-                                    <Space>
+                                    <Space wrap>
                                         <Form.InputNumber
                                             field={`rules[${index}].input_min`}
-                                            label="输入最小值 (>)"
+                                            label="输入最小值"
                                             placeholder="0表示无限制"
                                             min={0}
-                                            style={{ width: 150 }}
+                                            style={{ width: 130 }}
                                             suffix="tokens"
+                                        />
+                                        <Form.Select
+                                            field={`rules[${index}].input_min_exclusive`}
+                                            label="下限类型"
+                                            style={{ width: 100 }}
+                                            optionList={[
+                                                { value: true, label: '大于(>)' },
+                                                { value: false, label: '大于等于(≥)' },
+                                            ]}
                                         />
                                         <Form.InputNumber
                                             field={`rules[${index}].input_max`}
-                                            label="输入最大值 (≤)"
+                                            label="输入最大值"
                                             placeholder="0表示无限制"
                                             min={0}
-                                            style={{ width: 150 }}
+                                            style={{ width: 130 }}
                                             suffix="tokens"
+                                        />
+                                        <Form.Select
+                                            field={`rules[${index}].input_max_exclusive`}
+                                            label="上限类型"
+                                            style={{ width: 100 }}
+                                            optionList={[
+                                                { value: false, label: '小于等于(≤)' },
+                                                { value: true, label: '小于(<)' },
+                                            ]}
                                         />
                                     </Space>
 
-                                    <Space>
+                                    <Space wrap>
                                         <Form.InputNumber
                                             field={`rules[${index}].output_min`}
-                                            label="输出最小值 (>)"
+                                            label="输出最小值"
                                             placeholder="0表示无限制"
                                             min={0}
-                                            style={{ width: 150 }}
+                                            style={{ width: 130 }}
                                             suffix="tokens"
+                                        />
+                                        <Form.Select
+                                            field={`rules[${index}].output_min_exclusive`}
+                                            label="下限类型"
+                                            style={{ width: 100 }}
+                                            optionList={[
+                                                { value: true, label: '大于(>)' },
+                                                { value: false, label: '大于等于(≥)' },
+                                            ]}
                                         />
                                         <Form.InputNumber
                                             field={`rules[${index}].output_max`}
-                                            label="输出最大值 (≤)"
+                                            label="输出最大值"
                                             placeholder="0表示无限制"
                                             min={0}
-                                            style={{ width: 150 }}
+                                            style={{ width: 130 }}
                                             suffix="tokens"
+                                        />
+                                        <Form.Select
+                                            field={`rules[${index}].output_max_exclusive`}
+                                            label="上限类型"
+                                            style={{ width: 100 }}
+                                            optionList={[
+                                                { value: false, label: '小于等于(≤)' },
+                                                { value: true, label: '小于(<)' },
+                                            ]}
                                         />
                                     </Space>
 

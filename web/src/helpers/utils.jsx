@@ -205,15 +205,12 @@ export function timestamp2string(timestamp) {
   );
 }
 
-export function timestamp2string1(timestamp, dataExportDefaultTime = 'hour') {
+export function timestamp2string1(timestamp, dataExportDefaultTime = 'hour', showYear = false) {
   let date = new Date(timestamp * 1000);
-  // let year = date.getFullYear().toString();
+  let year = date.getFullYear();
   let month = (date.getMonth() + 1).toString();
   let day = date.getDate().toString();
   let hour = date.getHours().toString();
-  if (day === '24') {
-    console.log('timestamp', timestamp);
-  }
   if (month.length === 1) {
     month = '0' + month;
   }
@@ -223,11 +220,13 @@ export function timestamp2string1(timestamp, dataExportDefaultTime = 'hour') {
   if (hour.length === 1) {
     hour = '0' + hour;
   }
-  let str = month + '-' + day;
+  // 仅在跨年时显示年份
+  let str = showYear ? year + '-' + month + '-' + day : month + '-' + day;
   if (dataExportDefaultTime === 'hour') {
     str += ' ' + hour + ':00';
   } else if (dataExportDefaultTime === 'week') {
     let nextWeek = new Date(timestamp * 1000 + 6 * 24 * 60 * 60 * 1000);
+    let nextWeekYear = nextWeek.getFullYear();
     let nextMonth = (nextWeek.getMonth() + 1).toString();
     let nextDay = nextWeek.getDate().toString();
     if (nextMonth.length === 1) {
@@ -236,9 +235,18 @@ export function timestamp2string1(timestamp, dataExportDefaultTime = 'hour') {
     if (nextDay.length === 1) {
       nextDay = '0' + nextDay;
     }
-    str += ' - ' + nextMonth + '-' + nextDay;
+    // 周视图结束日期也仅在跨年时显示年份
+    let nextStr = showYear ? nextWeekYear + '-' + nextMonth + '-' + nextDay : nextMonth + '-' + nextDay;
+    str += ' - ' + nextStr;
   }
   return str;
+}
+
+// 检查时间戳数组是否跨年
+export function isDataCrossYear(timestamps) {
+  if (!timestamps || timestamps.length === 0) return false;
+  const years = new Set(timestamps.map(ts => new Date(ts * 1000).getFullYear()));
+  return years.size > 1;
 }
 
 export function downloadTextAsFile(text, filename) {
@@ -580,7 +588,7 @@ export const selectFilter = (input, option) => {
 
 // -------------------------------
 // 格式化分段规则的描述--LLM Hub
-// 行582-668
+// 行590-676
 export const formatSegmentRuleDescription = (rule, t) => {
   const parts = [];
   const formatTokens = (tokens) => {
@@ -706,7 +714,7 @@ export const calculateModelPrice = ({
   // 2. 根据计费类型计算价格
   if (record.quota_type === 0) {
     // 按量计费 - 检查是否使用分段定价--LLM Hub
-    // 行708-726
+    // 行716-734
     if (record.use_segmented_pricing && record.segmented_rules && record.segmented_rules.length > 0) {
       // 计算所有分段规则的价格
       const segmentedPrices = record.segmented_rules.map((rule) => ({
@@ -723,7 +731,7 @@ export const calculateModelPrice = ({
       };
     }
 
-    // 普通按量计费
+    // 按量计费
     const inputRatioPriceUSD = record.model_ratio * 2 * usedGroupRatio;
     const completionRatioPriceUSD =
       record.model_ratio * record.completion_ratio * 2 * usedGroupRatio;
@@ -792,7 +800,7 @@ export const calculateModelPrice = ({
 // 格式化价格信息（用于卡片视图）
 export const formatPriceInfo = (priceData, t) => {
   // 分段定价显示--LLM Hub
-  // 行794-822
+  // 行802-830
   if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
     // 对于卡片视图，只显示第一条规则的价格，点击后可以看详情
     const firstSegment = priceData.segmentedPrices[0];

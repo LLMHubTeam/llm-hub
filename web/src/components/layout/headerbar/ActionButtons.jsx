@@ -1,12 +1,12 @@
 import React from 'react';
-import NewYearButton from './NewYearButton';
+// import NewYearButton from './NewYearButton';
 import NotificationButton from './NotificationButton';
 import ThemeToggle from './ThemeToggle';
 import LanguageSelector from './LanguageSelector';
 import UserArea from './UserArea';
 
 const ActionButtons = ({
-  isNewYear,
+  // isNewYear,
   unreadCount,
   onNoticeOpen,
   theme,
@@ -23,7 +23,7 @@ const ActionButtons = ({
 }) => {
   return (
     <div className='flex items-center gap-1 md:gap-2'>
-      <NewYearButton isNewYear={isNewYear} />
+      {/* <NewYearButton isNewYear={isNewYear} /> */}
 
       <NotificationButton
         unreadCount={unreadCount}
