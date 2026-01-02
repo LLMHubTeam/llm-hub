@@ -183,7 +183,10 @@ func TextHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types
 		return newApiErr
 	}
 
-	if usage.(*dto.Usage).CompletionTokenDetails.AudioTokens > 0 || usage.(*dto.Usage).PromptTokensDetails.AudioTokens > 0 {
+	var containAudioTokens = usage.(*dto.Usage).CompletionTokenDetails.AudioTokens > 0 || usage.(*dto.Usage).PromptTokensDetails.AudioTokens > 0
+	var containsAudioRatios = ratio_setting.ContainsAudioRatio(info.OriginModelName) || ratio_setting.ContainsAudioCompletionRatio(info.OriginModelName)
+
+	if containAudioTokens && containsAudioRatios {
 		service.PostAudioConsumeQuota(c, info, usage.(*dto.Usage), "")
 	} else {
 		postConsumeQuota(c, info, usage.(*dto.Usage))
@@ -220,7 +223,7 @@ func postConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, usage 
 	cachedCreationRatio := relayInfo.PriceData.CacheCreationRatio
 
 	// 如果启用了分段比率计算，则根据模型名称和token数量评估分段比率--LLM Hub
-	// 行222-244
+	// 行225-247
 	if relayInfo.PriceData.UseSegmentedRatio {
 		segModelRatio, segCompletionRatio, segMatched := ratio_setting.EvaluateSegmentedRatio(
 			modelName,

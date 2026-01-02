@@ -93,6 +93,10 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/2fa/enable", controller.Enable2FA)
 				selfRoute.POST("/2fa/disable", controller.Disable2FA)
 				selfRoute.POST("/2fa/backup_codes", controller.RegenerateBackupCodes)
+
+				// Check-in routes
+				selfRoute.GET("/checkin", controller.GetCheckinStatus)
+				selfRoute.POST("/checkin", controller.DoCheckin)
 			}
 
 			adminRoute := userRoute.Group("/")
@@ -123,7 +127,7 @@ func SetApiRouter(router *gin.Engine) {
 			optionRoute.POST("/migrate_console_setting", controller.MigrateConsoleSetting) // 用于迁移检测的旧键，下个版本会删除
 		}
 		// 设置分段比率路由组及其处理函数--LLM Hub
-		// 行125-136
+		// 行129-140
 		segmentedRatioRoute := apiRouter.Group("/segmented_ratio")
 		segmentedRatioRoute.Use(middleware.RootAuth())
 		{
