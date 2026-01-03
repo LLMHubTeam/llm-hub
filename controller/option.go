@@ -20,7 +20,11 @@ func GetOptions(c *gin.Context) {
 	var options []*model.Option
 	common.OptionMapRWMutex.Lock()
 	for k, v := range common.OptionMap {
-		if strings.HasSuffix(k, "Token") || strings.HasSuffix(k, "Secret") || strings.HasSuffix(k, "Key") {
+		if strings.HasSuffix(k, "Token") ||
+			strings.HasSuffix(k, "Secret") ||
+			strings.HasSuffix(k, "Key") ||
+			strings.HasSuffix(k, "secret") ||
+			strings.HasSuffix(k, "api_key") {
 			continue
 		}
 		options = append(options, &model.Option{
@@ -166,7 +170,7 @@ func UpdateOption(c *gin.Context) {
 		}
 
 	// 更新分段倍率配置--LLM Hub
-	// 行167-178
+	// 171-182
 	case "SegmentedRatio":
 		err = ratio_setting.UpdateSegmentedRatioByJSONString(option.Value.(string))
 		if err != nil {
