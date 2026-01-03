@@ -380,7 +380,7 @@ const ModelPricingTable = ({
     });
 
     // 定义表格列
-    const columns = [
+    /*const columns = [
       {
         title: t('分组'),
         dataIndex: 'group',
@@ -391,7 +391,7 @@ const ModelPricingTable = ({
           </Tag>
         ),
       },
-    ];
+    ];*/
 
     // 如果显示倍率，添加倍率列
     if (showRatio) {
