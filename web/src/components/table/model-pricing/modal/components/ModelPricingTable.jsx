@@ -379,19 +379,8 @@ const ModelPricingTable = ({
       };
     });
 
-    // 定义表格列
-    /*const columns = [
-      {
-        title: t('分组'),
-        dataIndex: 'group',
-        render: (text) => (
-          <Tag color='white' size='small' shape='circle'>
-            {text}
-            {t('分组')}
-          </Tag>
-        ),
-      },
-    ];*/
+    // 定义表格列--LLM Hub
+    const columns = [];
 
     // 如果显示倍率，添加倍率列
     if (showRatio) {
