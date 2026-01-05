@@ -40,6 +40,11 @@ import { SiDiscord }from 'react-icons/si';
 const LoginForm = () => {
   let navigate = useNavigate();
   const { t } = useTranslation();
+  const githubButtonTextKeyByState = {
+    idle: '使用 GitHub 继续',
+    redirecting: '正在跳转 GitHub...',
+    timeout: '请求超时，请刷新页面后重新发起 GitHub 登录',
+  };
   const [inputs, setInputs] = useState({
     username: '',
     password: '',
@@ -73,9 +78,10 @@ const LoginForm = () => {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [hasUserAgreement, setHasUserAgreement] = useState(false);
   const [hasPrivacyPolicy, setHasPrivacyPolicy] = useState(false);
-  const [githubButtonText, setGithubButtonText] = useState('使用 GitHub 继续');
+  const [githubButtonState, setGithubButtonState] = useState('idle');
   const [githubButtonDisabled, setGithubButtonDisabled] = useState(false);
   const githubTimeoutRef = useRef(null);
+  const githubButtonText = t(githubButtonTextKeyByState[githubButtonState]);
 
   const logo = getLogo();
   const systemName = getSystemName();
@@ -91,7 +97,7 @@ const LoginForm = () => {
   });
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
-    // 行93-119
+    // 行99-125
     const shouldAutoRedirectToOIDC = () => {
         // 检查 URL 参数是否包含 auto_oidc=true
         const autoOidcParam = searchParams.get('auto_oidc');
@@ -147,7 +153,7 @@ const LoginForm = () => {
   }, []);
 
     // 自动 OIDC 重定向逻辑--LLM Hub
-    // 行149-178
+    // 行155-184
     useEffect(() => {
         if (
             status.oidc_enabled &&
@@ -324,13 +330,13 @@ const LoginForm = () => {
     }
     setGithubLoading(true);
     setGithubButtonDisabled(true);
-    setGithubButtonText(t('正在跳转 GitHub...'));
+    setGithubButtonState('redirecting');
     if (githubTimeoutRef.current) {
       clearTimeout(githubTimeoutRef.current);
     }
     githubTimeoutRef.current = setTimeout(() => {
       setGithubLoading(false);
-      setGithubButtonText(t('请求超时，请刷新页面后重新发起 GitHub 登录'));
+      setGithubButtonState('timeout');
       setGithubButtonDisabled(true);
     }, 20000);
     try {
@@ -488,7 +494,7 @@ const LoginForm = () => {
   };
 
     // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
-    // 行490-523
+    // 行496-529
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">

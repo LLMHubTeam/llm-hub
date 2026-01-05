@@ -41,6 +41,11 @@ const RegisterForm = () => {
   const { t } = useTranslation();
   // 使用React Router DOM提供的useSearchParams钩子来获取和设置URL查询参数--LLM Hub
   const [searchParams, setSearchParams] = useSearchParams();
+  const githubButtonTextKeyByState = {
+    idle: '使用 GitHub 继续',
+    redirecting: '正在跳转 GitHub...',
+    timeout: '请求超时，请刷新页面后重新发起 GitHub 登录',
+  };
   const [inputs, setInputs] = useState({
     username: '',
     password: '',
@@ -74,9 +79,10 @@ const RegisterForm = () => {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [hasUserAgreement, setHasUserAgreement] = useState(false);
   const [hasPrivacyPolicy, setHasPrivacyPolicy] = useState(false);
-  const [githubButtonText, setGithubButtonText] = useState('使用 GitHub 继续');
+  const [githubButtonState, setGithubButtonState] = useState('idle');
   const [githubButtonDisabled, setGithubButtonDisabled] = useState(false);
   const githubTimeoutRef = useRef(null);
+  const githubButtonText = t(githubButtonTextKeyByState[githubButtonState]);
 
   const logo = getLogo();
   const systemName = getSystemName();
@@ -96,7 +102,7 @@ const RegisterForm = () => {
   });
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
-    // 行98-124
+    // 行104-130
     const shouldAutoRedirectToOIDC = () => {
         // 检查 URL 参数是否包含 auto_oidc=true
         const autoOidcParam = searchParams.get('auto_oidc');
@@ -156,7 +162,7 @@ const RegisterForm = () => {
   }, []);
 
     // 自动 OIDC 重定向逻辑--LLM Hub
-    // 行158-187
+    // 行164-193
     useEffect(() => {
         if (
             status.oidc_enabled &&
@@ -294,13 +300,13 @@ const RegisterForm = () => {
     }
     setGithubLoading(true);
     setGithubButtonDisabled(true);
-    setGithubButtonText(t('正在跳转 GitHub...'));
+    setGithubButtonState('redirecting');
     if (githubTimeoutRef.current) {
       clearTimeout(githubTimeoutRef.current);
     }
     githubTimeoutRef.current = setTimeout(() => {
       setGithubLoading(false);
-      setGithubButtonText(t('请求超时，请刷新页面后重新发起 GitHub 登录'));
+      setGithubButtonState('timeout');
       setGithubButtonDisabled(true);
     }, 20000);
     try {
@@ -390,7 +396,7 @@ const RegisterForm = () => {
   };
 
     // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
-    // 行392-425
+    // 行398-431
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">

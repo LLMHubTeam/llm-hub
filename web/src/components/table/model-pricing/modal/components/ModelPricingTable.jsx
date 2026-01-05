@@ -379,7 +379,7 @@ const ModelPricingTable = ({
       };
     });
 
-    // 定义表格列--LLM Hub
+    // 删除原定义表格列--LLM Hub
     const columns = [];
 
     // 如果显示倍率，添加倍率列
@@ -440,7 +440,7 @@ const ModelPricingTable = ({
           ),
         },
         // 渲染缓存读取价格列--LLM Hub
-        // 450-545
+        // 439-452
         {
           title: t('缓存读取'),
           dataIndex: 'cacheReadPrice',
