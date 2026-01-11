@@ -20,7 +20,7 @@ const HeaderLogo = ({
 
   return (
     <Link to='/' className='group flex items-center gap-2'>
-      <div className='relative w-12 h-6 md:w-16 md:h-8'>
+      <div className='relative w-14 h-7 md:w-20 md:h-10 ml-2'>
         <SkeletonWrapper loading={isLoading || !logoLoaded} type='image' />
         <img
           src={logo}

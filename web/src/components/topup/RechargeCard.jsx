@@ -431,7 +431,7 @@ const RechargeCard = ({
                                 heading={6}
                                 style={{ margin: '0 0 8px 0' }}
                               >
-                                <Coins size={18} />
+                                {/* <Coins size={18} /> */}
                                 {formatLargeNumber(displayValue)} {symbol}
                                 {hasDiscount && (
                                   <Tag style={{ marginLeft: 4 }} color='green'>
