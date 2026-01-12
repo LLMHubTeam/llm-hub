@@ -304,12 +304,12 @@ export function getChannelIcon(channelType) {
     case 15: // 百度文心千帆
     case 46: // 百度文心千帆V2
       return <Wenxin.Color size={iconSize} />;
-    case 17: // 阿里通义千问
+    case 17: // 阿里云百炼
       return <Qwen.Color size={iconSize} />;
     case 18: // 讯飞星火认知
       return <Spark.Color size={iconSize} />;
     case 16: // 智谱 ChatGLM
-    case 26: // 智谱 GLM-4V
+    case 26: // 智谱
       return <Zhipu.Color size={iconSize} />;
     case 24: // Google Gemini
     case 11: // Google PaLM2
@@ -338,7 +338,7 @@ export function getChannelIcon(channelType) {
       return <SiliconCloud.Color size={iconSize} />;
     case 42: // Mistral AI
       return <Mistral.Color size={iconSize} />;
-    case 45: // 字节火山方舟、豆包通用
+    case 45: // 火山方舟
       return <Doubao.Color size={iconSize} />;
     case 48: // xAI
       return <XAI size={iconSize} />;

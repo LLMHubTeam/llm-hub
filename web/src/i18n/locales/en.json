@@ -1012,6 +1012,8 @@
     "已禁用所有密钥": "Disabled all keys",
     "已绑定": "Bound",
     "已绑定渠道": "Bound channels",
+    "当前支持该模型的渠道列表": "List of channels supporting this model",
+    "暂无绑定渠道": "No bound channels",
     "已结束": "Ended",
     "已耗尽": "Exhausted",
     "已解锁豆包自定义 API 地址编辑": "Custom Doubao API address editing unlocked",

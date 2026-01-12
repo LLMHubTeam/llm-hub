@@ -7,6 +7,7 @@ import ModelHeader from './components/ModelHeader';
 import ModelBasicInfo from './components/ModelBasicInfo';
 import ModelEndpoints from './components/ModelEndpoints';
 import ModelPricingTable from './components/ModelPricingTable';
+import ModelBoundChannels from './components/ModelBoundChannels';
 
 const { Text } = Typography;
 
@@ -79,6 +80,10 @@ const ModelDetailSideSheet = ({
             <ModelEndpoints
               modelData={modelData}
               endpointMap={endpointMap}
+              t={t}
+            />
+            <ModelBoundChannels
+              modelData={modelData}
               t={t}
             />
             <ModelPricingTable

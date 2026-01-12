@@ -31,6 +31,8 @@ type Pricing struct {
 	SegmentedRules []ratio_setting.SegmentRule `json:"segmented_rules,omitempty"`
 	// UseSegmentedPricing 是一个布尔值，用于控制是否启用分段定价功能--LLM Hub
 	UseSegmentedPricing bool `json:"use_segmented_pricing"`
+	// BoundChannels 存储当前模型绑定的渠道列表，用于模型广场详情页展示--LLM Hub
+	BoundChannels []BoundChannel `json:"bound_channels,omitempty"`
 }
 
 type PricingVendor struct {
@@ -312,6 +314,18 @@ func updatePricing() {
 			}
 		}
 		pricingMap = append(pricingMap, pricing)
+	}
+
+	// 批量查询所有模型的绑定渠道并回填--LLM Hub
+	allModelNames := make([]string, 0, len(pricingMap))
+	for _, p := range pricingMap {
+		allModelNames = append(allModelNames, p.ModelName)
+	}
+	channelsByModel, _ := GetBoundChannelsByModelsMap(allModelNames)
+	for i := range pricingMap {
+		if chs, ok := channelsByModel[pricingMap[i].ModelName]; ok {
+			pricingMap[i].BoundChannels = chs
+		}
 	}
 
 	// 刷新缓存映射，供高并发快速查询

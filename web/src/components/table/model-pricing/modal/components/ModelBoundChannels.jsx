@@ -1,0 +1,69 @@
+import React from 'react';
+import { Card, Avatar, Typography, Tag, Space, Empty } from '@douyinfe/semi-ui';
+import { IconLink } from '@douyinfe/semi-icons';
+import { stringToColor } from '../../../../../helpers';
+import { CHANNEL_OPTIONS } from '../../../../../constants';
+
+const { Text } = Typography;
+
+/**
+ * 获取渠道类型名称
+ * @param {number} type 渠道类型 ID
+ * @returns {string} 渠道类型名称
+ */
+const getChannelTypeName = (type) => {
+  const channelOption = CHANNEL_OPTIONS.find((opt) => opt.value === type);
+  return channelOption ? channelOption.label : `类型 ${type}`;
+};
+
+/**
+ * ModelBoundChannels 组件
+ * 显示模型绑定的渠道列表
+ */
+const ModelBoundChannels = ({ modelData, t }) => {
+  const channels = modelData?.bound_channels || [];
+
+  return (
+    <Card className='!rounded-2xl shadow-sm border-0 mb-6'>
+      <div className='flex items-center mb-4'>
+        <Avatar size='small' color='cyan' className='mr-2 shadow-md'>
+          <IconLink size={16} />
+        </Avatar>
+        <div>
+          <Text className='text-lg font-medium'>{t('已绑定渠道')}</Text>
+          <div className='text-xs text-gray-600'>
+            {t('当前支持该模型的渠道列表')}
+          </div>
+        </div>
+      </div>
+      <div>
+        {channels.length === 0 ? (
+          <Empty
+            image={
+              <IconLink
+                size={48}
+                style={{ color: 'var(--semi-color-text-2)' }}
+              />
+            }
+            description={t('暂无绑定渠道')}
+          />
+        ) : (
+          <Space wrap>
+            {channels.map((channel, index) => (
+              <Tag
+                key={`${channel.name}-${channel.type}-${index}`}
+                color={stringToColor(getChannelTypeName(channel.type))}
+                shape='circle'
+                size='large'
+              >
+                {getChannelTypeName(channel.type)}
+              </Tag>
+            ))}
+          </Space>
+        )}
+      </div>
+    </Card>
+  );
+};
+
+export default ModelBoundChannels;
