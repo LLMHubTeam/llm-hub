@@ -5,16 +5,16 @@ import "strings"
 var (
 	// OpenAIResponseOnlyModels 定义适用于 OpenAI Response 响应的模型列表。--LLM Hub
 	OpenAIResponseOnlyModels = []string{
-		"o3-pro",
-		"o3-deep-research",
-		"o4-mini-deep-research",
-		"o1-pro",
 		"gpt-5.2-pro",
 		"gpt-5.1-codex",
 		"gpt-5.1-codex-max",
 		"gpt-5.1-codex-mini",
 		"gpt-5-pro",
 		"gpt-5-codex",
+		"o4-mini-deep-research",
+		"o3-pro",
+		"o3-deep-research",
+		"o1-pro",
 		"codex-mini-latest",
 	}
 	// OpenAIRealtimeModels 定义适用于 OpenAI Realtime 响应的模型列表。--LLM Hub
@@ -26,11 +26,11 @@ var (
 	}
 	// ImageGenerationModels 定义适用于 OpenAI ImageGeneration 响应的模型列表。--LLM Hub
 	ImageGenerationModels = []string{
-		"dall-e-3",
-		"dall-e-2",
 		"gpt-image-1.5",
 		"gpt-image-1",
 		"gpt-image-1-mini",
+		"dall-e-3",
+		"dall-e-2",
 		"prefix:imagen-",
 		"flux-",
 		"flux.1-",
