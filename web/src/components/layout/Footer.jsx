@@ -6,7 +6,7 @@ import { StatusContext } from '../../context/Status';
 
 const FooterBar = () => {
     const { t, i18n } = useTranslation();
-    const isChinese = i18n.language === 'zh';
+    const isChinese = i18n.language?.startsWith('zh');
     const [footer, setFooter] = useState(getFooterHTML());
     const systemName = getSystemName();
     const logo = getFavicon();
