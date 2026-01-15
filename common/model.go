@@ -6,6 +6,7 @@ var (
 	// OpenAIResponseOnlyModels 定义适用于 OpenAI Response 响应的模型列表。--LLM Hub
 	OpenAIResponseOnlyModels = []string{
 		"gpt-5.2-pro",
+		"gpt-5.2-codex",
 		"gpt-5.1-codex",
 		"gpt-5.1-codex-max",
 		"gpt-5.1-codex-mini",
