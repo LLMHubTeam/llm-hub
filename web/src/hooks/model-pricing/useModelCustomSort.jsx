@@ -3,6 +3,7 @@ export const customSortOrder = [
   'gpt-5.2',
   'gpt-5.2-chat',
   'gpt-5.2-pro',
+  'gpt-5.2-codex',
   'gpt-5.1',
   'gpt-5.1-chat',
   'gpt-5.1-codex',
