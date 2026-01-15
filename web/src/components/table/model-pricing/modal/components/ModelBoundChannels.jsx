@@ -18,10 +18,13 @@ const getChannelTypeName = (type) => {
 
 /**
  * ModelBoundChannels 组件
- * 显示模型绑定的渠道列表
+ * 显示模型绑定的渠道列表（按类型去重）
  */
 const ModelBoundChannels = ({ modelData, t }) => {
   const channels = modelData?.bound_channels || [];
+
+  // 按渠道类型去重，只保留唯一的类型
+  const uniqueChannelTypes = [...new Set(channels.map((c) => c.type))];
 
   return (
     <Card className='!rounded-2xl shadow-sm border-0 mb-6'>
@@ -37,7 +40,7 @@ const ModelBoundChannels = ({ modelData, t }) => {
         </div>
       </div>
       <div>
-        {channels.length === 0 ? (
+        {uniqueChannelTypes.length === 0 ? (
           <Empty
             image={
               <IconLink
@@ -49,14 +52,14 @@ const ModelBoundChannels = ({ modelData, t }) => {
           />
         ) : (
           <Space wrap>
-            {channels.map((channel, index) => (
+            {uniqueChannelTypes.map((type) => (
               <Tag
-                key={`${channel.name}-${channel.type}-${index}`}
-                color={stringToColor(getChannelTypeName(channel.type))}
+                key={`channel-type-${type}`}
+                color={stringToColor(getChannelTypeName(type))}
                 shape='circle'
                 size='large'
               >
-                {getChannelTypeName(channel.type)}
+                {getChannelTypeName(type)}
               </Tag>
             ))}
           </Space>
