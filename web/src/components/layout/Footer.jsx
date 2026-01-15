@@ -253,6 +253,16 @@ const FooterBar = () => {
                                     <Typography.Text className='!text-semi-color-text-2 text-sm block'>
                                         {t('业务咨询')}: <a href='mailto:contact@llmhub.com.cn' target="_blank" className='!text-semi-color-primary hover:underline'>contact@llmhub.com.cn</a>
                                     </Typography.Text>
+                                    <div className='mt-2'>
+                                        <Typography.Text className='!text-semi-color-text-2 text-sm block mb-2'>
+                                            {t('企业微信')}:
+                                        </Typography.Text>
+                                        <img
+                                            src='/wechat-work-qr.jpg'
+                                            alt={t('企业微信二维码')}
+                                            className='w-28 h-28 rounded-lg border border-semi-color-border'
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
