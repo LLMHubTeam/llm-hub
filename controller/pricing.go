@@ -1,12 +1,32 @@
 package controller
 
 import (
+	"encoding/json"
+
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
 	"github.com/gin-gonic/gin"
 )
+
+// getModelSortOrder 从配置中获取模型排序列表--LLM Hub
+func getModelSortOrder() []string {
+	common.OptionMapRWMutex.RLock()
+	sortOrderStr := common.OptionMap["ModelSortOrder"]
+	common.OptionMapRWMutex.RUnlock()
+
+	if sortOrderStr == "" {
+		return []string{}
+	}
+
+	var sortOrder []string
+	if err := json.Unmarshal([]byte(sortOrderStr), &sortOrder); err != nil {
+		return []string{}
+	}
+	return sortOrder
+}
 
 func GetPricing(c *gin.Context) {
 	pricing := model.GetPricing()

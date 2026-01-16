@@ -4,8 +4,8 @@ import { API, copy, showError, showInfo, showSuccess } from '../../helpers';
 import { Modal } from '@douyinfe/semi-ui';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
-// 导入自定义排序钩子函数--LLM Hub
-import { customSortOrder } from '@/hooks/model-pricing/useModelCustomSort.jsx';
+// 默认排序配置（用于 API 返回空时的兜底）--LLM Hub
+import { customSortOrder as defaultSortOrder } from '@/hooks/model-pricing/useModelCustomSort.jsx';
 
 export const useModelPricingData = () => {
   const { t } = useTranslation();
@@ -180,7 +180,11 @@ export const useModelPricingData = () => {
     return `$${priceInUSD.toFixed(3)}`;
   };
 
-  const setModelsFormat = (models, groupRatio, vendorMap) => {
+  // sortOrder 参数从 API 动态获取，空数组时使用默认排序--LLM Hub
+  const setModelsFormat = (models, groupRatio, vendorMap, sortOrder = []) => {
+    // 如果 API 返回空数组，使用默认排序配置
+    const customSortOrder = sortOrder.length > 0 ? sortOrder : defaultSortOrder;
+
     for (let i = 0; i < models.length; i++) {
       const m = models[i];
       m.key = m.model_name;
@@ -199,7 +203,6 @@ export const useModelPricingData = () => {
 
     models.sort((a, b) => {
       // 自定义排序逻辑--LLM Hub
-      // 201-221
       const aIndex = customSortOrder.indexOf(a.model_name);
       const bIndex = customSortOrder.indexOf(b.model_name);
 
@@ -259,6 +262,8 @@ export const useModelPricingData = () => {
       audio_ratio,
       // 音频补全比率--LLM Hub
       audio_completion_ratio,
+      // 模型排序配置--LLM Hub
+      model_sort_order,
     } = res.data;
     if (success) {
       setGroupRatio(group_ratio);
@@ -286,8 +291,8 @@ export const useModelPricingData = () => {
       setAudioRatio(audio_ratio || {});
       // 设置音频补全比率配置--LLM Hub
       setAudioCompletionRatio(audio_completion_ratio || {});
-      // 设置模型格式化数据--LLM Hub
-      setModelsFormat(data, group_ratio, vendorMap);
+      // 设置模型格式化数据，传入排序配置--LLM Hub
+      setModelsFormat(data, group_ratio, vendorMap, model_sort_order || []);
     } else {
       showError(message);
     }

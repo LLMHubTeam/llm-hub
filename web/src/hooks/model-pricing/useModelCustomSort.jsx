@@ -1,9 +1,17 @@
+/**
+ * 模型排序默认配置
+ *
+ * 此配置作为默认值，当后端 API 未配置 ModelSortOrder 时使用。
+ * 如需修改排序，请在后端系统设置中更新 ModelSortOrder 配置，
+ * 格式为 JSON 数组字符串，例如：["gpt-5.2","claude-opus-4.5","gemini-3-pro"]
+ *
+ * 更新后端配置后无需重新构建 Docker 镜像，刷新页面即可生效。
+ */
 export const customSortOrder = [
   // OpenAI Text
   'gpt-5.2',
   'gpt-5.2-chat',
   'gpt-5.2-pro',
-  'gpt-5.2-codex',
   'gpt-5.1',
   'gpt-5.1-chat',
   'gpt-5.1-codex',
