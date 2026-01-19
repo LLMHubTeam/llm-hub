@@ -6,6 +6,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
+	"github.com/QuantumNous/new-api/setting/operation_setting"
 
 	"github.com/shopspring/decimal"
 	"gorm.io/gorm"
@@ -85,7 +86,15 @@ func Recharge(referenceId string, customerId string) (err error) {
 			return err
 		}
 
-		quota = topUp.Money * common.QuotaPerUnit
+		// quota = topUp.Money * common.QuotaPerUnit
+		// CNY 模式下，需要将人民币金额转换为 USD 等值额度--LLM Hub
+		quotaBase := topUp.Money
+		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+			if operation_setting.Price > 0 {
+				quotaBase = quotaBase / operation_setting.Price
+			}
+		}
+		quota = quotaBase * common.QuotaPerUnit
 		err = tx.Model(&User{}).Where("id = ?", topUp.UserId).Updates(map[string]interface{}{"stripe_customer": customerId, "quota": gorm.Expr("quota + ?", quota)}).Error
 		if err != nil {
 			return err
@@ -268,12 +277,30 @@ func ManualCompleteTopUp(tradeNo string) error {
 		// 计算应充值额度：
 		// - Stripe 订单：Money 代表经分组倍率换算后的美元数量，直接 * QuotaPerUnit
 		// - 其他订单（如易支付）：Amount 为美元数量，* QuotaPerUnit
+		// CNY 模式下，需要除以汇率转换为 USD 等值额度--LLM Hub
+		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 		if topUp.PaymentMethod == "stripe" {
-			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-			quotaToAdd = int(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit).IntPart())
+			// dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+			// quotaToAdd = int(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit).IntPart())
+			dMoney := decimal.NewFromFloat(topUp.Money)
+			// CNY 模式下转换
+			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+				dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
+				if dExchangeRate.GreaterThan(decimal.Zero) {
+					dMoney = dMoney.Div(dExchangeRate)
+				}
+			}
+			quotaToAdd = int(dMoney.Mul(dQuotaPerUnit).IntPart())
 		} else {
 			dAmount := decimal.NewFromInt(topUp.Amount)
-			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+			// dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+			// CNY 模式下转换
+			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+				dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
+				if dExchangeRate.GreaterThan(decimal.Zero) {
+					dAmount = dAmount.Div(dExchangeRate)
+				}
+			}
 			quotaToAdd = int(dAmount.Mul(dQuotaPerUnit).IntPart())
 		}
 		if quotaToAdd <= 0 {
@@ -336,7 +363,16 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 		}
 
 		// Creem 直接使用 Amount 作为充值额度（整数）
-		quota = topUp.Amount
+		// quota = topUp.Amount
+		// CNY 模式下，需要将人民币金额转换为 USD 等值额度--LLM Hub
+		dAmount := decimal.NewFromInt(topUp.Amount)
+		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+			dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
+			if dExchangeRate.GreaterThan(decimal.Zero) {
+				dAmount = dAmount.Div(dExchangeRate)
+			}
+		}
+		quota = dAmount.IntPart()
 
 		// 构建更新字段，优先使用邮箱，如果邮箱为空则使用用户名
 		updateFields := map[string]interface{}{
