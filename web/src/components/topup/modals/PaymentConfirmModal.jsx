@@ -44,14 +44,14 @@ const PaymentConfirmModal = ({
       <div className='space-y-4'>
         <Card className='!rounded-xl !border-0 bg-slate-50 dark:bg-slate-800'>
           <div className='space-y-3'>
-            <div className='flex justify-between items-center'>
+            {/*<div className='flex justify-between items-center'>
               <Text strong className='text-slate-700 dark:text-slate-200'>
                 {t('充值数量')}：
               </Text>
               <Text className='text-slate-900 dark:text-slate-100'>
                 {renderQuotaWithAmount(topUpCount)}
               </Text>
-            </div>
+            </div>*/}
             <div className='flex justify-between items-center'>
               <Text strong className='text-slate-700 dark:text-slate-200'>
                 {t('实付金额')}：

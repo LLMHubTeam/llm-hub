@@ -102,7 +102,16 @@ func getPayMoney(amount int64, group string) float64 {
 	}
 
 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
-	dPrice := decimal.NewFromFloat(operation_setting.Price)
+	// dPrice := decimal.NewFromFloat(operation_setting.Price)
+
+	// CNY 模式下不乘以汇率，管理员配置的预设值直接是人民币金额--LLM Hub
+	var dPrice decimal.Decimal
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+		dPrice = decimal.NewFromFloat(1.0)
+	} else {
+		dPrice = decimal.NewFromFloat(operation_setting.Price)
+	}
+
 	// apply optional preset discount by the original request amount (if configured), default 1.0
 	discount := 1.0
 	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
@@ -277,6 +286,16 @@ func EpayNotify(c *gin.Context) {
 			//user, _ := model.GetUserById(topUp.UserId, false)
 			//user.Quota += topUp.Amount * 500000
 			dAmount := decimal.NewFromInt(int64(topUp.Amount))
+
+			// CNY 模式下，需要将人民币金额转换为 USD 等值额度--LLM Hub
+			// 用户支付 10 CNY，获得 10/7.3 ≈ 1.37 USD 等值额度
+			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+				dExchangeRate := decimal.NewFromFloat(operation_setting.Price) // Price 就是 USD/CNY 汇率
+				if dExchangeRate.GreaterThan(decimal.Zero) {
+					dAmount = dAmount.Div(dExchangeRate)
+				}
+			}
+
 			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 			quotaToAdd := int(dAmount.Mul(dQuotaPerUnit).IntPart())
 			err = model.IncreaseUserQuota(topUp.UserId, quotaToAdd, true)

@@ -8,6 +8,7 @@ import {
   renderQuotaWithAmount,
   copy,
   getQuotaPerUnit,
+  getCurrencyConfig,
 } from '../../helpers';
 import { Modal, Toast } from '@douyinfe/semi-ui';
 import { useTranslation } from 'react-i18next';
@@ -560,7 +561,17 @@ const TopUp = () => {
 
     // 计算实际支付金额，考虑折扣
     const discount = preset.discount || topupInfo.discount[preset.value] || 1.0;
-    const discountedAmount = preset.value * priceRatio * discount;
+    // const discountedAmount = preset.value * priceRatio * discount;
+    
+    // CNY模式下直接使用预设值（管理员配置的是人民币金额），不乘以汇率--LLM Hub
+    const { type } = getCurrencyConfig();
+    let baseAmount;
+    if (type === 'CNY') {
+      baseAmount = preset.value;
+    } else {
+      baseAmount = preset.value * priceRatio;
+    }
+    const discountedAmount = baseAmount * discount;
     setAmount(discountedAmount);
   };
 
