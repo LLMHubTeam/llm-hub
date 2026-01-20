@@ -66,11 +66,13 @@ type EpayRequest struct {
 	Amount        int64  `json:"amount"`
 	PaymentMethod string `json:"payment_method"`
 	TopUpCode     string `json:"top_up_code"`
+	CurrencyType  string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 }
 
 type AmountRequest struct {
-	Amount    int64  `json:"amount"`
-	TopUpCode string `json:"top_up_code"`
+	Amount       int64  `json:"amount"`
+	TopUpCode    string `json:"top_up_code"`
+	CurrencyType string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 }
 
 func GetEpayClient() *epay.Client {
@@ -87,7 +89,9 @@ func GetEpayClient() *epay.Client {
 	return withUrl
 }
 
-func getPayMoney(amount int64, group string) float64 {
+// getPayMoney 计算实际支付金额
+// currencyType: 前端传递的货币类型，空字符串时使用后端配置--LLM Hub
+func getPayMoney(amount int64, group string, currencyType string) float64 {
 	dAmount := decimal.NewFromInt(amount)
 	// 充值金额以“展示类型”为准：
 	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
@@ -102,11 +106,18 @@ func getPayMoney(amount int64, group string) float64 {
 	}
 
 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
-	// dPrice := decimal.NewFromFloat(operation_setting.Price)
 
-	// CNY 模式下不乘以汇率，管理员配置的预设值直接是人民币金额--LLM Hub
+	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
+	effectiveDisplayType := currencyType
+	if effectiveDisplayType == "" {
+		effectiveDisplayType = operation_setting.GetQuotaDisplayType()
+	}
+
+	// CNY 模式：预设值直接是人民币金额，不乘汇率
+	// USD 模式：预设值是美元金额，也不乘汇率（后端收到的就是 USD 金额）
+	// 只有 TOKENS/CUSTOM 模式才需要乘以汇率
 	var dPrice decimal.Decimal
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+	if effectiveDisplayType == "CNY" || effectiveDisplayType == "USD" {
 		dPrice = decimal.NewFromFloat(1.0)
 	} else {
 		dPrice = decimal.NewFromFloat(operation_setting.Price)
@@ -154,7 +165,7 @@ func RequestEpay(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
+	payMoney := getPayMoney(req.Amount, group, req.CurrencyType) // 使用前端传递的货币类型
 	if payMoney < 0.01 {
 		c.JSON(200, gin.H{"message": "error", "data": "充值金额过低"})
 		return
@@ -329,7 +340,7 @@ func RequestAmount(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney := getPayMoney(req.Amount, group)
+	payMoney := getPayMoney(req.Amount, group, req.CurrencyType) // 使用前端传递的货币类型
 	if payMoney <= 0.01 {
 		c.JSON(200, gin.H{"message": "error", "data": "充值金额过低"})
 		return

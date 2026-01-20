@@ -177,18 +177,22 @@ const TopUp = () => {
     }
     setConfirmLoading(true);
     try {
+      // 传递货币类型给后端--LLM Hub
+      const { type: currencyType } = getCurrencyConfig();
       let res;
       if (payWay === 'stripe') {
         // Stripe 支付请求
         res = await API.post('/api/user/stripe/pay', {
           amount: parseInt(topUpCount),
           payment_method: 'stripe',
+          currency_type: currencyType,
         });
       } else {
         // 普通支付请求
         res = await API.post('/api/user/pay', {
           amount: parseInt(topUpCount),
           payment_method: payWay,
+          currency_type: currencyType,
         });
       }
 
@@ -524,8 +528,11 @@ const TopUp = () => {
     }
     setAmountLoading(true);
     try {
+      // 传递货币类型给后端，让后端知道当前是 USD 还是 CNY 模式--LLM Hub
+      const { type: currencyType } = getCurrencyConfig();
       const res = await API.post('/api/user/amount', {
         amount: parseFloat(value),
+        currency_type: currencyType,
       });
       if (res !== undefined) {
         const { message, data } = res.data;
@@ -550,8 +557,11 @@ const TopUp = () => {
     }
     setAmountLoading(true);
     try {
+      // 传递货币类型给后端，让后端知道当前是 USD 还是 CNY 模式--LLM Hub
+      const { type: currencyType } = getCurrencyConfig();
       const res = await API.post('/api/user/stripe/amount', {
         amount: parseFloat(value),
+        currency_type: currencyType,
       });
       if (res !== undefined) {
         const { message, data } = res.data;

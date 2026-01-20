@@ -31,6 +31,7 @@ var stripeAdaptor = &StripeAdaptor{}
 type StripePayRequest struct {
 	Amount        int64  `json:"amount"`
 	PaymentMethod string `json:"payment_method"`
+	CurrencyType  string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 }
 
 type StripeAdaptor struct {
@@ -47,7 +48,7 @@ func (*StripeAdaptor) RequestAmount(c *gin.Context, req *StripePayRequest) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney := getStripePayMoney(float64(req.Amount), group)
+	payMoney := getStripePayMoney(float64(req.Amount), group, req.CurrencyType)
 	if payMoney <= 0.01 {
 		c.JSON(200, gin.H{"message": "error", "data": "充值金额过低"})
 		return
@@ -76,7 +77,7 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 	reference := fmt.Sprintf("new-api-ref-%d-%d-%s", user.Id, time.Now().UnixMilli(), randstr.String(4))
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
-	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, req.Amount)
+	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, req.Amount, req.CurrencyType)
 	if err != nil {
 		log.Println("获取Stripe Checkout支付链接失败", err)
 		c.JSON(200, gin.H{"message": "error", "data": "拉起支付失败"})
@@ -210,27 +211,36 @@ func sessionExpired(event stripe.Event) {
 	log.Println("充值订单已过期", referenceId)
 }
 
-func genStripeLink(referenceId string, customerId string, email string, amount int64) (string, error) {
+// genStripeLink 生成 Stripe 支付链接
+// currencyType: 前端传递的货币类型，USD/CNY--LLM Hub
+func genStripeLink(referenceId string, customerId string, email string, amount int64, currencyType string) (string, error) {
 	if !strings.HasPrefix(setting.StripeApiSecret, "sk_") && !strings.HasPrefix(setting.StripeApiSecret, "rk_") {
 		return "", fmt.Errorf("无效的Stripe API密钥")
 	}
 
 	stripe.Key = setting.StripeApiSecret
 
-	// CNY 模式：将人民币金额转换为 USD 等值--LLM Hub
-	// 10 CNY / 7.239 ≈ 1.38 USD
+	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
+	effectiveDisplayType := currencyType
+	if effectiveDisplayType == "" {
+		effectiveDisplayType = operation_setting.GetQuotaDisplayType()
+	}
+
+	// USD 模式：预设值已经是美元，直接使用
+	// CNY 模式：将人民币金额转换为 USD 等值
 	stripeQuantity := amount
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+	if effectiveDisplayType == "CNY" {
 		exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
 		if exchangeRate > 0 {
-			// 转换为 USD 等值数量（向上取整确保足额收费）
+			// 转换为 USD 等值数量（四舍五入）
 			usdAmount := float64(amount) / exchangeRate
-			stripeQuantity = int64(usdAmount + 0.5) // 四舍五入
+			stripeQuantity = int64(usdAmount + 0.5)
 			if stripeQuantity < 1 {
 				stripeQuantity = 1 // 最少 1 单位
 			}
 		}
 	}
+	// USD 模式不需要转换，stripeQuantity 就是 amount，即 $10 就是 10 单位
 
 	params := &stripe.CheckoutSessionParams{
 		ClientReferenceID: stripe.String(referenceId),
@@ -273,20 +283,29 @@ func GetChargedAmount(count float64, user model.User) float64 {
 	return count * topUpGroupRatio
 }
 
-func getStripePayMoney(amount float64, group string) float64 {
+// getStripePayMoney 计算 Stripe 支付金额
+// currencyType: 前端传递的货币类型，空字符串时使用后端配置--LLM Hub
+func getStripePayMoney(amount float64, group string, currencyType string) float64 {
 	originalAmount := amount
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
 		amount = amount / common.QuotaPerUnit
 	}
 
-	// CNY 模式：预设值代表人民币金额，需要转换为 USD--LLM Hub
-	// 用户选择 10元，转换为 10/汇率 ≈ $1.38 USD
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
+	effectiveDisplayType := currencyType
+	if effectiveDisplayType == "" {
+		effectiveDisplayType = operation_setting.GetQuotaDisplayType()
+	}
+
+	// CNY 模式：预设值代表人民币金额，需要转换为 USD
+	// USD 模式：预设值已经是美元，直接使用--LLM Hub
+	if effectiveDisplayType == "CNY" {
 		exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
 		if exchangeRate > 0 {
 			amount = amount / exchangeRate
 		}
 	}
+	// USD 模式不需要转换，amount 已经是美元金额
 
 	// Using float64 for monetary calculations is acceptable here due to the small amounts involved
 	topupGroupRatio := common.GetTopupGroupRatio(group)
