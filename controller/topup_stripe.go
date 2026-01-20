@@ -263,6 +263,16 @@ func getStripePayMoney(amount float64, group string) float64 {
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
 		amount = amount / common.QuotaPerUnit
 	}
+
+	// CNY 模式：预设值代表人民币金额，需要转换为 USD--LLM Hub
+	// 用户选择 10元，转换为 10/汇率 ≈ $1.38 USD
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+		exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
+		if exchangeRate > 0 {
+			amount = amount / exchangeRate
+		}
+	}
+
 	// Using float64 for monetary calculations is acceptable here due to the small amounts involved
 	topupGroupRatio := common.GetTopupGroupRatio(group)
 	if topupGroupRatio == 0 {
