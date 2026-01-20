@@ -492,7 +492,16 @@ const TopUp = () => {
   }, [statusState?.status]);
 
   const renderAmount = () => {
-    return amount + ' ' + t('元');
+    // 根据货币类型显示正确的货币符号--LLM Hub
+    const { symbol, type } = getCurrencyConfig();
+    if (type === 'USD') {
+      return '$' + amount.toFixed(2);
+    } else if (type === 'CNY') {
+      return amount.toFixed(2) + ' CNY';
+    } else {
+      // CUSTOM 或其他类型
+      return amount.toFixed(2) + ' ' + symbol;
+    }
   };
 
   const getAmount = async (value) => {
