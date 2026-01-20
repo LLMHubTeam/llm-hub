@@ -217,6 +217,21 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 
 	stripe.Key = setting.StripeApiSecret
 
+	// CNY 模式：将人民币金额转换为 USD 等值--LLM Hub
+	// 10 CNY / 7.239 ≈ 1.38 USD
+	stripeQuantity := amount
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
+		exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
+		if exchangeRate > 0 {
+			// 转换为 USD 等值数量（向上取整确保足额收费）
+			usdAmount := float64(amount) / exchangeRate
+			stripeQuantity = int64(usdAmount + 0.5) // 四舍五入
+			if stripeQuantity < 1 {
+				stripeQuantity = 1 // 最少 1 单位
+			}
+		}
+	}
+
 	params := &stripe.CheckoutSessionParams{
 		ClientReferenceID: stripe.String(referenceId),
 		SuccessURL:        stripe.String(system_setting.ServerAddress + "/console/log"),
@@ -224,7 +239,7 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 		LineItems: []*stripe.CheckoutSessionLineItemParams{
 			{
 				Price:    stripe.String(setting.StripePriceId),
-				Quantity: stripe.Int64(amount),
+				Quantity: stripe.Int64(stripeQuantity),
 			},
 		},
 		Mode:                stripe.String(string(stripe.CheckoutSessionModePayment)),

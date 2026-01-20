@@ -12,6 +12,7 @@ import {
 } from '../../helpers';
 import { Modal, Toast } from '@douyinfe/semi-ui';
 import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
 
@@ -356,18 +357,32 @@ const TopUp = () => {
           // 如果启用了 Stripe 支付，添加到支付方法列表
           // 这个逻辑现在由后端处理，如果 Stripe 启用，后端会在 pay_methods 中包含它
 
+          // 根据语言过滤支付方式：中文只显示 Epay，其他语言显示全部--LLM Hub
+          const currentLang = i18next.language || 'en';
+          const isChinese = currentLang.startsWith('zh');
+
+          let filteredEnableStripeTopUp = data.enable_stripe_topup || false;
+          let filteredEnableCreemTopUp = data.enable_creem_topup || false;
+
+          if (isChinese) {
+            // 中文：只显示 Epay (alipay/wxpay)，隐藏 Stripe 和 Creem
+            payMethods = payMethods.filter(
+              (m) => m.type === 'alipay' || m.type === 'wxpay',
+            );
+            filteredEnableStripeTopUp = false;
+            filteredEnableCreemTopUp = false;
+          }
+
           setPayMethods(payMethods);
-          const enableStripeTopUp = data.enable_stripe_topup || false;
           const enableOnlineTopUp = data.enable_online_topup || false;
-          const enableCreemTopUp = data.enable_creem_topup || false;
           const minTopUpValue = enableOnlineTopUp
             ? data.min_topup
-            : enableStripeTopUp
+            : filteredEnableStripeTopUp
               ? data.stripe_min_topup
               : 1;
           setEnableOnlineTopUp(enableOnlineTopUp);
-          setEnableStripeTopUp(enableStripeTopUp);
-          setEnableCreemTopUp(enableCreemTopUp);
+          setEnableStripeTopUp(filteredEnableStripeTopUp);
+          setEnableCreemTopUp(filteredEnableCreemTopUp);
           setMinTopUp(minTopUpValue);
           setTopUpCount(minTopUpValue);
 
@@ -562,7 +577,7 @@ const TopUp = () => {
     // 计算实际支付金额，考虑折扣
     const discount = preset.discount || topupInfo.discount[preset.value] || 1.0;
     // const discountedAmount = preset.value * priceRatio * discount;
-    
+
     // CNY模式下直接使用预设值（管理员配置的是人民币金额），不乘以汇率--LLM Hub
     const { type } = getCurrencyConfig();
     let baseAmount;
@@ -644,7 +659,8 @@ const TopUp = () => {
               {t('产品名称')}：{selectedCreemProduct.name}
             </p>
             <p>
-              {t('价格')}：{selectedCreemProduct.currency === 'EUR' ? '€' : '$'}{selectedCreemProduct.price}
+              {t('价格')}：{selectedCreemProduct.currency === 'EUR' ? '€' : '$'}
+              {selectedCreemProduct.price}
             </p>
             <p>
               {t('充值额度')}：{selectedCreemProduct.quota}
