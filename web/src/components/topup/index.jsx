@@ -479,6 +479,20 @@ const TopUp = () => {
     getTopupInfo().then();
   }, []);
 
+  // 监听语言变化，自动刷新支付方式--LLM Hub
+  // 这样切换语言时 Stripe 会立即显示/隐藏，无需手动刷新页面
+  useEffect(() => {
+    const handleLanguageChange = () => {
+      getTopupInfo().then();
+    };
+    
+    i18next.on('languageChanged', handleLanguageChange);
+    
+    return () => {
+      i18next.off('languageChanged', handleLanguageChange);
+    };
+  }, []);
+
   useEffect(() => {
     if (statusState?.status) {
       // const minTopUpValue = statusState.status.min_topup || 1;
