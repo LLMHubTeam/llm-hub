@@ -609,14 +609,16 @@ const TopUp = () => {
 
     // 计算实际支付金额，考虑折扣
     const discount = preset.discount || topupInfo.discount[preset.value] || 1.0;
-    // const discountedAmount = preset.value * priceRatio * discount;
 
-    // CNY模式下直接使用预设值（管理员配置的是人民币金额），不乘以汇率--LLM Hub
+    // USD模式和CNY模式：预设值都是对应货币的金额，不需要转换--LLM Hub
+    // priceRatio 仅用于 CUSTOM 货币类型的转换
     const { type } = getCurrencyConfig();
     let baseAmount;
-    if (type === 'CNY') {
+    if (type === 'USD' || type === 'CNY') {
+      // USD/CNY模式：预设值就是对应货币金额，直接使用
       baseAmount = preset.value;
     } else {
+      // CUSTOM模式：需要乘以汇率转换
       baseAmount = preset.value * priceRatio;
     }
     const discountedAmount = baseAmount * discount;
