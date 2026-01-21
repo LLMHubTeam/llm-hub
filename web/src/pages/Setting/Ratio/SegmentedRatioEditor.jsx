@@ -33,6 +33,13 @@ export default function SegmentedRatioEditor() {
     const [searchText, setSearchText] = useState('');
     const [formRules, setFormRules] = useState([]); // 新增：使用 state 管理规则
     const formRef = useRef(null);
+    const ruleIdCounter = useRef(0); // 用于生成稳定的唯一规则 ID
+
+    // 生成唯一规则 ID
+    const generateRuleId = () => {
+        ruleIdCounter.current += 1;
+        return `rule_${ruleIdCounter.current}_${Date.now()}`;
+    };
 
     // Load all segmented ratio configurations
     const loadConfigs = async () => {
@@ -60,6 +67,7 @@ export default function SegmentedRatioEditor() {
         setEditingConfig(null);
         const initialRules = [
             {
+                id: generateRuleId(),
                 input_min: 0,
                 input_max: 32000,
                 input_min_exclusive: true,  // 左边界默认开区间 (>)
@@ -86,7 +94,12 @@ export default function SegmentedRatioEditor() {
 
     const handleEdit = (config) => {
         setEditingConfig(config);
-        setFormRules(config.rules || []); // 设置编辑时的规则
+        // 为已有规则添加唯一 id（如果没有的话）
+        const rulesWithIds = (config.rules || []).map(rule => ({
+            ...rule,
+            id: rule.id || generateRuleId(),
+        }));
+        setFormRules(rulesWithIds); // 设置编辑时的规则
         setVisible(true);
         setTimeout(() => {
             formRef.current?.setValues(config);
@@ -95,7 +108,7 @@ export default function SegmentedRatioEditor() {
 
     const handleDelete = async (modelName) => {
         try {
-            const res = await API.delete(`/api/segmented_ratio/${modelName}`);
+            const res = await API.delete(`/api/segmented_ratio/${encodeURIComponent(modelName)}`);
             if (res.data.success) {
                 showSuccess('删除成功');
                 loadConfigs();
@@ -174,6 +187,7 @@ export default function SegmentedRatioEditor() {
 
     const addRule = () => {
         const newRule = {
+            id: generateRuleId(),
             input_min: 0,
             input_max: 0,
             input_min_exclusive: true,  // 左边界默认开区间 (>)
@@ -196,28 +210,36 @@ export default function SegmentedRatioEditor() {
         }, 0);
     };
 
-    const removeRule = (index) => {
-        const updatedRules = formRules.filter((_, i) => i !== index);
+    const removeRule = (ruleId) => {
+        const updatedRules = formRules.filter(r => r.id !== ruleId);
         setFormRules(updatedRules); // 更新 state
         formRef.current?.formApi?.setValue('rules', updatedRules); // 同步到表单
     };
 
-    const formatTokenRange = (min, max) => {
+    const formatTokenRange = (min, max, minExclusive = true, maxExclusive = false) => {
         const formatNum = (num) => {
             if (num === 0) return '无限制';
             if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
             return num;
         };
 
+        // 根据 exclusivity 确定符号
+        // minExclusive: true = > (exclusive), false = ≥ (inclusive)
+        // 显示时需要翻转方向：> 变成 <, ≥ 变成 ≤
+        const minDisplaySymbol = minExclusive ? '<' : '≤';
+        const maxDisplaySymbol = maxExclusive ? '<' : '≤';
+
         if (min === 0 && max === 0) return '无限制';
         if (min === 0) {
-            return `≤ ${formatNum(max)}`;
+            return `${maxDisplaySymbol} ${formatNum(max)}`;
         }
         if (max === 0) {
-            return `> ${formatNum(min)}`;
+            // 当只有下限时，需要用原始符号 (> 或 ≥)
+            const minSymbol = minExclusive ? '>' : '≥';
+            return `${minSymbol} ${formatNum(min)}`;
         }
-        // 默认左开右闭: min < x ≤ max
-        return `${formatNum(min)} < x ≤ ${formatNum(max)}`;
+        // 显示完整区间: min < x ≤ max 或 min ≤ x < max 等
+        return `${formatNum(min)} ${minDisplaySymbol} x ${maxDisplaySymbol} ${formatNum(max)}`;
     };
 
     const columns = [
@@ -254,7 +276,7 @@ export default function SegmentedRatioEditor() {
                         {rules.slice(0, 2).map((rule, idx) => (
                             <Tooltip
                                 key={idx}
-                                content={`输入: ${formatTokenRange(rule.input_min, rule.input_max)} | 输出: ${formatTokenRange(rule.output_min, rule.output_max)} | 模型倍率: ${rule.model_ratio} | 补全倍率: ${rule.completion_ratio}`}
+                                content={`输入: ${formatTokenRange(rule.input_min, rule.input_max, rule.input_min_exclusive, rule.input_max_exclusive)} | 输出: ${formatTokenRange(rule.output_min, rule.output_max, rule.output_min_exclusive, rule.output_max_exclusive)} | 模型倍率: ${rule.model_ratio} | 补全倍率: ${rule.completion_ratio}`}
                             >
                                 <Tag>规则 {idx + 1}</Tag>
                             </Tooltip>
@@ -380,7 +402,7 @@ export default function SegmentedRatioEditor() {
                         )}
                         {formRules.map((rule, index) => (
                             <Card
-                                key={index}
+                                key={rule.id}
                                 style={{
                                     marginBottom: 16,
                                     backgroundColor: '#fafafa',
@@ -399,7 +421,7 @@ export default function SegmentedRatioEditor() {
                                             size="small"
                                             type="danger"
                                             theme="borderless"
-                                            onClick={() => removeRule(index)}
+                                            onClick={() => removeRule(rule.id)}
                                         >
                                             删除
                                         </Button>
@@ -507,11 +529,18 @@ export default function SegmentedRatioEditor() {
                                         />
                                     </Space>
 
-                                    <Text type="tertiary" size="small">
-                                        示例：输入{formatTokenRange(rule.input_min, rule.input_max)}，
-                                        输出{formatTokenRange(rule.output_min, rule.output_max)} →
-                                        模型倍率 {rule.model_ratio}x，补全倍率 {rule.completion_ratio}x
-                                    </Text>
+                                    <Form.Slot shouldUpdate>
+                                        {({ values }) => {
+                                            const currentRule = values?.rules?.[index] || rule;
+                                            return (
+                                                <Text type="tertiary" size="small">
+                                                    示例：输入{formatTokenRange(currentRule.input_min, currentRule.input_max, currentRule.input_min_exclusive, currentRule.input_max_exclusive)}，
+                                                    输出{formatTokenRange(currentRule.output_min, currentRule.output_max, currentRule.output_min_exclusive, currentRule.output_max_exclusive)} →
+                                                    模型倍率 {currentRule.model_ratio}x，补全倍率 {currentRule.completion_ratio}x
+                                                </Text>
+                                            );
+                                        }}
+                                    </Form.Slot>
                                 </Space>
                             </Card>
                         ))}

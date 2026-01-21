@@ -81,31 +81,32 @@ const ModelPricingTable = ({
       const inputPriceNum = parseFloat(
         segment.inputPrice.replace(/[^0-9.]/g, ''),
       );
+      const safeInputPriceNum = isNaN(inputPriceNum) ? 0 : inputPriceNum;
       const symbol = segment.inputPrice.replace(/[0-9.]/g, '');
 
       const cacheReadPrice =
         modelCacheRatio > 0
-          ? `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}`
+          ? `${symbol}${(safeInputPriceNum * modelCacheRatio).toFixed(4)}`
           : '-';
       const cacheWrite5mPrice =
         modelCacheCreationRatio5m > 0
-          ? `${symbol}${(inputPriceNum * modelCacheCreationRatio5m).toFixed(4)}`
+          ? `${symbol}${(safeInputPriceNum * modelCacheCreationRatio5m).toFixed(4)}`
           : '-';
       const cacheWrite1hPrice =
         modelCacheCreationRatio1h > 0
-          ? `${symbol}${(inputPriceNum * modelCacheCreationRatio1h).toFixed(4)}`
+          ? `${symbol}${(safeInputPriceNum * modelCacheCreationRatio1h).toFixed(4)}`
           : '-';
       const imageInputPrice =
         modelImageRatio > 0
-          ? `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}`
+          ? `${symbol}${(safeInputPriceNum * modelImageRatio).toFixed(4)}`
           : '-';
       const audioInputPrice =
         modelAudioRatio > 0
-          ? `${symbol}${(inputPriceNum * modelAudioRatio).toFixed(4)}`
+          ? `${symbol}${(safeInputPriceNum * modelAudioRatio).toFixed(4)}`
           : '-';
       const audioCompletionPrice =
         modelAudioCompletionRatio > 0
-          ? `${symbol}${(inputPriceNum * modelAudioCompletionRatio).toFixed(4)}`
+          ? `${symbol}${(safeInputPriceNum * modelAudioCompletionRatio).toFixed(4)}`
           : '-';
 
       return {
@@ -326,25 +327,26 @@ const ModelPricingTable = ({
         const inputPriceNum = parseFloat(
           priceData.inputPrice.replace(/[^0-9.]/g, ''),
         );
+        const safeInputPriceNum = isNaN(inputPriceNum) ? 0 : inputPriceNum;
         const symbol = priceData.inputPrice.replace(/[0-9.]/g, '');
 
         if (modelCacheRatio > 0) {
-          cacheReadPrice = `${symbol}${(inputPriceNum * modelCacheRatio).toFixed(4)}`;
+          cacheReadPrice = `${symbol}${(safeInputPriceNum * modelCacheRatio).toFixed(4)}`;
         }
         if (modelCacheCreationRatio5m > 0) {
-          cacheWrite5mPrice = `${symbol}${(inputPriceNum * modelCacheCreationRatio5m).toFixed(4)}`;
+          cacheWrite5mPrice = `${symbol}${(safeInputPriceNum * modelCacheCreationRatio5m).toFixed(4)}`;
         }
         if (modelCacheCreationRatio1h > 0) {
-          cacheWrite1hPrice = `${symbol}${(inputPriceNum * modelCacheCreationRatio1h).toFixed(4)}`;
+          cacheWrite1hPrice = `${symbol}${(safeInputPriceNum * modelCacheCreationRatio1h).toFixed(4)}`;
         }
         if (modelImageRatio > 0) {
-          imageInputPrice = `${symbol}${(inputPriceNum * modelImageRatio).toFixed(4)}`;
+          imageInputPrice = `${symbol}${(safeInputPriceNum * modelImageRatio).toFixed(4)}`;
         }
         if (modelAudioRatio > 0) {
-          audioInputPrice = `${symbol}${(inputPriceNum * modelAudioRatio).toFixed(4)}`;
+          audioInputPrice = `${symbol}${(safeInputPriceNum * modelAudioRatio).toFixed(4)}`;
         }
         if (modelAudioCompletionRatio > 0) {
-          audioCompletionPrice = `${symbol}${(inputPriceNum * modelAudioCompletionRatio).toFixed(4)}`;
+          audioCompletionPrice = `${symbol}${(safeInputPriceNum * modelAudioCompletionRatio).toFixed(4)}`;
         }
       }
 

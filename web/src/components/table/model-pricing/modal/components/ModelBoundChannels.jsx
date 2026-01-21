@@ -9,11 +9,12 @@ const { Text } = Typography;
 /**
  * 获取渠道类型名称
  * @param {number} type 渠道类型 ID
+ * @param {Function} t 翻译函数
  * @returns {string} 渠道类型名称
  */
-const getChannelTypeName = (type) => {
+const getChannelTypeName = (type, t) => {
   const channelOption = CHANNEL_OPTIONS.find((opt) => opt.value === type);
-  return channelOption ? channelOption.label : `类型 ${type}`;
+  return channelOption ? channelOption.label : t('未知渠道类型 {{type}}', { type });
 };
 
 /**
@@ -55,11 +56,11 @@ const ModelBoundChannels = ({ modelData, t }) => {
             {uniqueChannelTypes.map((type) => (
               <Tag
                 key={`channel-type-${type}`}
-                color={stringToColor(getChannelTypeName(type))}
+                color={stringToColor(getChannelTypeName(type, t))}
                 shape='circle'
                 size='large'
               >
-                {getChannelTypeName(type)}
+                {getChannelTypeName(type, t)}
               </Tag>
             ))}
           </Space>

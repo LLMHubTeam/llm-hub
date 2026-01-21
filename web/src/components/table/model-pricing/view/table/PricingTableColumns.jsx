@@ -218,7 +218,6 @@ export const getPricingTableColumns = ({
       const priceData = getPriceData(record);
 
       // 分段定价显示--LLM Hub
-      // 行220-245
       if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
         return (
           <div className='space-y-2'>

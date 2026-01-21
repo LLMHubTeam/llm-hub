@@ -68,12 +68,56 @@ func SetSegmentedRatio(modelName string, config *SegmentedRatioConfig) {
 	InvalidateExposedDataCache()
 }
 
-// GetSegmentedRatio retrieves the segmented ratio configuration for a model
+// deepCopySegmentRule creates a deep copy of a SegmentRule, including pointer fields
+func deepCopySegmentRule(rule SegmentRule) SegmentRule {
+	ruleCopy := SegmentRule{
+		InputMin:        rule.InputMin,
+		InputMax:        rule.InputMax,
+		OutputMin:       rule.OutputMin,
+		OutputMax:       rule.OutputMax,
+		ModelRatio:      rule.ModelRatio,
+		CompletionRatio: rule.CompletionRatio,
+		Priority:        rule.Priority,
+	}
+	// Deep copy pointer fields (preserve nils)
+	if rule.InputMinExclusive != nil {
+		v := *rule.InputMinExclusive
+		ruleCopy.InputMinExclusive = &v
+	}
+	if rule.InputMaxExclusive != nil {
+		v := *rule.InputMaxExclusive
+		ruleCopy.InputMaxExclusive = &v
+	}
+	if rule.OutputMinExclusive != nil {
+		v := *rule.OutputMinExclusive
+		ruleCopy.OutputMinExclusive = &v
+	}
+	if rule.OutputMaxExclusive != nil {
+		v := *rule.OutputMaxExclusive
+		ruleCopy.OutputMaxExclusive = &v
+	}
+	return ruleCopy
+}
+
+// GetSegmentedRatio retrieves a deep copy of the segmented ratio configuration for a model
+// Returns a copy to prevent accidental mutation of internal state
 func GetSegmentedRatio(modelName string) (*SegmentedRatioConfig, bool) {
 	segmentedRatioMapMutex.RLock()
 	defer segmentedRatioMapMutex.RUnlock()
 	config, exists := segmentedRatioMap[modelName]
-	return config, exists
+	if !exists {
+		return nil, false
+	}
+	// Return deep copy to prevent callers from mutating internal state
+	configCopy := &SegmentedRatioConfig{
+		ModelName: config.ModelName,
+		Enabled:   config.Enabled,
+		Rules:     make([]SegmentRule, len(config.Rules)),
+	}
+	for i, rule := range config.Rules {
+		configCopy.Rules[i] = deepCopySegmentRule(rule)
+	}
+	return configCopy, true
 }
 
 // DeleteSegmentedRatio removes the segmented ratio configuration for a model
@@ -96,7 +140,9 @@ func GetSegmentedRatioCopy() map[string]*SegmentedRatioConfig {
 			Enabled:   v.Enabled,
 			Rules:     make([]SegmentRule, len(v.Rules)),
 		}
-		copy(configCopy.Rules, v.Rules)
+		for i, rule := range v.Rules {
+			configCopy.Rules[i] = deepCopySegmentRule(rule)
+		}
 		copyMap[k] = configCopy
 	}
 	return copyMap
@@ -131,9 +177,9 @@ func UpdateSegmentedRatioByJSONString(jsonStr string) error {
 
 	segmentedRatioMapMutex.Lock()
 	segmentedRatioMap = tmp
+	InvalidateExposedDataCache() // Invalidate cache inside mutex to prevent race--LLM Hub
 	segmentedRatioMapMutex.Unlock()
 
-	InvalidateExposedDataCache()
 	return nil
 }
 

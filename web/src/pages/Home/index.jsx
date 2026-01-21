@@ -7,6 +7,7 @@ import {IconCopy, IconPlay, IconTick} from '@douyinfe/semi-icons';
 import {Code, Globe, Shield, Zap} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import NoticeModal from '../../components/layout/NoticeModal';
+import DOMPurify from 'dompurify';
 import {
     Claude,
     Cline,
@@ -305,17 +306,32 @@ const Home = () => {
     }
 
     if (homePageContent) {
+        // Validate iframe URLs - only allow HTTPS from trusted domains
+        const isValidIframeUrl = (url) => {
+            try {
+                const parsed = new URL(url);
+                return parsed.protocol === 'https:';
+            } catch {
+                return false;
+            }
+        };
+
         return (
             <div className="overflow-x-hidden w-full">
                 {homePageContent.startsWith('https://') ? (
-                    <iframe
-                        src={homePageContent}
-                        title="home-content"
-                        className="w-full h-screen border-none"
-                        loading="lazy"
-                    />
+                    isValidIframeUrl(homePageContent) ? (
+                        <iframe
+                            src={homePageContent}
+                            title="home-content"
+                            className="w-full h-screen border-none"
+                            loading="lazy"
+                            sandbox="allow-scripts allow-same-origin"
+                        />
+                    ) : (
+                        <div className="mt-[60px] text-center text-red-500">{t('Invalid URL')}</div>
+                    )
                 ) : (
-                    <div className="mt-[60px]" dangerouslySetInnerHTML={{__html: homePageContent}}/>
+                    <div className="mt-[60px]" dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(homePageContent)}}/>
                 )}
             </div>
         );

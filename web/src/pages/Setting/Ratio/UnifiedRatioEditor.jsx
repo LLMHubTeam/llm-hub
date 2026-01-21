@@ -311,9 +311,7 @@ export default function UnifiedRatioEditor({ refresh }) {
         setFormRules([]);
         setTempPriceValues({ input_price_usd: '', output_price_usd: '', input_price_cny: '', output_price_cny: '' });
         // 重置表单
-        if (formRef.current) {
-            formRef.current.reset();
-        }
+        formRef.current?.formApi?.reset();
     };
 
     const handleEdit = (config) => {
@@ -1310,8 +1308,9 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                             initValue={getRuleInitValue(rule, 'output_price_usd')}
                                                             onChange={(val) => {
                                                                 const inputPrice = formRef.current?.formApi?.getValue(`rules[${index}].input_price_usd`);
-                                                                if (!isNaN(val) && val !== '' && inputPrice) {
-                                                                    const completionRatio = parseFloat(val) / parseFloat(inputPrice);
+                                                                const parsedInput = parseFloat(inputPrice);
+                                                                if (!isNaN(val) && val !== '' && isFinite(parsedInput) && parsedInput > 0) {
+                                                                    const completionRatio = parseFloat(val) / parsedInput;
                                                                     formRef.current?.formApi?.setValue(`rules[${index}].completion_ratio`, completionRatio);
                                                                 }
                                                             }}
@@ -1364,8 +1363,9 @@ export default function UnifiedRatioEditor({ refresh }) {
                                                             initValue={getRuleInitValue(rule, 'output_price_cny')}
                                                             onChange={(val) => {
                                                                 const inputPrice = formRef.current?.formApi?.getValue(`rules[${index}].input_price_cny`);
-                                                                if (!isNaN(val) && val !== '') {
-                                                                    const completionRatio = parseFloat(val) / parseFloat(inputPrice);
+                                                                const parsedInput = parseFloat(inputPrice);
+                                                                if (!isNaN(val) && val !== '' && isFinite(parsedInput) && parsedInput > 0) {
+                                                                    const completionRatio = parseFloat(val) / parsedInput;
                                                                     formRef.current?.formApi?.setValue(`rules[${index}].completion_ratio`, completionRatio);
                                                                 }
                                                             }}

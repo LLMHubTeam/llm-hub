@@ -233,8 +233,19 @@ func ImportSegmentedRatios(c *gin.Context) {
 		}
 	}
 
-	// Save to database first
-	err = model.UpdateOption("SegmentedRatio", request.Data)
+	// Serialize validated data (which may have been mutated, e.g., ModelName set)--LLM Hub
+	validatedJSON, err := json.Marshal(tmpConfigs)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"success": false,
+			"message": "序列化配置失败: " + err.Error(),
+		})
+		return
+	}
+	validatedJSONStr := string(validatedJSON)
+
+	// Save validated data to database (not raw request.Data)--LLM Hub
+	err = model.UpdateOption("SegmentedRatio", validatedJSONStr)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"success": false,
@@ -244,7 +255,7 @@ func ImportSegmentedRatios(c *gin.Context) {
 	}
 
 	// Only update in-memory state after successful DB persistence
-	err = ratio_setting.UpdateSegmentedRatioByJSONString(request.Data)
+	err = ratio_setting.UpdateSegmentedRatioByJSONString(validatedJSONStr)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,

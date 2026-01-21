@@ -90,7 +90,9 @@ export default function SettingsModelSort(props) {
         const parsed = JSON.parse(cleanJSON);
         saveValue = JSON.stringify(parsed);
       } catch (e) {
-        saveValue = '';
+        console.error('Invalid JSON:', e, 'Input:', cleanJSON);
+        showError(t('JSON 格式无效，配置未保存'));
+        return; // Exit early, don't save invalid config
       }
     }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Typography } from '@douyinfe/semi-ui';
+import DOMPurify from 'dompurify';
 import {getFavicon, getFooterHTML, getSystemName} from '../../helpers';
 import { StatusContext } from '../../context/Status';
 
@@ -192,6 +193,7 @@ const FooterBar = () => {
                                         target='_blank'
                                         rel='noopener noreferrer'
                                         className='mt-4'
+                                        aria-label='GitHub — LLMHubTeam'
                                     >
                                         <svg
                                             className='w-6 h-6 !text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'
@@ -221,13 +223,13 @@ const FooterBar = () => {
                             <div>
                                 <p className='!text-semi-color-text-0 font-medium mb-4'>{t('产品')}</p>
                                 <div className='flex flex-col gap-3'>
-                                    <a href='https://docs.llmhub.com.cn/quickstart' target='_blank' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
+                                    <a href='https://docs.llmhub.com.cn/quickstart' target='_blank' rel='noopener noreferrer' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
                                         {t('快速开始')}
                                     </a>
-                                    <a href='https://docs.llmhub.com.cn/api-reference' target='_blank' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
+                                    <a href='https://docs.llmhub.com.cn/api-reference' target='_blank' rel='noopener noreferrer' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
                                         {t('API 文档')}
                                     </a>
-                                    <a href='https://docs.llmhub.com.cn/develop' target='_blank' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
+                                    <a href='https://docs.llmhub.com.cn/develop' target='_blank' rel='noopener noreferrer' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
                                         {t('场景示例')}
                                     </a>
                                 </div>
@@ -237,10 +239,10 @@ const FooterBar = () => {
                             <div>
                                 <p className='!text-semi-color-text-0 font-medium mb-4'>{t('法律')}</p>
                                 <div className='flex flex-col gap-3'>
-                                    <a href='https://docs.llmhub.com.cn/terms-and-privacy/terms' target='_blank' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
+                                    <a href='https://docs.llmhub.com.cn/terms-and-privacy/terms' target='_blank' rel='noopener noreferrer' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
                                         {t('用户协议')}
                                     </a>
-                                    <a href='https://docs.llmhub.com.cn/terms-and-privacy/privacy' target='_blank' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
+                                    <a href='https://docs.llmhub.com.cn/terms-and-privacy/privacy' target='_blank' rel='noopener noreferrer' className='!text-semi-color-text-1 hover:!text-semi-color-primary transition-colors'>
                                         {t('隐私协议')}
                                     </a>
                                 </div>
@@ -312,7 +314,7 @@ const FooterBar = () => {
                 <div className='relative'>
                     <div
                         className='custom-footer'
-                        dangerouslySetInnerHTML={{ __html: footer }}
+                        dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(footer) }}
                     ></div>
                     <div className='absolute bottom-2 right-4 text-xs !text-semi-color-text-2 opacity-70'>
                         <span>{t('设计与开发由')} </span>

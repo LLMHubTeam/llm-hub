@@ -75,6 +75,12 @@ type AmountRequest struct {
 	CurrencyType string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 }
 
+// isValidCurrencyType validates the currency type input
+// Valid values: empty string (use backend default), "USD", "CNY"
+func isValidCurrencyType(currencyType string) bool {
+	return currencyType == "" || currencyType == "USD" || currencyType == "CNY"
+}
+
 func GetEpayClient() *epay.Client {
 	if operation_setting.PayAddress == "" || operation_setting.EpayId == "" || operation_setting.EpayKey == "" {
 		return nil
@@ -152,6 +158,11 @@ func RequestEpay(c *gin.Context) {
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": "参数错误"})
+		return
+	}
+	// Validate currency type--LLM Hub
+	if !isValidCurrencyType(req.CurrencyType) {
+		c.JSON(400, gin.H{"message": "error", "data": "无效的货币类型"})
 		return
 	}
 	if req.Amount < getMinTopup() {
@@ -327,6 +338,11 @@ func RequestAmount(c *gin.Context) {
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		c.JSON(200, gin.H{"message": "error", "data": "参数错误"})
+		return
+	}
+	// Validate currency type--LLM Hub
+	if !isValidCurrencyType(req.CurrencyType) {
+		c.JSON(400, gin.H{"message": "error", "data": "无效的货币类型"})
 		return
 	}
 

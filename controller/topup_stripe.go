@@ -221,23 +221,21 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 	stripe.Key = setting.StripeApiSecret
 
 	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
-	effectiveDisplayType := currencyType
-	if effectiveDisplayType == "" {
-		effectiveDisplayType = operation_setting.GetQuotaDisplayType()
-	}
+	effectiveDisplayType := normalizeAndCheckCurrency(currencyType)
 
 	// USD 模式：预设值已经是美元，直接使用
 	// CNY 模式：将人民币金额转换为 USD 等值
 	stripeQuantity := amount
 	if effectiveDisplayType == "CNY" {
-		exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
-		if exchangeRate > 0 {
-			// 转换为 USD 等值数量（四舍五入）
-			usdAmount := float64(amount) / exchangeRate
-			stripeQuantity = int64(usdAmount + 0.5)
-			if stripeQuantity < 1 {
-				stripeQuantity = 1 // 最少 1 单位
-			}
+		usdAmount, err := convertCNYToUSD(float64(amount))
+		if err != nil {
+			log.Printf("CNY to USD conversion failed: %v, amount: %d", err, amount)
+			return "", fmt.Errorf("汇率配置无效，无法处理CNY支付")
+		}
+		// 转换为 USD 等值数量（四舍五入）
+		stripeQuantity = int64(usdAmount + 0.5)
+		if stripeQuantity < 1 {
+			stripeQuantity = 1 // 最少 1 单位
 		}
 	}
 	// USD 模式不需要转换，stripeQuantity 就是 amount，即 $10 就是 10 单位
@@ -292,17 +290,14 @@ func getStripePayMoney(amount float64, group string, currencyType string) float6
 	}
 
 	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
-	effectiveDisplayType := currencyType
-	if effectiveDisplayType == "" {
-		effectiveDisplayType = operation_setting.GetQuotaDisplayType()
-	}
+	effectiveDisplayType := normalizeAndCheckCurrency(currencyType)
 
 	// CNY 模式：预设值代表人民币金额，需要转换为 USD
 	// USD 模式：预设值已经是美元，直接使用--LLM Hub
 	if effectiveDisplayType == "CNY" {
-		exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
-		if exchangeRate > 0 {
-			amount = amount / exchangeRate
+		usdAmount, err := convertCNYToUSD(amount)
+		if err == nil {
+			amount = usdAmount
 		}
 	}
 	// USD 模式不需要转换，amount 已经是美元金额
@@ -329,4 +324,23 @@ func getStripeMinTopup() int64 {
 		minTopup = minTopup * int(common.QuotaPerUnit)
 	}
 	return int64(minTopup)
+}
+
+// convertCNYToUSD converts CNY amount to USD using configured exchange rate
+// Returns error if exchange rate is invalid (<=0)
+func convertCNYToUSD(cnyAmount float64) (float64, error) {
+	exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
+	if exchangeRate <= 0 {
+		return 0, fmt.Errorf("invalid exchange rate: %f", exchangeRate)
+	}
+	return cnyAmount / exchangeRate, nil
+}
+
+// normalizeAndCheckCurrency returns the effective currency type
+// If empty, falls back to backend configuration
+func normalizeAndCheckCurrency(currencyType string) string {
+	if currencyType == "" {
+		return operation_setting.GetQuotaDisplayType()
+	}
+	return strings.ToUpper(currencyType)
 }

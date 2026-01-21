@@ -132,7 +132,7 @@ const Navigation = ({
               {/* 语言选择子菜单--LLM Hub */}
               <Dropdown
                 position='leftTop'
-                trigger='hover'
+                trigger='click'
                 showTick
                 render={
                   <Dropdown.Menu className='!bg-semi-color-bg-overlay !border-semi-color-border !shadow-lg !rounded-xl dark:!bg-gray-700 dark:!border-gray-600 !min-w-[130px] !py-1'>

@@ -83,7 +83,7 @@ export default function ModelRatioNotSetEditor(props) {
             });
           }
         } catch (error) {
-          console.error('获取分段倍率配置失败:', error);
+          console.error(t('获取分段倍率配置失败:'), error);
         }
 
         // 找出所有未设置价格和倍率的模型
