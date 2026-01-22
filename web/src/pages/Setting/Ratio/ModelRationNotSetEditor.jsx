@@ -95,24 +95,24 @@ export default function ModelRatioNotSetEditor(props) {
           // 检查当前模型是否在分段比例模型集合中--LLM Hub
           const hasSegmentedRatio = segmentedRatioModels.has(modelName);
 
-          // 如果模型没有价格或者没有倍率设置，则显示--LLM Hub
-          return !hasPrice && !hasRatio && !hasCompletionRatio && !hasSegmentedRatio;
-        });
+        // 如果模型没有价格或者没有倍率设置，则显示--LLM Hub
+        return !hasPrice && !hasRatio && !hasCompletionRatio && !hasSegmentedRatio;
+      });
 
-        // 创建模型数据
-        const modelData = unsetModels.map((name) => ({
-          name,
-          price: modelPrice[name] || '',
-          ratio: modelRatio[name] || '',
-          completionRatio: completionRatio[name] || '',
-        }));
+      // 创建模型数据
+      const modelData = unsetModels.map((name) => ({
+        name,
+        price: modelPrice[name] || '',
+        ratio: modelRatio[name] || '',
+        completionRatio: completionRatio[name] || '',
+      }));
 
-        setModels(modelData);
-        // 清空选择
-        setSelectedRowKeys([]);
-      } catch (error) {
-        console.error(t('JSON解析错误:'), error);
-      }
+      setModels(modelData);
+      // 清空选择
+      setSelectedRowKeys([]);
+    } catch (error) {
+      console.error(t('JSON解析错误:'), error);
+    }
     // 加载未设置的模型数据--LLM Hub
     };
 
