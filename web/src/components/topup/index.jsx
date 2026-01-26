@@ -466,9 +466,8 @@ const TopUp = () => {
   };
 
   useEffect(() => {
-    if (!userState?.user?.id) {
-      getUserQuota().then();
-    }
+    // 始终获取最新用户数据，确保余额等统计信息准确
+    getUserQuota().then();
     setTransferAmount(getQuotaPerUnit());
   }, []);
 
@@ -489,9 +488,9 @@ const TopUp = () => {
     const handleLanguageChange = () => {
       getTopupInfo().then();
     };
-    
+
     i18next.on('languageChanged', handleLanguageChange);
-    
+
     return () => {
       i18next.off('languageChanged', handleLanguageChange);
     };
