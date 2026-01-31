@@ -116,31 +116,31 @@ const RegisterForm = () => {
   const [showEmailVerification, setShowEmailVerification] = useState(false);
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
-  const shouldAutoRedirectToOIDC = () => {
-    // 检查 URL 参数是否包含 auto_oidc=true
-    const autoOidcParam = searchParams.get('auto_oidc');
-    if (autoOidcParam === 'true') {
-      return true;
-    }
+    // 行104-130
+    const shouldAutoRedirectToOIDC = () => {
+        // 检查 URL 参数是否包含 auto_oidc=true
+        const autoOidcParam = searchParams.get('auto_oidc');
+        if (autoOidcParam === 'true') {
+            return true;
+        }
 
-    // 检查 localStorage 中是否设置了自动重定向偏好
-    const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
-    if (autoOidcPreference === 'true') {
-      return true;
-    }
+        // 检查 localStorage 中是否设置了自动重定向偏好
+        const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
+        if (autoOidcPreference === 'true') {
+            return true;
+        }
 
-    // 检查是否是唯一可用的注册方式
-    const availableRegisterMethods = [
-        status.github_oauth,
-        status.discord_oauth,
-        status.wechat_login,
-        status.linuxdo_oauth,
-        status.telegram_oauth,
-        status.email_verification // 邮箱注册根据配置决定
-    ].filter(Boolean);
+        // 检查是否是唯一可用的注册方式
+        const availableRegisterMethods = [
+            status.github_oauth,
+            status.wechat_login,
+            status.linuxdo_oauth,
+            status.telegram_oauth,
+            true // 邮箱注册总是可用
+        ].filter(Boolean);
 
-    return status.oidc_enabled && availableRegisterMethods.length === 0;
-  };
+        return status.oidc_enabled && availableRegisterMethods.length === 1;
+    };
 
   useEffect(() => {
     setShowEmailVerification(!!status?.email_verification);

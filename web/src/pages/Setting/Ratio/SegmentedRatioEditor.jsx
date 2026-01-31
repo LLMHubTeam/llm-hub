@@ -102,7 +102,7 @@ export default function SegmentedRatioEditor() {
         setFormRules(rulesWithIds); // 设置编辑时的规则
         setVisible(true);
         setTimeout(() => {
-            formRef.current?.setValues({ ...config, rules: rulesWithIds });
+            formRef.current?.setValues(config);
         }, 0);
     };
 

@@ -344,23 +344,9 @@ func convertCNYToUSD(cnyAmount float64) (float64, error) {
 
 // normalizeAndCheckCurrency returns the effective currency type
 // If empty, falls back to backend configuration
-// Returns "USD" if the provided currency is not "USD" or "CNY"
 func normalizeAndCheckCurrency(currencyType string) string {
 	if currencyType == "" {
-		// Fall back to backend configured display type
-		backendType := operation_setting.GetQuotaDisplayType()
-		// Only USD and CNY are valid for Stripe payments
-		if backendType == "USD" || backendType == "CNY" {
-			return backendType
-		}
-		// Default to USD for unsupported types (TOKENS, CUSTOM, etc.)
-		return "USD"
+		return operation_setting.GetQuotaDisplayType()
 	}
-	normalized := strings.ToUpper(currencyType)
-	// Validate: only USD and CNY are supported
-	if normalized != "USD" && normalized != "CNY" {
-		log.Printf("normalizeAndCheckCurrency: unsupported currency '%s', defaulting to USD", currencyType)
-		return "USD"
-	}
-	return normalized
+	return strings.ToUpper(currencyType)
 }

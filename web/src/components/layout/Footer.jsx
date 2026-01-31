@@ -6,27 +6,27 @@ import {getFavicon, getFooterHTML, getSystemName} from '../../helpers';
 import { StatusContext } from '../../context/Status';
 
 const FooterBar = () => {
-  const { t, i18n } = useTranslation();
-  const isChinese = i18n.language?.startsWith('zh');
-  const [footer, setFooter] = useState(getFooterHTML());
-  const systemName = getSystemName();
-  const logo = getFavicon();
-  const [statusState] = useContext(StatusContext);
-  const isDemoSiteMode = statusState?.status?.demo_site_enabled || false;
+    const { t, i18n } = useTranslation();
+    const isChinese = i18n.language?.startsWith('zh');
+    const [footer, setFooter] = useState(getFooterHTML());
+    const systemName = getSystemName();
+    const logo = getFavicon();
+    const [statusState] = useContext(StatusContext);
+    const isDemoSiteMode = statusState?.status?.demo_site_enabled || false;
 
-  const loadFooter = () => {
-    let footer_html = localStorage.getItem('footer_html');
-    if (footer_html) {
-      setFooter(footer_html);
-    }
-  };
+    const loadFooter = () => {
+        let footer_html = localStorage.getItem('footer_html');
+        if (footer_html) {
+            setFooter(footer_html);
+        }
+    };
 
-  const currentYear = new Date().getFullYear();
+    const currentYear = new Date().getFullYear();
 
-  const customFooter = useMemo(
-    () => (
-      <footer className='relative h-auto py-12 px-6 md:px-24 w-full flex flex-col items-center justify-between bg-semi-color-bg-1'>
-          {isDemoSiteMode ? (
+    const customFooter = useMemo(
+        () => (
+            <footer className='relative h-auto py-12 px-6 md:px-24 w-full flex flex-col items-center justify-between bg-semi-color-bg-1'>
+                {isDemoSiteMode ? (
                     // 演示模式页脚
                     <>
                         <div className='flex flex-col md:flex-row justify-between w-full max-w-[1110px] mb-10 gap-8'>

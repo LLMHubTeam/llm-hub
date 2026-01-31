@@ -15,7 +15,6 @@ export const useNavigation = (t, docsLink, headerNavModules) => {
     const modules = headerNavModules || defaultModules;
 
     const allLinks = [
-      // 隐藏首页按钮--LLM Hub
       /*{
         text: t('首页'),
         itemKey: 'home',

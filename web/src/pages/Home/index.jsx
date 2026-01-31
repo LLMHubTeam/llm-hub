@@ -172,11 +172,6 @@ const Home = () => {
     const [apiEndpoint] = useState(CONFIG.apiEndpoint);
     const [copySuccess, setCopySuccess] = useState(false);
     const heroSectionRef = useRef(null);
-    
-    // Intersection observer for scroll animations
-    const [featuresRef, featuresVisible] = useIntersectionObserver();
-    const [testimonialsRef, testimonialsVisible] = useIntersectionObserver();
-    const [ctaRef, ctaVisible] = useIntersectionObserver();
 
     // 用户评价数据
     const testimonials = useMemo(() => [
@@ -312,25 +307,10 @@ const Home = () => {
 
     if (homePageContent) {
         // Validate iframe URLs - only allow HTTPS from trusted domains
-        const ALLOWED_IFRAME_HOSTS = [
-            'localhost',
-            'llmhub.com.cn',
-            'api.llmhub.com.cn',
-            'newapi.pro',
-        ];
         const isValidIframeUrl = (url) => {
             try {
                 const parsed = new URL(url);
-                // Special case: allow http for localhost (development)
-                if (parsed.hostname === 'localhost') {
-                    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-                }
-                // For all other hosts, require https
-                if (parsed.protocol !== 'https:') return false;
-                // Check if host is in allowlist (or is a subdomain of an allowed host)
-                return ALLOWED_IFRAME_HOSTS.some(allowed => 
-                    parsed.hostname === allowed || parsed.hostname.endsWith('.' + allowed)
-                );
+                return parsed.protocol === 'https:';
             } catch {
                 return false;
             }
@@ -345,8 +325,7 @@ const Home = () => {
                             title="home-content"
                             className="w-full h-screen border-none"
                             loading="lazy"
-                            sandbox="allow-scripts"
-                            referrerPolicy="no-referrer"
+                            sandbox="allow-scripts allow-same-origin"
                         />
                     ) : (
                         <div className="mt-[60px] text-center text-red-500">{t('Invalid URL')}</div>
@@ -451,11 +430,7 @@ const Home = () => {
             </section>
 
             {/* Features Section */}
-            <section 
-                ref={featuresRef}
-                className={`features-section fade-in-section ${featuresVisible ? 'is-visible' : ''}`} 
-                aria-labelledby="features-title"
-            >
+            <section className="features-section fade-in-section is-visible" aria-labelledby="features-title">
                 <div className="section-header">
                     <h2 id="features-title" className="section-title">{t('为什么选择我们？')}</h2>
                     <p className="section-subtitle">{t('专业、可靠、高效的AI API网关服务')}</p>
@@ -468,11 +443,7 @@ const Home = () => {
             </section>
 
             {/* Testimonials Section */}
-            <section 
-                ref={testimonialsRef}
-                className={`testimonials-section fade-in-section ${testimonialsVisible ? 'is-visible' : ''}`} 
-                aria-labelledby="testimonials-title"
-            >
+            <section className="testimonials-section fade-in-section is-visible" aria-labelledby="testimonials-title">
                 <div className="section-header">
                     <h2 id="testimonials-title" className="section-title">{t('用户好评如潮')}</h2>
                     <p className="section-subtitle">{t('看看其他用户怎么说')}</p>
@@ -485,11 +456,7 @@ const Home = () => {
             </section>
 
             {/* Final CTA Section */}
-            <section 
-                ref={ctaRef}
-                className={`final-cta-section fade-in-section ${ctaVisible ? 'is-visible' : ''}`} 
-                aria-labelledby="final-cta-title"
-            >
+            <section className="final-cta-section fade-in-section is-visible" aria-labelledby="final-cta-title">
                 <div className="final-cta-content">
                     <h2 id="final-cta-title" className="final-cta-title">{t('准备好开始了吗？')}</h2>
                     <p className="final-cta-subtitle">{t('加入数万名开发者，体验最专业的AI API网关服务')}</p>

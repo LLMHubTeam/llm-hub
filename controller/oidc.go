@@ -105,7 +105,6 @@ func OidcAuth(c *gin.Context) {
 	session := sessions.Default(c)
 	state := c.Query("state")
 	if state == "" || session.Get("oauth_state") == nil || state != session.Get("oauth_state").(string) {
-		common.SysLog(fmt.Sprintf("OIDC status invalid: state=%s, oauth_state=%v", state, session.Get("oauth_state")))
 		c.JSON(http.StatusForbidden, gin.H{
 			"success": false,
 			"message": "state is empty or not same",

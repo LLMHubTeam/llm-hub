@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Button, Dropdown } from '@douyinfe/semi-ui';
 import { Menu, ChevronRight, Languages } from 'lucide-react';
 import { CN, GB, FR, RU, JP, VN } from 'country-flag-icons/react/3x2';
@@ -15,7 +15,6 @@ const Navigation = ({
   onLanguageChange,
   t,
 }) => {
-  const navigate = useNavigate();
   const [dropdownVisible, setDropdownVisible] = useState(false);
 
   // 语言列表--LLM Hub
@@ -97,12 +96,16 @@ const Navigation = ({
                     <Dropdown.Item
                       key={link.itemKey}
                       className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'
-                      onClick={() => {
-                        window.open(link.externalLink, '_blank', 'noopener,noreferrer');
-                        setDropdownVisible(false);
-                      }}
                     >
-                      <span className='font-medium'>{link.text}</span>
+                      <a
+                        href={link.externalLink}
+                        target='_blank'
+                        rel='noopener noreferrer'
+                        className='flex items-center w-full'
+                        onClick={() => setDropdownVisible(false)}
+                      >
+                        <span className='font-medium'>{link.text}</span>
+                      </a>
                     </Dropdown.Item>
                   );
                 }
@@ -111,13 +114,14 @@ const Navigation = ({
                   <Dropdown.Item
                     key={link.itemKey}
                     className='!px-4 !py-2.5 !text-sm !text-semi-color-text-0 hover:!bg-semi-color-fill-1 dark:!text-gray-200 dark:hover:!bg-blue-500 dark:hover:!text-white !rounded-lg !mx-1'
-                    onClick={() => {
-                      // Use React Router's navigate for client-side navigation
-                      navigate(getTargetPath(link));
-                      setDropdownVisible(false);
-                    }}
                   >
-                    <span className='font-medium'>{link.text}</span>
+                    <Link
+                      to={getTargetPath(link)}
+                      className='flex items-center w-full'
+                      onClick={() => setDropdownVisible(false)}
+                    >
+                      <span className='font-medium'>{link.text}</span>
+                    </Link>
                   </Dropdown.Item>
                 );
               })}

@@ -162,7 +162,7 @@ func RequestEpay(c *gin.Context) {
 	}
 	// Validate currency type--LLM Hub
 	if !isValidCurrencyType(req.CurrencyType) {
-		c.JSON(200, gin.H{"message": "error", "data": "无效的货币类型"})
+		c.JSON(400, gin.H{"message": "error", "data": "无效的货币类型"})
 		return
 	}
 	if req.Amount < getMinTopup() {
@@ -342,7 +342,7 @@ func RequestAmount(c *gin.Context) {
 	}
 	// Validate currency type--LLM Hub
 	if !isValidCurrencyType(req.CurrencyType) {
-		c.JSON(200, gin.H{"message": "error", "data": "无效的货币类型"})
+		c.JSON(400, gin.H{"message": "error", "data": "无效的货币类型"})
 		return
 	}
 

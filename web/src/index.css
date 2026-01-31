@@ -811,9 +811,9 @@ code {
 }
 
 /* ==================== semi-ui 组件自定义样式 ==================== */
-.semi-card .semi-card-header,
-.semi-card .semi-card-body {
-  padding: 10px;
+.semi-card-header,
+.semi-card-body {
+  padding: 10px !important;
 }
 
 /* ==================== 使用日志: channel affinity tag ==================== */

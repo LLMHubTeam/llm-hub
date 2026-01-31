@@ -148,15 +148,6 @@ func DeleteSegmentedRatio(c *gin.Context) {
 		return
 	}
 
-	// Check if the model exists before proceeding
-	if _, exists := ratio_setting.GetSegmentedRatio(modelName); !exists {
-		c.JSON(http.StatusNotFound, gin.H{
-			"success": false,
-			"message": "未找到该模型的分段倍率配置",
-		})
-		return
-	}
-
 	// Save all segmented ratio configurations to database
 	// First, prepare the updated JSON without the deleted model
 	tempMap := ratio_setting.GetSegmentedRatioCopy()

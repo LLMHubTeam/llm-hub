@@ -3,7 +3,7 @@ package common
 import "strings"
 
 var (
-	// OpenAIResponseOnlyModels 定义适用于 OpenAI Response 响应的模型列表。--LLM Hub
+	// OpenAIResponseOnlyModels is a list of models that are only available for OpenAI responses.
 	OpenAIResponseOnlyModels = []string{
 		"gpt-5.2-pro",
 		"gpt-5.2-codex",

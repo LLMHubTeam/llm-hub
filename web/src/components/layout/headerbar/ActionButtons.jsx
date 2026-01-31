@@ -1,7 +1,6 @@
 import React from 'react';
 // import NewYearButton from './NewYearButton';
 import NotificationButton from './NotificationButton';
-// ThemeToggle is disabled - import removed to avoid unused import warning
 // import ThemeToggle from './ThemeToggle';
 import LanguageSelector from './LanguageSelector';
 import UserArea from './UserArea';
@@ -10,7 +9,6 @@ const ActionButtons = ({
   // isNewYear,
   unreadCount,
   onNoticeOpen,
-  // theme and onThemeToggle are disabled with ThemeToggle
   // theme,
   // onThemeToggle,
   currentLang,
@@ -59,4 +57,3 @@ const ActionButtons = ({
 };
 
 export default ActionButtons;
-
