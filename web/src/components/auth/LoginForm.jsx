@@ -105,7 +105,6 @@ const LoginForm = () => {
   }, [statusState?.status]);
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
-    // 行99-125
     const shouldAutoRedirectToOIDC = () => {
         // 检查 URL 参数是否包含 auto_oidc=true
         const autoOidcParam = searchParams.get('auto_oidc');
@@ -122,6 +121,7 @@ const LoginForm = () => {
         // 检查是否是唯一可用的登录方式
         const availableLoginMethods = [
             status.github_oauth,
+            status.discord_oauth,
             status.wechat_login,
             status.linuxdo_oauth,
             status.telegram_oauth,
@@ -161,8 +161,8 @@ const LoginForm = () => {
   }, []);
 
     // 自动 OIDC 重定向逻辑--LLM Hub
-    // 行155-184
     useEffect(() => {
+        let timer;
         if (
             status.oidc_enabled &&
             status.oidc_authorization_endpoint &&
@@ -174,11 +174,13 @@ const LoginForm = () => {
             setOidcLoading(true);
 
             // 添加短暂延迟，确保页面已完全加载
-            setTimeout(() => {
+            timer = setTimeout(() => {
                 try {
                     onOIDCClicked(
                         status.oidc_authorization_endpoint,
-                        status.oidc_client_id
+                        status.oidc_client_id,
+                        false,
+                        { shouldLogout: true }
                     );
                 } catch (error) {
                     console.error('自动 OIDC 重定向失败:', error);
@@ -188,6 +190,11 @@ const LoginForm = () => {
                 }
             }, 500);
         }
+        return () => {
+            if (timer) {
+                clearTimeout(timer);
+            }
+        };
     }, [status, autoRedirectTriggered, searchParams]);
 
   const onWeChatLoginClicked = () => {
@@ -501,8 +508,22 @@ const LoginForm = () => {
     setInputs({ username: '', password: '', wechat_verification_code: '' });
   };
 
+  // 手动 OIDC 回退处理（跳过条款检查，因为已在自动重定向流程中）
+  const handleManualOIDCFallback = () => {
+    setOidcLoading(true);
+    try {
+      onOIDCClicked(
+        status.oidc_authorization_endpoint,
+        status.oidc_client_id,
+        false,
+        { shouldLogout: true },
+      );
+    } finally {
+      setTimeout(() => setOidcLoading(false), 3000);
+    }
+  };
+
     // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
-    // 行496-529
     if (oidcLoading && autoRedirectTriggered) {
         return (
             <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">
@@ -524,7 +545,7 @@ const LoginForm = () => {
                                 theme="solid"
                                 type="primary"
                                 className="mt-4 !rounded-full"
-                                onClick={handleOIDCClick}
+                                onClick={handleManualOIDCFallback}
                             >
                                 {t('手动跳转 OIDC 登录')}
                             </Button>

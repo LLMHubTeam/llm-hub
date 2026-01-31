@@ -414,6 +414,17 @@ func GetModelPrice(name string, printErr bool) (float64, bool) {
 
 	name = FormatMatchingModelName(name)
 
+	if strings.HasSuffix(name, CompactModelSuffix) {
+		price, ok := modelPriceMap[CompactWildcardModelKey]
+		if !ok {
+			if printErr {
+				common.SysError("model price not found: " + name)
+			}
+			return -1, false
+		}
+		return price, true
+	}
+
 	price, ok := modelPriceMap[name]
 	if !ok {
 		if printErr {
@@ -451,6 +462,12 @@ func GetModelRatio(name string) (float64, bool, string) {
 
 	ratio, ok := modelRatioMap[name]
 	if !ok {
+		if strings.HasSuffix(name, CompactModelSuffix) {
+			if wildcardRatio, ok := modelRatioMap[CompactWildcardModelKey]; ok {
+				return wildcardRatio, true, name
+			}
+			return 0, true, name
+		}
 		return 37.5, operation_setting.SelfUseModeEnabled, name
 	}
 	return ratio, true, name
@@ -746,7 +763,6 @@ func GetImageRatio(name string) (float64, bool) {
 }
 
 // GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-// 行748-759
 func GetImageRatioCopy() map[string]float64 {
 	imageRatioMapMutex.RLock()
 	defer imageRatioMapMutex.RUnlock()
@@ -781,7 +797,6 @@ func UpdateAudioRatioByJSONString(jsonStr string) error {
 }
 
 // GetAudioRatioCopy 返回audioRatioMap的一个副本--LLM Hub
-// 行 783-794
 func GetAudioRatioCopy() map[string]float64 {
 	audioRatioMapMutex.RLock()
 	defer audioRatioMapMutex.RUnlock()
@@ -815,7 +830,6 @@ func UpdateAudioCompletionRatioByJSONString(jsonStr string) error {
 }
 
 // GetAudioCompletionRatioCopy 返回audioCompletionRatioMap的一个副本--LLM Hub
-// 817-828
 func GetAudioCompletionRatioCopy() map[string]float64 {
 	audioCompletionRatioMapMutex.RLock()
 	defer audioCompletionRatioMapMutex.RUnlock()
@@ -856,7 +870,7 @@ func GetCompletionRatioCopy() map[string]float64 {
 	return copyMap
 }
 
-// FormatMatchingModelName 转换模型名，减少渠道必须配置各种带参数模型
+// 转换模型名，减少渠道必须配置各种带参数模型
 func FormatMatchingModelName(name string) string {
 
 	if strings.HasPrefix(name, "gemini-2.5-flash-lite") {
@@ -876,7 +890,7 @@ func FormatMatchingModelName(name string) string {
 	return name
 }
 
-// GetModelRatioOrPrice result: 倍率or价格， usePrice， exist
+// result: 倍率or价格， usePrice， exist
 func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or ratio
 	price, usePrice := GetModelPrice(model, false)
 	if usePrice {
@@ -887,7 +901,6 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 		return modelRatio, false, true
 	}
 	// 检查模型是否已配置分段比例--LLM Hub
-	// 889-896
 	_, exists := GetSegmentedRatio(model)
 	if exists {
 		// Return a placeholder value to indicate the model is configured

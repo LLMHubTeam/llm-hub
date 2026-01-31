@@ -777,7 +777,9 @@ export const calculateModelPrice = ({
 
   if (record.quota_type === 1) {
     // 按次计费
-    const priceUSD = parseFloat(record.model_price) * usedGroupRatio;
+    const parsedPrice = parseFloat(record.model_price);
+    // Handle NaN case gracefully
+    const priceUSD = (isNaN(parsedPrice) ? 0 : parsedPrice) * usedGroupRatio;
     const displayVal = displayPrice(priceUSD);
 
     return {

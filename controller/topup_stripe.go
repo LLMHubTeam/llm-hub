@@ -48,7 +48,11 @@ func (*StripeAdaptor) RequestAmount(c *gin.Context, req *StripePayRequest) {
 		c.JSON(200, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney := getStripePayMoney(float64(req.Amount), group, req.CurrencyType)
+	payMoney, err := getStripePayMoney(float64(req.Amount), group, req.CurrencyType)
+	if err != nil {
+		c.JSON(200, gin.H{"message": "error", "data": "汇率配置无效，无法完成货币转换"})
+		return
+	}
 	if payMoney <= 0.01 {
 		c.JSON(200, gin.H{"message": "error", "data": "充值金额过低"})
 		return
@@ -283,7 +287,8 @@ func GetChargedAmount(count float64, user model.User) float64 {
 
 // getStripePayMoney 计算 Stripe 支付金额
 // currencyType: 前端传递的货币类型，空字符串时使用后端配置--LLM Hub
-func getStripePayMoney(amount float64, group string, currencyType string) float64 {
+// Returns (payMoney, nil) on success, or (0, error) if CNY->USD conversion fails
+func getStripePayMoney(amount float64, group string, currencyType string) (float64, error) {
 	originalAmount := amount
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
 		amount = amount / common.QuotaPerUnit
@@ -296,9 +301,10 @@ func getStripePayMoney(amount float64, group string, currencyType string) float6
 	// USD 模式：预设值已经是美元，直接使用--LLM Hub
 	if effectiveDisplayType == "CNY" {
 		usdAmount, err := convertCNYToUSD(amount)
-		if err == nil {
-			amount = usdAmount
+		if err != nil {
+			return 0, fmt.Errorf("CNY to USD conversion failed: %w", err)
 		}
+		amount = usdAmount
 	}
 	// USD 模式不需要转换，amount 已经是美元金额
 
@@ -315,7 +321,7 @@ func getStripePayMoney(amount float64, group string, currencyType string) float6
 		}
 	}
 	payMoney := amount * setting.StripeUnitPrice * topupGroupRatio * discount
-	return payMoney
+	return payMoney, nil
 }
 
 func getStripeMinTopup() int64 {
@@ -338,9 +344,23 @@ func convertCNYToUSD(cnyAmount float64) (float64, error) {
 
 // normalizeAndCheckCurrency returns the effective currency type
 // If empty, falls back to backend configuration
+// Returns "USD" if the provided currency is not "USD" or "CNY"
 func normalizeAndCheckCurrency(currencyType string) string {
 	if currencyType == "" {
-		return operation_setting.GetQuotaDisplayType()
+		// Fall back to backend configured display type
+		backendType := operation_setting.GetQuotaDisplayType()
+		// Only USD and CNY are valid for Stripe payments
+		if backendType == "USD" || backendType == "CNY" {
+			return backendType
+		}
+		// Default to USD for unsupported types (TOKENS, CUSTOM, etc.)
+		return "USD"
 	}
-	return strings.ToUpper(currencyType)
+	normalized := strings.ToUpper(currencyType)
+	// Validate: only USD and CNY are supported
+	if normalized != "USD" && normalized != "CNY" {
+		log.Printf("normalizeAndCheckCurrency: unsupported currency '%s', defaulting to USD", currencyType)
+		return "USD"
+	}
+	return normalized
 }

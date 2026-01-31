@@ -40,14 +40,69 @@ export default function SettingsModelSort(props) {
   }
 
   // 移除 JSON 中的注释（支持 // 和 /* */ 风格）--LLM Hub
+  // 使用状态机方式处理，避免误删字符串中的 // 和 /* */
   function stripJSONComments(str) {
     if (!str) return str;
-    // 移除单行注释 // ...
-    let result = str.replace(/\/\/[^\n]*/g, '');
-    // 移除多行注释 /* ... */
-    result = result.replace(/\/\*[\s\S]*?\*\//g, '');
+    
+    let result = '';
+    let i = 0;
+    let inString = false;
+    let stringChar = '';
+    
+    while (i < str.length) {
+      const char = str[i];
+      const nextChar = str[i + 1];
+      
+      // 处理字符串边界
+      if (!inString && (char === '"' || char === "'")) {
+        inString = true;
+        stringChar = char;
+        result += char;
+        i++;
+        continue;
+      }
+      
+      if (inString) {
+        result += char;
+        // 检查是否是转义字符
+        if (char === '\\' && i + 1 < str.length) {
+          result += str[i + 1];
+          i += 2;
+          continue;
+        }
+        // 检查字符串结束
+        if (char === stringChar) {
+          inString = false;
+        }
+        i++;
+        continue;
+      }
+      
+      // 不在字符串中，处理注释
+      if (char === '/' && nextChar === '/') {
+        // 单行注释，跳到行尾
+        while (i < str.length && str[i] !== '\n') {
+          i++;
+        }
+        continue;
+      }
+      
+      if (char === '/' && nextChar === '*') {
+        // 多行注释，找到 */
+        i += 2;
+        while (i < str.length - 1 && !(str[i] === '*' && str[i + 1] === '/')) {
+          i++;
+        }
+        i += 2; // 跳过 */
+        continue;
+      }
+      
+      result += char;
+      i++;
+    }
+    
     // 移除尾随逗号（在 ] 或 } 之前的逗号）
-    result = result.replace(/,\s*([}\]])/g, '$1');
+    result = result.replace(/,(\s*)([}\]])/g, '$1$2');
     return result;
   }
 

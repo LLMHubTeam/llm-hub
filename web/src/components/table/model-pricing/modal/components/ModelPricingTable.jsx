@@ -78,11 +78,13 @@ const ModelPricingTable = ({
       // 获取模型音频完成比率，如果模型数据中不存在则默认为0--LLM Hub
       const modelAudioCompletionRatio =
         audioCompletionRatio[modelData?.model_name] || 0;
+      // Guard against undefined inputPrice
+      const inputPriceStr = segment.inputPrice || '$0';
       const inputPriceNum = parseFloat(
-        segment.inputPrice.replace(/[^0-9.]/g, ''),
+        inputPriceStr.replace(/[^0-9.]/g, ''),
       );
       const safeInputPriceNum = isNaN(inputPriceNum) ? 0 : inputPriceNum;
-      const symbol = segment.inputPrice.replace(/[0-9.]/g, '');
+      const symbol = inputPriceStr.replace(/[0-9.]/g, '');
 
       const cacheReadPrice =
         modelCacheRatio > 0
@@ -324,11 +326,13 @@ const ModelPricingTable = ({
       let audioCompletionPrice = '-';
 
       if (modelData?.quota_type === 0) {
+        // Guard against undefined inputPrice
+        const inputPriceStr = priceData.inputPrice || '$0';
         const inputPriceNum = parseFloat(
-          priceData.inputPrice.replace(/[^0-9.]/g, ''),
+          inputPriceStr.replace(/[^0-9.]/g, ''),
         );
         const safeInputPriceNum = isNaN(inputPriceNum) ? 0 : inputPriceNum;
-        const symbol = priceData.inputPrice.replace(/[0-9.]/g, '');
+        const symbol = inputPriceStr.replace(/[0-9.]/g, '');
 
         if (modelCacheRatio > 0) {
           cacheReadPrice = `${symbol}${(safeInputPriceNum * modelCacheRatio).toFixed(4)}`;

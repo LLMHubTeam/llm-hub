@@ -41,6 +41,7 @@ export default function UnifiedRatioEditor({ refresh }) {
     const [pricingSubMode, setPricingSubMode] = useState('ratio'); // 'ratio' or 'price-usd' or 'price-cny'
     const [segmentedPricingSubMode, setSegmentedPricingSubMode] = useState('ratio'); // 分段倍率的设置方式
     const [tempPriceValues, setTempPriceValues] = useState({ input_price_usd: '', output_price_usd: '', input_price_cny: '', output_price_cny: '' }); // 临时存储价格值
+    const [fixedPriceConflict, setFixedPriceConflict] = useState(null); // 检查固定价格冲突
     const formRef = useRef(null);
 
     // 汇率常量（从后端 model_ratio.go）
@@ -50,9 +51,6 @@ export default function UnifiedRatioEditor({ refresh }) {
     const getFixedRatioInitValues = () => {
         if (!editingConfig) return {};
 
-        console.log('getFixedRatioInitValues called');
-        console.log('pricingSubMode:', pricingSubMode);
-        console.log('editingConfig:', editingConfig);
 
         const values = {
             model_name: editingConfig.model_name || '',
@@ -68,13 +66,11 @@ export default function UnifiedRatioEditor({ refresh }) {
             if (editingConfig.completion_ratio !== undefined) {
                 values.output_price_usd = parseFloat((values.input_price_usd * editingConfig.completion_ratio).toFixed(6));
             }
-            console.log('Calculated USD prices:', values.input_price_usd, values.output_price_usd);
         } else if (pricingSubMode === 'price-cny' && editingConfig.model_ratio !== undefined) {
             values.input_price_cny = parseFloat(calculateCnyPriceFromRatio(editingConfig.model_ratio).toFixed(6));
             if (editingConfig.completion_ratio !== undefined) {
                 values.output_price_cny = parseFloat((values.input_price_cny * editingConfig.completion_ratio).toFixed(6));
             }
-            console.log('Calculated CNY prices:', values.input_price_cny, values.output_price_cny);
         }
 
         return values;
@@ -84,8 +80,6 @@ export default function UnifiedRatioEditor({ refresh }) {
     const getRuleInitValue = (rule, field) => {
         if (!rule) return undefined;
 
-        console.log(`getRuleInitValue called for field: ${field}, mode: ${segmentedPricingSubMode}`);
-        console.log('rule:', rule);
 
         if (segmentedPricingSubMode === 'ratio') {
             // 按倍率模式，直接返回倍率值
@@ -94,24 +88,20 @@ export default function UnifiedRatioEditor({ refresh }) {
             // 按美元价格模式
             if (field === 'input_price_usd' && rule.model_ratio !== undefined) {
                 const price = parseFloat(calculateUsdPriceFromRatio(rule.model_ratio).toFixed(6));
-                console.log(`Calculated input_price_usd: ${price}`);
                 return price;
             } else if (field === 'output_price_usd' && rule.model_ratio !== undefined && rule.completion_ratio !== undefined) {
                 const inputPrice = calculateUsdPriceFromRatio(rule.model_ratio);
                 const outputPrice = parseFloat((inputPrice * rule.completion_ratio).toFixed(6));
-                console.log(`Calculated output_price_usd: ${outputPrice}`);
                 return outputPrice;
             }
         } else if (segmentedPricingSubMode === 'price-cny') {
             // 按人民币价格模式
             if (field === 'input_price_cny' && rule.model_ratio !== undefined) {
                 const price = parseFloat(calculateCnyPriceFromRatio(rule.model_ratio).toFixed(6));
-                console.log(`Calculated input_price_cny: ${price}`);
                 return price;
             } else if (field === 'output_price_cny' && rule.model_ratio !== undefined && rule.completion_ratio !== undefined) {
                 const inputPrice = calculateCnyPriceFromRatio(rule.model_ratio);
                 const outputPrice = parseFloat((inputPrice * rule.completion_ratio).toFixed(6));
-                console.log(`Calculated output_price_cny: ${outputPrice}`);
                 return outputPrice;
             }
         }
@@ -125,7 +115,6 @@ export default function UnifiedRatioEditor({ refresh }) {
         try {
             // 加载分段倍率配置
             const segmentedRes = await API.get('/api/segmented_ratio/');
-            console.log('API Response for segmented_ratio:', segmentedRes.data);
 
             const segmentedConfigs = segmentedRes.data.success
                 ? Object.values(segmentedRes.data.data || {}).map(config => ({
@@ -134,9 +123,7 @@ export default function UnifiedRatioEditor({ refresh }) {
                 }))
                 : [];
 
-            console.log('Parsed segmentedConfigs:', segmentedConfigs);
             segmentedConfigs.forEach((config, index) => {
-                console.log(`Config ${index}:`, config.model_name, 'rules:', config.rules, 'is_fixed_mode:', config.is_fixed_mode);
             });
 
             // 加载固定倍率配置（从系统选项）
@@ -237,7 +224,7 @@ export default function UnifiedRatioEditor({ refresh }) {
     const calculateCompletionRatioFromPrices = (inputPrice, outputPrice) => {
         if (!inputPrice || inputPrice === 0) {
             showError(t('输入价格不能为0'));
-            return '';
+            return null;
         }
         return outputPrice / inputPrice;
     };
@@ -260,7 +247,9 @@ export default function UnifiedRatioEditor({ refresh }) {
             const inputPrice = parseFloat(tempPriceValues.input_price_usd);
             if (inputPrice > 0) {
                 const completionRatio = calculateCompletionRatioFromPrices(inputPrice, outputPrice);
-                formRef.current?.formApi?.setValue('completion_ratio', completionRatio);
+                if (completionRatio !== null) {
+                    formRef.current?.formApi?.setValue('completion_ratio', completionRatio);
+                }
             }
         }
     };
@@ -288,8 +277,10 @@ export default function UnifiedRatioEditor({ refresh }) {
             const inputPriceUsd = inputPriceCny / USD_TO_CNY_RATE;
             if (inputPriceUsd > 0) {
                 const completionRatio = calculateCompletionRatioFromPrices(inputPriceUsd, outputPriceUsd);
-                formRef.current?.formApi?.setValue('completion_ratio', completionRatio);
-                setTempPriceValues(prev => ({ ...prev, output_price_usd: outputPriceUsd.toFixed(4) }));
+                if (completionRatio !== null) {
+                    formRef.current?.formApi?.setValue('completion_ratio', completionRatio);
+                    setTempPriceValues(prev => ({ ...prev, output_price_usd: outputPriceUsd.toFixed(4) }));
+                }
             }
         }
     };
@@ -315,23 +306,14 @@ export default function UnifiedRatioEditor({ refresh }) {
     };
 
     const handleEdit = (config) => {
-        console.log('handleEdit called with config:', config);
-        console.log('config.rules:', config.rules);
-        console.log('config.rules length:', config.rules ? config.rules.length : 0);
-        console.log('config.fixed_price:', config.fixed_price);
-        console.log('config.model_ratio:', config.model_ratio);
-        console.log('config.completion_ratio:', config.completion_ratio);
 
         // 判断固定倍率或分段倍率
         const isFixed = config.is_fixed_mode || checkIsFixedMode(config);
         const mode = isFixed ? 'fixed' : 'segmented';
 
-        console.log('Determined mode:', mode, 'isFixed:', isFixed);
-        console.log('checkIsFixedMode result:', checkIsFixedMode(config));
 
         // 确保rules是数组
         const rules = Array.isArray(config.rules) ? config.rules : [];
-        console.log('Setting formRules with:', rules);
 
         // 创建完整的编辑配置对象，确保所有字段都被保留
         const fullConfig = {
@@ -344,7 +326,6 @@ export default function UnifiedRatioEditor({ refresh }) {
             rules: rules,
         };
 
-        console.log('Full config to edit:', fullConfig);
 
         // 如果有倍率值，计算对应的价格值用于显示
         const initialPriceValues = { input_price_usd: '', output_price_usd: '', input_price_cny: '', output_price_cny: '' };
@@ -408,31 +389,40 @@ export default function UnifiedRatioEditor({ refresh }) {
                 delete completionRatio[modelName];
 
                 // 保存配置
-                const requestQueue = [
-                    API.put('/api/option/', {
-                        key: 'ModelPrice',
-                        value: JSON.stringify(modelPrice, null, 2),
-                    }),
-                    API.put('/api/option/', {
-                        key: 'ModelRatio',
-                        value: JSON.stringify(modelRatio, null, 2),
-                    }),
-                    API.put('/api/option/', {
-                        key: 'CompletionRatio',
-                        value: JSON.stringify(completionRatio, null, 2),
-                    }),
+                const optionKeys = ['ModelPrice', 'ModelRatio', 'CompletionRatio'];
+                const optionValues = [
+                    JSON.stringify(modelPrice, null, 2),
+                    JSON.stringify(modelRatio, null, 2),
+                    JSON.stringify(completionRatio, null, 2),
                 ];
+                const requestQueue = optionKeys.map((key, index) =>
+                    API.put('/api/option/', { key, value: optionValues[index] })
+                );
 
-                const results = await Promise.all(requestQueue);
-                const allSuccess = results.every((r) => r.data.success);
+                const results = await Promise.allSettled(requestQueue);
 
-                if (allSuccess) {
+                // 分析每个请求的结果
+                const succeeded = [];
+                const failed = [];
+                results.forEach((result, index) => {
+                    if (result.status === 'fulfilled' && result.value.data.success) {
+                        succeeded.push(optionKeys[index]);
+                    } else {
+                        failed.push(optionKeys[index]);
+                    }
+                });
+
+                if (failed.length === 0) {
                     showSuccess(t('删除成功'));
                     loadConfigs();
                     // 通知父组件刷新以同步其他标签页的数据
                     if (refresh) {
                         refresh();
                     }
+                } else if (succeeded.length > 0) {
+                    // 部分成功，部分失败
+                    showError(t('删除部分失败') + `: ${t('成功')}: ${succeeded.join(', ')}; ${t('失败')}: ${failed.join(', ')}`);
+                    loadConfigs();
                 } else {
                     showError(t('删除失败，请重试'));
                 }
@@ -476,8 +466,6 @@ export default function UnifiedRatioEditor({ refresh }) {
         return { hasWarning: false };
     };
 
-    // 检查固定价格冲突
-    const [fixedPriceConflict, setFixedPriceConflict] = useState(null);
 
     const handleSubmit = async () => {
         const values = formRef.current?.formApi?.getValues();
@@ -582,31 +570,30 @@ export default function UnifiedRatioEditor({ refresh }) {
                 }
 
                 // 保存配置
-                const requestQueue = [];
-
-                requestQueue.push(
-                    API.put('/api/option/', {
-                        key: 'ModelPrice',
-                        value: JSON.stringify(modelPrice, null, 2),
-                    })
-                );
-                requestQueue.push(
-                    API.put('/api/option/', {
-                        key: 'ModelRatio',
-                        value: JSON.stringify(modelRatio, null, 2),
-                    })
-                );
-                requestQueue.push(
-                    API.put('/api/option/', {
-                        key: 'CompletionRatio',
-                        value: JSON.stringify(completionRatio, null, 2),
-                    })
+                const optionKeys = ['ModelPrice', 'ModelRatio', 'CompletionRatio'];
+                const optionValues = [
+                    JSON.stringify(modelPrice, null, 2),
+                    JSON.stringify(modelRatio, null, 2),
+                    JSON.stringify(completionRatio, null, 2),
+                ];
+                const requestQueue = optionKeys.map((key, index) =>
+                    API.put('/api/option/', { key, value: optionValues[index] })
                 );
 
-                const results = await Promise.all(requestQueue);
-                const allSuccess = results.every((r) => r.data.success);
+                const results = await Promise.allSettled(requestQueue);
 
-                if (allSuccess) {
+                // 分析每个请求的结果
+                const succeeded = [];
+                const failed = [];
+                results.forEach((result, index) => {
+                    if (result.status === 'fulfilled' && result.value.data.success) {
+                        succeeded.push(optionKeys[index]);
+                    } else {
+                        failed.push(optionKeys[index]);
+                    }
+                });
+
+                if (failed.length === 0) {
                     showSuccess(editingConfig ? t('更新成功') : t('创建成功'));
                     setVisible(false);
                     loadConfigs();
@@ -614,6 +601,10 @@ export default function UnifiedRatioEditor({ refresh }) {
                     if (refresh) {
                         refresh();
                     }
+                } else if (succeeded.length > 0) {
+                    // 部分成功，部分失败 - 数据可能处于不一致状态
+                    showError(t('保存部分失败，数据可能不一致') + `: ${t('成功')}: ${succeeded.join(', ')}; ${t('失败')}: ${failed.join(', ')}`);
+                    loadConfigs();
                 } else {
                     showError(t('保存失败，请重试'));
                 }

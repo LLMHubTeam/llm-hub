@@ -87,14 +87,19 @@ func Recharge(referenceId string, customerId string) (err error) {
 		}
 
 		// quota = topUp.Money * common.QuotaPerUnit
+		// Use decimal for precise quota calculation--LLM Hub
+		dMoney := decimal.NewFromFloat(topUp.Money)
 		// CNY 模式下，需要将人民币金额转换为 USD 等值额度--LLM Hub
-		quotaBase := topUp.Money
 		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
-			if operation_setting.Price > 0 {
-				quotaBase = quotaBase / operation_setting.Price
+			dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
+			if !dExchangeRate.GreaterThan(decimal.Zero) {
+				common.SysLog("[Recharge] invalid exchange rate configured (<=0), cannot compute quota for CNY mode")
+				return errors.New("汇率配置无效，无法计算充值额度")
 			}
+			dMoney = dMoney.Div(dExchangeRate)
 		}
-		quota = quotaBase * common.QuotaPerUnit
+		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+		quota = float64(dMoney.Mul(dQuotaPerUnit).IntPart())
 		err = tx.Model(&User{}).Where("id = ?", topUp.UserId).Updates(map[string]interface{}{"stripe_customer": customerId, "quota": gorm.Expr("quota + ?", quota)}).Error
 		if err != nil {
 			return err
@@ -286,9 +291,11 @@ func ManualCompleteTopUp(tradeNo string) error {
 			// CNY 模式下转换
 			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
 				dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
-				if dExchangeRate.GreaterThan(decimal.Zero) {
-					dMoney = dMoney.Div(dExchangeRate)
+				if !dExchangeRate.GreaterThan(decimal.Zero) {
+					common.SysLog("[ManualCompleteTopUp] invalid exchange rate configured (<=0), cannot compute quota for CNY mode (stripe)")
+					return errors.New("汇率配置无效，无法计算充值额度")
 				}
+				dMoney = dMoney.Div(dExchangeRate)
 			}
 			quotaToAdd = int(dMoney.Mul(dQuotaPerUnit).IntPart())
 		} else {
@@ -297,9 +304,11 @@ func ManualCompleteTopUp(tradeNo string) error {
 			// CNY 模式下转换
 			if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
 				dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
-				if dExchangeRate.GreaterThan(decimal.Zero) {
-					dAmount = dAmount.Div(dExchangeRate)
+				if !dExchangeRate.GreaterThan(decimal.Zero) {
+					common.SysLog("[ManualCompleteTopUp] invalid exchange rate configured (<=0), cannot compute quota for CNY mode (non-stripe)")
+					return errors.New("汇率配置无效，无法计算充值额度")
 				}
+				dAmount = dAmount.Div(dExchangeRate)
 			}
 			quotaToAdd = int(dAmount.Mul(dQuotaPerUnit).IntPart())
 		}
@@ -368,9 +377,11 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 		dAmount := decimal.NewFromInt(topUp.Amount)
 		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeCNY {
 			dExchangeRate := decimal.NewFromFloat(operation_setting.Price)
-			if dExchangeRate.GreaterThan(decimal.Zero) {
-				dAmount = dAmount.Div(dExchangeRate)
+			if !dExchangeRate.GreaterThan(decimal.Zero) {
+				common.SysLog("[RechargeCreem] invalid exchange rate configured (<=0), cannot compute quota for CNY mode")
+				return errors.New("汇率配置无效，无法计算充值额度")
 			}
+			dAmount = dAmount.Div(dExchangeRate)
 		}
 		quota = dAmount.IntPart()
 

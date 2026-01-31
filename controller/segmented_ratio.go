@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/gin-gonic/gin"
@@ -147,6 +148,15 @@ func DeleteSegmentedRatio(c *gin.Context) {
 		return
 	}
 
+	// Check if the model exists before proceeding
+	if _, exists := ratio_setting.GetSegmentedRatio(modelName); !exists {
+		c.JSON(http.StatusNotFound, gin.H{
+			"success": false,
+			"message": "未找到该模型的分段倍率配置",
+		})
+		return
+	}
+
 	// Save all segmented ratio configurations to database
 	// First, prepare the updated JSON without the deleted model
 	tempMap := ratio_setting.GetSegmentedRatioCopy()
@@ -257,6 +267,11 @@ func ImportSegmentedRatios(c *gin.Context) {
 	// Only update in-memory state after successful DB persistence
 	err = ratio_setting.UpdateSegmentedRatioByJSONString(validatedJSONStr)
 	if err != nil {
+		// Rollback: Restore the previous DB state
+		previousJSON := ratio_setting.SegmentedRatio2JSONString()
+		if rollbackErr := model.UpdateOption("SegmentedRatio", previousJSON); rollbackErr != nil {
+			common.SysError("Failed to rollback SegmentedRatio after memory update failure: " + rollbackErr.Error())
+		}
 		c.JSON(http.StatusBadRequest, gin.H{
 			"success": false,
 			"message": "导入分段倍率配置失败: " + err.Error(),

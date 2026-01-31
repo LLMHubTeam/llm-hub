@@ -62,7 +62,7 @@ export const CHANNEL_OPTIONS = [
   {
     value: 16,
     color: 'violet',
-    label: '智谱 ChatGLM（已经弃用，请使用智谱 GLM-4V）',
+    label: '智谱 ChatGLM（已弃用，请使用「智谱」渠道）',
   },
   {
     value: 26,

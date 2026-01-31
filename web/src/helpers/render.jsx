@@ -937,15 +937,23 @@ export function renderQuotaWithAmount(amount) {
 }
 
 /**
- * 根据当前语言获取有效的货币显示类型
- * 中文使用 CNY，非中文使用 USD--LLM Hub
+ * 根据后端配置和当前语言获取有效的货币显示类型
+ * 优先使用后端配置，如果未设置则根据语言选择默认值（中文CNY，非中文USD）--LLM Hub
  * @returns {string} - 'USD', 'CNY', 'CUSTOM', 或 'TOKENS'
  */
 export function getEffectiveQuotaDisplayType() {
+  // 首先检查后端配置的 quota_display_type
+  const configuredType = localStorage.getItem('quota_display_type');
+  
+  // 如果后端配置了 TOKENS 或 CUSTOM，直接使用
+  if (configuredType === 'TOKENS' || configuredType === 'CUSTOM') {
+    return configuredType;
+  }
+  
+  // 对于 USD/CNY，根据语言覆盖：中文用CNY，非中文用USD
   const currentLang = i18next.language || 'en';
   const isChinese = currentLang.startsWith('zh');
   
-  // 根据语言覆盖货币类型：中文用CNY，非中文用USD
   if (isChinese) {
     return 'CNY';
   } else {

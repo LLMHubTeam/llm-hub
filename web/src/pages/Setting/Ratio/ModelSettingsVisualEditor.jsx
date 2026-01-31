@@ -1,101 +1,101 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
-    Table,
-    Button,
-    Input,
-    Modal,
-    Form,
-    Space,
-    RadioGroup,
-    Radio,
-    Checkbox,
-    Tag,
+  Table,
+  Button,
+  Input,
+  Modal,
+  Form,
+  Space,
+  RadioGroup,
+  Radio,
+  Checkbox,
+  Tag,
 } from '@douyinfe/semi-ui';
 import {
-    IconDelete,
-    IconPlus,
-    IconSearch,
-    IconSave,
-    IconEdit,
+  IconDelete,
+  IconPlus,
+  IconSearch,
+  IconSave,
+  IconEdit,
 } from '@douyinfe/semi-icons';
 import { API, showError, showSuccess, getQuotaPerUnit } from '../../../helpers';
 import { useTranslation } from 'react-i18next';
 
 export default function ModelSettingsVisualEditor(props) {
-    const { t } = useTranslation();
-    const [models, setModels] = useState([]);
-    const [visible, setVisible] = useState(false);
-    const [isEditMode, setIsEditMode] = useState(false);
-    const [currentModel, setCurrentModel] = useState(null);
-    const [searchText, setSearchText] = useState('');
-    const [currentPage, setCurrentPage] = useState(1);
-    const [loading, setLoading] = useState(false);
-    const [pricingMode, setPricingMode] = useState('per-token'); // 'per-token' or 'per-request'
-    const [pricingSubMode, setPricingSubMode] = useState('ratio'); // 'ratio' or 'token-price'
-    const [conflictOnly, setConflictOnly] = useState(false);
-    const formRef = useRef(null);
-    const pageSize = 10;
-    const quotaPerUnit = getQuotaPerUnit();
+  const { t } = useTranslation();
+  const [models, setModels] = useState([]);
+  const [visible, setVisible] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [currentModel, setCurrentModel] = useState(null);
+  const [searchText, setSearchText] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [pricingMode, setPricingMode] = useState('per-token'); // 'per-token' or 'per-request'
+  const [pricingSubMode, setPricingSubMode] = useState('ratio'); // 'ratio' or 'token-price'
+  const [conflictOnly, setConflictOnly] = useState(false);
+  const formRef = useRef(null);
+  const pageSize = 10;
+  const quotaPerUnit = getQuotaPerUnit();
 
-    useEffect(() => {
-        try {
-            const modelPrice = JSON.parse(props.options.ModelPrice || '{}');
-            const modelRatio = JSON.parse(props.options.ModelRatio || '{}');
-            const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
+  useEffect(() => {
+    try {
+      const modelPrice = JSON.parse(props.options.ModelPrice || '{}');
+      const modelRatio = JSON.parse(props.options.ModelRatio || '{}');
+      const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
 
-            // 合并所有模型名称
-            const modelNames = new Set([
-                ...Object.keys(modelPrice),
-                ...Object.keys(modelRatio),
-                ...Object.keys(completionRatio),
-            ]);
+      // 合并所有模型名称
+      const modelNames = new Set([
+        ...Object.keys(modelPrice),
+        ...Object.keys(modelRatio),
+        ...Object.keys(completionRatio),
+      ]);
 
-            const modelData = Array.from(modelNames).map((name) => {
-                const price = modelPrice[name] === undefined ? '' : modelPrice[name];
-                const ratio = modelRatio[name] === undefined ? '' : modelRatio[name];
-                const comp =
-                    completionRatio[name] === undefined ? '' : completionRatio[name];
+      const modelData = Array.from(modelNames).map((name) => {
+        const price = modelPrice[name] === undefined ? '' : modelPrice[name];
+        const ratio = modelRatio[name] === undefined ? '' : modelRatio[name];
+        const comp =
+          completionRatio[name] === undefined ? '' : completionRatio[name];
 
-                return {
-                    name,
-                    price,
-                    ratio,
-                    completionRatio: comp,
-                    hasConflict: price !== '' && (ratio !== '' || comp !== ''),
-                };
-            });
-
-            setModels(modelData);
-        } catch (error) {
-            console.error('JSON解析错误:', error);
-        }
-    }, [props.options]);
-
-    // 首先声明分页相关的工具函数
-    const getPagedData = (data, currentPage, pageSize) => {
-        const start = (currentPage - 1) * pageSize;
-        const end = start + pageSize;
-        return data.slice(start, end);
-    };
-
-    // 在 return 语句之前，先处理过滤和分页逻辑
-    const filteredModels = models.filter((model) => {
-        const keywordMatch = searchText ? model.name.includes(searchText) : true;
-        const conflictMatch = conflictOnly ? model.hasConflict : true;
-        return keywordMatch && conflictMatch;
-    });
-
-    // 然后基于过滤后的数据计算分页数据
-    const pagedData = getPagedData(filteredModels, currentPage, pageSize);
-
-    const SubmitData = async () => {
-        setLoading(true);
-        const output = {
-            ModelPrice: {},
-            ModelRatio: {},
-            CompletionRatio: {},
+        return {
+          name,
+          price,
+          ratio,
+          completionRatio: comp,
+          hasConflict: price !== '' && (ratio !== '' || comp !== ''),
         };
-        let currentConvertModelName = '';
+      });
+
+      setModels(modelData);
+    } catch (error) {
+      console.error('JSON解析错误:', error);
+    }
+  }, [props.options]);
+
+  // 首先声明分页相关的工具函数
+  const getPagedData = (data, currentPage, pageSize) => {
+    const start = (currentPage - 1) * pageSize;
+    const end = start + pageSize;
+    return data.slice(start, end);
+  };
+
+  // 在 return 语句之前，先处理过滤和分页逻辑
+  const filteredModels = models.filter((model) => {
+    const keywordMatch = searchText ? model.name.includes(searchText) : true;
+    const conflictMatch = conflictOnly ? model.hasConflict : true;
+    return keywordMatch && conflictMatch;
+  });
+
+  // 然后基于过滤后的数据计算分页数据
+  const pagedData = getPagedData(filteredModels, currentPage, pageSize);
+
+  const SubmitData = async () => {
+    setLoading(true);
+    const output = {
+      ModelPrice: {},
+      ModelRatio: {},
+      CompletionRatio: {},
+    };
+    let currentConvertModelName = '';
 
         try {
             // 数据转换
@@ -129,29 +129,27 @@ export default function ModelSettingsVisualEditor(props) {
             });
 
             // 批量处理请求
-            const results = await Promise.all(requestQueue);
+            const results = await Promise.allSettled(requestQueue);
 
-            // 验证结果
-            if (requestQueue.length === 1) {
-                if (results.includes(undefined)) return;
-            } else if (requestQueue.length > 1) {
-                if (results.includes(undefined)) {
-                    return showError('部分保存失败，请重试');
+            // 检查是否有失败的请求
+            const failedResults = results.filter((result) => result.status === 'rejected');
+            if (failedResults.length > 0) {
+                console.error('请求失败:', failedResults);
+                return showError(t('部分保存失败，请重试'));
+            }
+
+            // 检查每个成功请求的响应结果
+            for (const result of results) {
+                if (result.status === 'fulfilled' && !result.value.data.success) {
+                    return showError(result.value.data.message);
                 }
             }
 
-            // 检查每个请求的结果
-            for (const res of results) {
-                if (!res.data.success) {
-                    return showError(res.data.message);
-                }
-            }
-
-            showSuccess('保存成功');
+            showSuccess(t('保存成功'));
             props.refresh();
         } catch (error) {
             console.error('保存失败:', error);
-            showError('保存失败，请重试');
+            showError(t('保存失败，请重试'));
         } finally {
             setLoading(false);
         }
@@ -236,7 +234,7 @@ export default function ModelSettingsVisualEditor(props) {
 
     const updateModel = (name, field, value) => {
         if (isNaN(value)) {
-            showError('请输入数字');
+            showError(t('请输入数字'));
             return;
         }
         setModels((prev) =>
@@ -264,8 +262,8 @@ export default function ModelSettingsVisualEditor(props) {
         completionTokenPrice,
     ) => {
         if (isNaN(modelTokenPrice) || !isFinite(modelTokenPrice) || modelTokenPrice === 0) {
-            showError('模型价格不能为0');
-            return '';
+            showError(t('模型价格不能为0'));
+            return null;
         }
         return completionTokenPrice / modelTokenPrice;
     };
@@ -314,13 +312,18 @@ export default function ModelSettingsVisualEditor(props) {
     };
 
     const addOrUpdateModel = (values) => {
-        // Check if we're editing an existing model or adding a new one
-        const existingModelIndex = models.findIndex(
-            (model) => model.name === values.name,
-        );
+        // Use isEditMode to determine the intended operation, not whether the name exists
+        if (isEditMode) {
+            // Update existing model - find by name
+            const existingModelIndex = models.findIndex(
+                (model) => model.name === values.name,
+            );
 
-        if (existingModelIndex >= 0) {
-            // Update existing model
+            if (existingModelIndex < 0) {
+                showError(t('模型不存在'));
+                return;
+            }
+
             setModels((prev) =>
                 prev.map((model, index) => {
                     if (index !== existingModelIndex) return model;
@@ -339,8 +342,7 @@ export default function ModelSettingsVisualEditor(props) {
             setVisible(false);
             showSuccess(t('更新成功'));
         } else {
-            // Add new model
-            // Check if model name already exists
+            // Add new model - check for duplicate name first
             if (models.some((model) => model.name === values.name)) {
                 showError(t('模型名称已存在'));
                 return;
@@ -495,6 +497,12 @@ export default function ModelSettingsVisualEditor(props) {
                 }}
                 onOk={() => {
                     if (currentModel) {
+                        // Validate that model name exists
+                        if (!currentModel.name || currentModel.name.trim() === '') {
+                            showError(t('模型名称不能为空'));
+                            return;
+                        }
+
                         // If we're in token price mode, make sure ratio values are properly set
                         const valuesToSave = { ...currentModel };
 
@@ -503,24 +511,27 @@ export default function ModelSettingsVisualEditor(props) {
                             pricingSubMode === 'token-price' &&
                             currentModel.tokenPrice
                         ) {
-                            // Calculate and set ratio from token price
+                            // Calculate and set ratio from token price using existing helper
                             const tokenPrice = parseFloat(currentModel.tokenPrice);
-                            valuesToSave.ratio = (tokenPrice / 2).toString();
+                            valuesToSave.ratio = calculateRatioFromTokenPrice(tokenPrice).toString();
 
                             // Calculate and set completion ratio if both token prices are available
                             if (
                                 currentModel.completionTokenPrice &&
                                 currentModel.tokenPrice
                             ) {
-                                const completionPrice = parseFloat(
-                                    currentModel.completionTokenPrice,
-                                );
+                                const completionPrice = parseFloat(currentModel.completionTokenPrice);
                                 const modelPrice = parseFloat(currentModel.tokenPrice);
-                                if (modelPrice > 0) {
-                                    valuesToSave.completionRatio = (
-                                        completionPrice / modelPrice
-                                    ).toString();
+                                const completionRatio = calculateCompletionRatioFromPrices(modelPrice, completionPrice);
+                                if (completionRatio !== null) {
+                                    valuesToSave.completionRatio = completionRatio.toString();
+                                } else {
+                                    // Clear completionRatio when calculation fails to prevent stale values
+                                    valuesToSave.completionRatio = '';
                                 }
+                            } else {
+                                // Clear completionRatio when token prices are not available
+                                valuesToSave.completionRatio = '';
                             }
                         }
 

@@ -166,7 +166,7 @@ func RequestCreemPay(c *gin.Context) {
 	creemAdaptor.RequestPay(c, &req)
 }
 
-// CreemWebhookEvent 新的Creem Webhook结构体，匹配实际的webhook数据格式
+// 新的Creem Webhook结构体，匹配实际的webhook数据格式
 type CreemWebhookEvent struct {
 	Id        string `json:"id"`
 	EventType string `json:"eventType"`
@@ -227,7 +227,7 @@ type CreemWebhookEvent struct {
 	} `json:"object"`
 }
 
-// CreemWebhookData 保留旧的结构体作为兼容
+// 保留旧的结构体作为兼容
 type CreemWebhookData struct {
 	Type string `json:"type"`
 	Data struct {

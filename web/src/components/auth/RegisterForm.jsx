@@ -116,31 +116,31 @@ const RegisterForm = () => {
   const [showEmailVerification, setShowEmailVerification] = useState(false);
 
     // 检查是否启用自动 OIDC 重定向--LLM Hub
-    // 行104-130
-    const shouldAutoRedirectToOIDC = () => {
-        // 检查 URL 参数是否包含 auto_oidc=true
-        const autoOidcParam = searchParams.get('auto_oidc');
-        if (autoOidcParam === 'true') {
-            return true;
-        }
+  const shouldAutoRedirectToOIDC = () => {
+    // 检查 URL 参数是否包含 auto_oidc=true
+    const autoOidcParam = searchParams.get('auto_oidc');
+    if (autoOidcParam === 'true') {
+      return true;
+    }
 
-        // 检查 localStorage 中是否设置了自动重定向偏好
-        const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
-        if (autoOidcPreference === 'true') {
-            return true;
-        }
+    // 检查 localStorage 中是否设置了自动重定向偏好
+    const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
+    if (autoOidcPreference === 'true') {
+      return true;
+    }
 
-        // 检查是否是唯一可用的注册方式
-        const availableRegisterMethods = [
-            status.github_oauth,
-            status.wechat_login,
-            status.linuxdo_oauth,
-            status.telegram_oauth,
-            true // 邮箱注册总是可用
-        ].filter(Boolean);
+    // 检查是否是唯一可用的注册方式
+    const availableRegisterMethods = [
+        status.github_oauth,
+        status.discord_oauth,
+        status.wechat_login,
+        status.linuxdo_oauth,
+        status.telegram_oauth,
+        status.email_verification // 邮箱注册根据配置决定
+    ].filter(Boolean);
 
-        return status.oidc_enabled && availableRegisterMethods.length === 1;
-    };
+    return status.oidc_enabled && availableRegisterMethods.length === 0;
+  };
 
   useEffect(() => {
     setShowEmailVerification(!!status?.email_verification);
@@ -178,6 +178,7 @@ const RegisterForm = () => {
     // 自动 OIDC 重定向逻辑--LLM Hub
     // 行164-193
     useEffect(() => {
+        let timer;
         if (
             status.oidc_enabled &&
             status.oidc_authorization_endpoint &&
@@ -189,11 +190,13 @@ const RegisterForm = () => {
             setOidcLoading(true);
 
             // 添加短暂延迟，确保页面已完全加载
-            setTimeout(() => {
+            timer = setTimeout(() => {
                 try {
                     onOIDCClicked(
                         status.oidc_authorization_endpoint,
-                        status.oidc_client_id
+                        status.oidc_client_id,
+                        false,
+                        { shouldLogout: true }
                     );
                 } catch (error) {
                     console.error('自动 OIDC 重定向失败:', error);
@@ -203,6 +206,11 @@ const RegisterForm = () => {
                 }
             }, 500);
         }
+        return () => {
+            if (timer) {
+                clearTimeout(timer);
+            }
+        };
     }, [status, autoRedirectTriggered, searchParams, t]);
 
   const onWeChatLoginClicked = () => {
