@@ -407,7 +407,7 @@ const Home = () => {
 
                     <div className="models-showcase">
                         <p className="models-title">
-                            {t('探索 GPT-5、Claude Opus 4.1、Grok 4、Gemini 2.5 Pro 等全球顶尖大模型')}
+                            {t('探索 GPT-5.2、Claude Opus 4.5、Gemini 3 Pro、Grok 4.1 等全球顶尖大模型')}
                         </p>
                         <div className="models-grid" role="list" aria-label={t('支持的AI模型')}>
                             {MODEL_ICONS.map((Icon, index) => (
