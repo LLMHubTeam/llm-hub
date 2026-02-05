@@ -64,18 +64,18 @@ func GetTopUpInfo(c *gin.Context) {
 
 type EpayRequest struct {
 	Amount        int64  `json:"amount"`
+	CurrencyType  string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 	PaymentMethod string `json:"payment_method"`
 	TopUpCode     string `json:"top_up_code"`
-	CurrencyType  string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
 }
 
 type AmountRequest struct {
 	Amount       int64  `json:"amount"`
-	TopUpCode    string `json:"top_up_code"`
 	CurrencyType string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
+	TopUpCode    string `json:"top_up_code"`
 }
 
-// isValidCurrencyType validates the currency type input
+// isValidCurrencyType validates the currency type input--LLM Hub
 // Valid values: empty string (use backend default), "USD", "CNY"
 func isValidCurrencyType(currencyType string) bool {
 	return currencyType == "" || currencyType == "USD" || currencyType == "CNY"
@@ -112,7 +112,6 @@ func getPayMoney(amount int64, group string, currencyType string) float64 {
 	}
 
 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
-
 	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
 	effectiveDisplayType := currencyType
 	if effectiveDisplayType == "" {

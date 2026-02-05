@@ -180,11 +180,11 @@ export const useModelPricingData = () => {
     return `$${priceInUSD.toFixed(3)}`;
   };
 
+  // const setModelsFormat = (models, groupRatio, vendorMap) => {
   // sortOrder 参数从 API 动态获取，空数组时使用默认排序--LLM Hub
   const setModelsFormat = (models, groupRatio, vendorMap, sortOrder = []) => {
     // 如果 API 返回空数组，使用默认排序配置
     const customSortOrder = sortOrder.length > 0 ? sortOrder : defaultSortOrder;
-
     for (let i = 0; i < models.length; i++) {
       const m = models[i];
       m.key = m.model_name;

@@ -263,6 +263,7 @@ export default function ModelSettingsVisualEditor(props) {
         modelTokenPrice,
         completionTokenPrice,
     ) => {
+        // if (!modelTokenPrice || modelTokenPrice === '0') {
         if (isNaN(modelTokenPrice) || !isFinite(modelTokenPrice) || modelTokenPrice === 0) {
             showError('模型价格不能为0');
             return '';
