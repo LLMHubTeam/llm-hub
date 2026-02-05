@@ -57,7 +57,7 @@ const SiderBar = ({ onNavigate = () => {} }) => {
         className:
           localStorage.getItem('enable_data_export') === 'true'
             ? ''
-            : 'tableHiddle',
+            : 'tableHidden',
       },
       {
         text: t('令牌管理'),
@@ -76,14 +76,14 @@ const SiderBar = ({ onNavigate = () => {} }) => {
         className:
           localStorage.getItem('enable_drawing') === 'true'
             ? ''
-            : 'tableHiddle',
+            : 'tableHidden',
       },
       {
         text: t('任务日志'),
         itemKey: 'task',
         to: '/task',
         className:
-          localStorage.getItem('enable_task') === 'true' ? '' : 'tableHiddle',
+          localStorage.getItem('enable_task') === 'true' ? '' : 'tableHidden',
       },
     ];
 
@@ -131,37 +131,37 @@ const SiderBar = ({ onNavigate = () => {} }) => {
         text: t('渠道管理'),
         itemKey: 'channel',
         to: '/channel',
-        className: isAdmin() ? '' : 'tableHiddle',
+        className: isAdmin() ? '' : 'tableHidden',
       },
       {
         text: t('模型管理'),
         itemKey: 'models',
         to: '/console/models',
-        className: isAdmin() ? '' : 'tableHiddle',
+        className: isAdmin() ? '' : 'tableHidden',
       },
       {
         text: t('模型部署'),
         itemKey: 'deployment',
         to: '/deployment',
-        className: isAdmin() ? '' : 'tableHiddle',
+        className: isAdmin() ? '' : 'tableHidden',
       },
       {
         text: t('兑换码管理'),
         itemKey: 'redemption',
         to: '/redemption',
-        className: isAdmin() ? '' : 'tableHiddle',
+        className: isAdmin() ? '' : 'tableHidden',
       },
       {
         text: t('用户管理'),
         itemKey: 'user',
         to: '/user',
-        className: isAdmin() ? '' : 'tableHiddle',
+        className: isAdmin() ? '' : 'tableHidden',
       },
       {
         text: t('系统设置'),
         itemKey: 'setting',
         to: '/setting',
-        className: isRoot() ? '' : 'tableHiddle',
+        className: isRoot() ? '' : 'tableHidden',
       },
     ];
 
@@ -283,7 +283,7 @@ const SiderBar = ({ onNavigate = () => {} }) => {
   // 渲染自定义菜单项
   const renderNavItem = (item) => {
     // 跳过隐藏的项目
-    if (item.className === 'tableHiddle') return null;
+    if (item.className === 'tableHidden') return null;
 
     const isSelected = selectedKeys.includes(item.itemKey);
     const textColor = isSelected ? SELECTED_COLOR : 'inherit';

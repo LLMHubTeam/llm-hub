@@ -62,18 +62,41 @@ export default function ModelRatioNotSetEditor(props) {
   }, []);
 
   useEffect(() => {
-    try {
-      const modelPrice = JSON.parse(props.options.ModelPrice || '{}');
-      const modelRatio = JSON.parse(props.options.ModelRatio || '{}');
-      const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
+    // 异步加载未设置的模型数据--LLM Hub
+    const loadUnsetModels = async () => {
+      try {
+        const modelPrice = JSON.parse(props.options.ModelPrice || '{}');
+        const modelRatio = JSON.parse(props.options.ModelRatio || '{}');
+        const completionRatio = JSON.parse(props.options.CompletionRatio || '{}');
 
-      // 找出所有未设置价格和倍率的模型
-      const unsetModels = enabledModels.filter((modelName) => {
-        const hasPrice = modelPrice[modelName] !== undefined;
-        const hasRatio = modelRatio[modelName] !== undefined;
+        // 获取分段倍率配置--LLM Hub
+        // 行72-96
+        let segmentedRatioModels = new Set();
+        try {
+          const segmentedRes = await API.get('/api/segmented_ratio/');
+          if (segmentedRes.data.success) {
+            const configs = segmentedRes.data.data || {};
+            Object.entries(configs).forEach(([modelName, config]) => {
+              if (config?.enabled) {
+                segmentedRatioModels.add(modelName);
+              }
+            });
+          }
+        } catch (error) {
+          console.error(t('获取分段倍率配置失败:'), error);
+        }
 
-        // 如果模型没有价格或者没有倍率设置，则显示
-        return !hasPrice && !hasRatio;
+        // 找出所有未设置价格和倍率的模型
+        const unsetModels = enabledModels.filter((modelName) => {
+          const hasPrice = modelPrice[modelName] !== undefined;
+          const hasRatio = modelRatio[modelName] !== undefined;
+          // 检查当前模型是否具有完成比例数据--LLM Hub
+          const hasCompletionRatio = completionRatio[modelName] !== undefined;
+          // 检查当前模型是否在分段比例模型集合中--LLM Hub
+          const hasSegmentedRatio = segmentedRatioModels.has(modelName);
+
+        // 如果模型没有价格或者没有倍率设置，则显示--LLM Hub
+        return !hasPrice && !hasRatio && !hasCompletionRatio && !hasSegmentedRatio;
       });
 
       // 创建模型数据
@@ -90,6 +113,10 @@ export default function ModelRatioNotSetEditor(props) {
     } catch (error) {
       console.error(t('JSON解析错误:'), error);
     }
+    // 加载未设置的模型数据--LLM Hub
+    };
+
+    loadUnsetModels();
   }, [props.options, enabledModels]);
 
   // 首先声明分页相关的工具函数
@@ -191,6 +218,7 @@ export default function ModelRatioNotSetEditor(props) {
     {
       title: t('模型名称'),
       dataIndex: 'name',
+      width: 360, // 设置一个宽度，防止名称过长时表格布局被破坏
       key: 'name',
     },
     {

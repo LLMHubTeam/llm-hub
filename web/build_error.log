@@ -1,0 +1,20 @@
+
+> react-template@0.1.0 build
+> vite build
+
+vite v7.1.11 building for production...
+transforming...
+✓ 2 modules transformed.
+✗ Build failed in 83ms
+error during build:
+[commonjs--resolver] Missing "./dist/css/semi.css" specifier in "@douyinfe/semi-ui" package
+    at e (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:8837:8)
+    at n (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:8849:14)
+    at o (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:8877:10)
+    at resolveExportsOrImports (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:11883:45)
+    at resolveDeepImport (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:11897:22)
+    at tryNodeResolve (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:11772:70)
+    at Object.handler (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:11611:16)
+    at Object.handler (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/vite/dist/node/chunks/config.js:33950:13)
+    at file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/rollup/dist/es/shared/node-entry.js:22548:40
+    at async PluginDriver.hookFirstAndGetPlugin (file:///Users/yangbojun/IdeaProjects/llm-hub/web/node_modules/rollup/dist/es/shared/node-entry.js:22430:28)

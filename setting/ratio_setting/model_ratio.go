@@ -374,6 +374,9 @@ func InitRatioSettings() {
 	audioCompletionRatioMapMutex.Lock()
 	audioCompletionRatioMap = defaultAudioCompletionRatio
 	audioCompletionRatioMapMutex.Unlock()
+
+	// 初始化分段比率配置--LLM Hub
+	InitSegmentedRatio()
 }
 
 func GetModelPriceMap() map[string]float64 {
@@ -759,6 +762,18 @@ func GetImageRatio(name string) (float64, bool) {
 	return ratio, true
 }
 
+// GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
+// 行748-759
+func GetImageRatioCopy() map[string]float64 {
+	imageRatioMapMutex.RLock()
+	defer imageRatioMapMutex.RUnlock()
+	copyMap := make(map[string]float64, len(imageRatioMap))
+	for k, v := range imageRatioMap {
+		copyMap[k] = v
+	}
+	return copyMap
+}
+
 func AudioRatio2JSONString() string {
 	audioRatioMapMutex.RLock()
 	defer audioRatioMapMutex.RUnlock()
@@ -782,6 +797,18 @@ func UpdateAudioRatioByJSONString(jsonStr string) error {
 	return nil
 }
 
+// GetAudioRatioCopy 返回audioRatioMap的一个副本--LLM Hub
+// 行 783-794
+func GetAudioRatioCopy() map[string]float64 {
+	audioRatioMapMutex.RLock()
+	defer audioRatioMapMutex.RUnlock()
+	copyMap := make(map[string]float64, len(audioRatioMap))
+	for k, v := range audioRatioMap {
+		copyMap[k] = v
+	}
+	return copyMap
+}
+
 func AudioCompletionRatio2JSONString() string {
 	audioCompletionRatioMapMutex.RLock()
 	defer audioCompletionRatioMapMutex.RUnlock()
@@ -802,6 +829,18 @@ func UpdateAudioCompletionRatioByJSONString(jsonStr string) error {
 	audioCompletionRatioMapMutex.Unlock()
 	InvalidateExposedDataCache()
 	return nil
+}
+
+// GetAudioCompletionRatioCopy 返回audioCompletionRatioMap的一个副本--LLM Hub
+// 817-828
+func GetAudioCompletionRatioCopy() map[string]float64 {
+	audioCompletionRatioMapMutex.RLock()
+	defer audioCompletionRatioMapMutex.RUnlock()
+	copyMap := make(map[string]float64, len(audioCompletionRatioMap))
+	for k, v := range audioCompletionRatioMap {
+		copyMap[k] = v
+	}
+	return copyMap
 }
 
 func GetModelRatioCopy() map[string]float64 {
@@ -863,6 +902,14 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 	modelRatio, success, _ := GetModelRatio(model)
 	if success {
 		return modelRatio, false, true
+	}
+	// 检查模型是否已配置分段比例--LLM Hub
+	// 889-896
+	_, exists := GetSegmentedRatio(model)
+	if exists {
+		// Return a placeholder value to indicate the model is configured
+		// The actual ratio will be determined by EvaluateSegmentedRatio at runtime
+		return 0, false, true
 	}
 	return 37.5, false, false
 }

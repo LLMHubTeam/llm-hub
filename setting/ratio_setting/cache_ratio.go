@@ -62,6 +62,7 @@ var defaultCacheRatio = map[string]float64{
 	"claude-opus-4-5-20251101-thinking":   0.1,
 }
 
+// defaultCreateCacheRatio 定义了不同Claude模型的默认缓存创建比例--LLM Hub
 var defaultCreateCacheRatio = map[string]float64{
 	"claude-3-sonnet-20240229":            1.25,
 	"claude-3-opus-20240229":              1.25,
@@ -82,6 +83,19 @@ var defaultCreateCacheRatio = map[string]float64{
 	"claude-sonnet-4-5-20250929-thinking": 1.25,
 	"claude-opus-4-5-20251101":            1.25,
 	"claude-opus-4-5-20251101-thinking":   1.25,
+	"claude-opus-4.5":                     1.25,
+	"claude-opus-4.5-thinking":            1.25,
+	"claude-opus-4.1":                     1.25,
+	"claude-opus-4.1-thinking":            1.25,
+	"claude-opus-4":                       1.25,
+	"claude-opus-4-thinking":              1.25,
+	"claude-sonnet-4.5":                   1.25,
+	"claude-sonnet-4.5-thinking":          1.25,
+	"claude-sonnet-4":                     1.25,
+	"claude-sonnet-4-thinking":            1.25,
+	"claude-haiku-4.5":                    1.25,
+	"claude-haiku-3.5":                    1.25,
+	"claude-haiku-3":                      1.25,
 }
 
 //var defaultCreateCacheRatio = map[string]float64{}
@@ -144,6 +158,26 @@ func GetCacheRatioCopy() map[string]float64 {
 	copyMap := make(map[string]float64, len(cacheRatioMap))
 	for k, v := range cacheRatioMap {
 		copyMap[k] = v
+	}
+	return copyMap
+}
+
+// GetCreateCacheRatioCopy 返回默认缓存创建比率映射表的副本（5分钟缓存）--LLM Hub
+func GetCreateCacheRatioCopy() map[string]float64 {
+	copyMap := make(map[string]float64, len(defaultCreateCacheRatio))
+	for k, v := range defaultCreateCacheRatio {
+		copyMap[k] = v
+	}
+	return copyMap
+}
+
+// GetCreateCacheRatio1hCopy 返回默认缓存创建比率映射表的副本（1小时缓存）--LLM Hub
+// The 1h cache creation ratio is calculated as 5m ratio * 1.6 (6 / 3.75)
+func GetCreateCacheRatio1hCopy() map[string]float64 {
+	const claudeCacheCreation1hMultiplier = 6.0 / 3.75 // ≈ 1.6
+	copyMap := make(map[string]float64, len(defaultCreateCacheRatio))
+	for k, v := range defaultCreateCacheRatio {
+		copyMap[k] = v * claudeCacheCreation1hMultiplier
 	}
 	return copyMap
 }
