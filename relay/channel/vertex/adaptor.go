@@ -24,9 +24,9 @@ import (
 )
 
 const (
-	RequestModeClaude     = 1
-	RequestModeGemini     = 2
-	RequestModeOpenSource = 3
+	RequestModeClaude = 1
+	RequestModeGemini = 2
+	RequestModeLlama  = 3
 )
 
 var claudeModelMap = map[string]string{
@@ -115,7 +115,7 @@ func (a *Adaptor) Init(info *relaycommon.RelayInfo) {
 	} else if strings.Contains(info.UpstreamModelName, "llama") ||
 		// open source models
 		strings.Contains(info.UpstreamModelName, "-maas") {
-		a.RequestMode = RequestModeOpenSource
+		a.RequestMode = RequestModeLlama
 	} else {
 		a.RequestMode = RequestModeGemini
 	}
@@ -166,9 +166,10 @@ func (a *Adaptor) getRequestUrl(info *relaycommon.RelayInfo, modelName, suffix s
 					suffix,
 				), nil
 			}
-		} else if a.RequestMode == RequestModeOpenSource {
+		} else if a.RequestMode == RequestModeLlama {
 			return fmt.Sprintf(
-				"https://aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/endpoints/openapi/chat/completions",
+				"https://%s-aiplatform.googleapis.com/v1beta1/projects/%s/locations/%s/endpoints/openapi/chat/completions",
+				region,
 				adc.ProjectID,
 				region,
 			), nil
@@ -241,7 +242,7 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 			model = v
 		}
 		return a.getRequestUrl(info, model, suffix)
-	} else if a.RequestMode == RequestModeOpenSource {
+	} else if a.RequestMode == RequestModeLlama {
 		return a.getRequestUrl(info, "", "")
 	}
 	return "", errors.New("unsupported request mode")
@@ -339,7 +340,7 @@ func (a *Adaptor) ConvertOpenAIRequest(c *gin.Context, info *relaycommon.RelayIn
 		}
 		c.Set("request_model", request.Model)
 		return geminiRequest, nil
-	} else if a.RequestMode == RequestModeOpenSource {
+	} else if a.RequestMode == RequestModeLlama {
 		return request, nil
 	}
 	return nil, errors.New("unsupported request mode")
@@ -374,7 +375,7 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 			} else {
 				return gemini.GeminiChatStreamHandler(c, info, resp)
 			}
-		case RequestModeOpenSource:
+		case RequestModeLlama:
 			return openai.OaiStreamHandler(c, info, resp)
 		}
 	} else {
@@ -390,7 +391,7 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 				}
 				return gemini.GeminiChatHandler(c, info, resp)
 			}
-		case RequestModeOpenSource:
+		case RequestModeLlama:
 			return openai.OpenaiHandler(c, info, resp)
 		}
 	}

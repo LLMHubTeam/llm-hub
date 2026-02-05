@@ -5,12 +5,11 @@
   "type": "module",
   "dependencies": {
     "@douyinfe/semi-icons": "^2.63.1",
-    "@douyinfe/semi-ui": "^2.90.13",
+    "@douyinfe/semi-ui": "^2.69.1",
     "@lobehub/icons": "^2.43.1",
     "@visactor/react-vchart": "~1.8.8",
     "@visactor/vchart": "~1.8.8",
     "@visactor/vchart-semi-theme": "~1.8.8",
-    "antd": "^6.2.3",
     "axios": "1.12.0",
     "clsx": "^2.1.1",
     "country-flag-icons": "^1.5.19",
@@ -75,7 +74,6 @@
     ]
   },
   "devDependencies": {
-    "@douyinfe/semi-theme-default": "^2.90.13",
     "@douyinfe/vite-plugin-semi": "^2.74.0-alpha.6",
     "@so1ve/prettier-config": "^3.1.0",
     "@vitejs/plugin-react": "^4.2.1",

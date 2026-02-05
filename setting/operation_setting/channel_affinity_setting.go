@@ -18,8 +18,6 @@ type ChannelAffinityRule struct {
 	ValueRegex string `json:"value_regex"`
 	TTLSeconds int    `json:"ttl_seconds"`
 
-	SkipRetryOnFailure bool `json:"skip_retry_on_failure,omitempty"`
-
 	IncludeUsingGroup bool `json:"include_using_group"`
 	IncludeRuleName   bool `json:"include_rule_name"`
 }
@@ -33,40 +31,11 @@ type ChannelAffinitySetting struct {
 }
 
 var channelAffinitySetting = ChannelAffinitySetting{
-	Enabled:           true,
+	Enabled:           false,
 	SwitchOnSuccess:   true,
 	MaxEntries:        100_000,
 	DefaultTTLSeconds: 3600,
-	Rules: []ChannelAffinityRule{
-		{
-			Name:       "codex trace",
-			ModelRegex: []string{"^gpt-.*$"},
-			PathRegex:  []string{"/v1/responses"},
-			KeySources: []ChannelAffinityKeySource{
-				{Type: "gjson", Path: "prompt_cache_key"},
-			},
-			ValueRegex:         "",
-			TTLSeconds:         0,
-			SkipRetryOnFailure: false,
-			IncludeUsingGroup:  true,
-			IncludeRuleName:    true,
-			UserAgentInclude:   nil,
-		},
-		{
-			Name:       "claude code trace",
-			ModelRegex: []string{"^claude-.*$"},
-			PathRegex:  []string{"/v1/messages"},
-			KeySources: []ChannelAffinityKeySource{
-				{Type: "gjson", Path: "metadata.user_id"},
-			},
-			ValueRegex:         "",
-			TTLSeconds:         0,
-			SkipRetryOnFailure: false,
-			IncludeUsingGroup:  true,
-			IncludeRuleName:    true,
-			UserAgentInclude:   nil,
-		},
-	},
+	Rules:             []ChannelAffinityRule{},
 }
 
 func init() {
