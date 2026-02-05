@@ -52,7 +52,7 @@ export const CHANNEL_OPTIONS = [
   {
     value: 17,
     color: 'orange',
-    label: '阿里云百炼',
+    label: '阿里通义千问',
   },
   {
     value: 18,
@@ -67,7 +67,7 @@ export const CHANNEL_OPTIONS = [
   {
     value: 26,
     color: 'purple',
-    label: '智谱',
+    label: '智谱 GLM-4V',
   },
   {
     value: 27,
@@ -118,7 +118,7 @@ export const CHANNEL_OPTIONS = [
   {
     value: 45,
     color: 'blue',
-    label: '火山方舟',
+    label: '字节火山方舟、豆包通用',
   },
   {
     value: 48,

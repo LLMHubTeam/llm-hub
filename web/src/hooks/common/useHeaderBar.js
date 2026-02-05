@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
 import { useSetTheme, useTheme, useActualTheme } from '../../context/Theme';
-import { getFavicon, getLogo, getSystemName, API, showSuccess } from '../../helpers';
+import { getLogo, getSystemName, API, showSuccess } from '../../helpers';
 import { useIsMobile } from './useIsMobile';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
 import { useMinimumLoadingTime } from './useMinimumLoadingTime';
@@ -24,9 +24,9 @@ export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
   const isLoading = useMinimumLoadingTime(loading, 200);
 
   const systemName = getSystemName();
-  const logo = getFavicon();
-  // const currentDate = new Date();
-  // const isNewYear = currentDate.getMonth() === 0 && currentDate.getDate() === 1;
+  const logo = getLogo();
+  const currentDate = new Date();
+  const isNewYear = currentDate.getMonth() === 0 && currentDate.getDate() === 1;
 
   const isSelfUseMode = statusState?.status?.self_use_mode_enabled || false;
   const docsLink = statusState?.status?.docs_link || '';
@@ -166,7 +166,7 @@ export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
     isLoading,
     systemName,
     logo,
-    // isNewYear,
+    isNewYear,
     isSelfUseMode,
     docsLink,
     isDemoSiteMode,

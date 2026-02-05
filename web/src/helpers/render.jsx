@@ -305,12 +305,12 @@ export function getChannelIcon(channelType) {
     case 15: // 百度文心千帆
     case 46: // 百度文心千帆V2
       return <Wenxin.Color size={iconSize} />;
-    case 17: // 阿里云百炼
+    case 17: // 阿里通义千问
       return <Qwen.Color size={iconSize} />;
     case 18: // 讯飞星火认知
       return <Spark.Color size={iconSize} />;
     case 16: // 智谱 ChatGLM
-    case 26: // 智谱
+    case 26: // 智谱 GLM-4V
       return <Zhipu.Color size={iconSize} />;
     case 24: // Google Gemini
     case 11: // Google PaLM2
@@ -339,7 +339,7 @@ export function getChannelIcon(channelType) {
       return <SiliconCloud.Color size={iconSize} />;
     case 42: // Mistral AI
       return <Mistral.Color size={iconSize} />;
-    case 45: // 火山方舟
+    case 45: // 字节火山方舟、豆包通用
       return <Doubao.Color size={iconSize} />;
     case 48: // xAI
       return <XAI size={iconSize} />;
@@ -937,30 +937,11 @@ export function renderQuotaWithAmount(amount) {
 }
 
 /**
- * 根据当前语言获取有效的货币显示类型
- * 中文使用 CNY，非中文使用 USD--LLM Hub
- * @returns {string} - 'USD', 'CNY', 'CUSTOM', 或 'TOKENS'
- */
-export function getEffectiveQuotaDisplayType() {
-  const currentLang = i18next.language || 'en';
-  const isChinese = currentLang.startsWith('zh');
-  
-  // 根据语言覆盖货币类型：中文用CNY，非中文用USD
-  if (isChinese) {
-    return 'CNY';
-  } else {
-    return 'USD';
-  }
-}
-
-/**
  * 获取当前货币配置信息
- * 根据语言自动选择货币类型：中文CNY，非中文USD--LLM Hub
  * @returns {Object} - { symbol, rate, type }
  */
 export function getCurrencyConfig() {
-  // 使用基于语言的货币类型，而不是后端设置
-  const quotaDisplayType = getEffectiveQuotaDisplayType();
+  const quotaDisplayType = localStorage.getItem('quota_display_type') || 'USD';
   const statusStr = localStorage.getItem('status');
 
   let symbol = '$';

@@ -75,8 +75,6 @@ const LoginForm = () => {
   const [showTwoFA, setShowTwoFA] = useState(false);
   const [passkeySupported, setPasskeySupported] = useState(false);
   const [passkeyLoading, setPasskeyLoading] = useState(false);
-  // 使用useState钩子创建一个状态变量autoRedirectTriggered及其更新函数setAutoRedirectTriggered--LLM Hub
-  const [autoRedirectTriggered, setAutoRedirectTriggered] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [hasUserAgreement, setHasUserAgreement] = useState(false);
   const [hasPrivacyPolicy, setHasPrivacyPolicy] = useState(false);
@@ -104,39 +102,12 @@ const LoginForm = () => {
     }
   }, [statusState?.status]);
 
-    // 检查是否启用自动 OIDC 重定向--LLM Hub
-    // 行99-125
-    const shouldAutoRedirectToOIDC = () => {
-        // 检查 URL 参数是否包含 auto_oidc=true
-        const autoOidcParam = searchParams.get('auto_oidc');
-        if (autoOidcParam === 'true') {
-            return true;
-        }
-
-        // 检查 localStorage 中是否设置了自动重定向偏好
-        const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
-        if (autoOidcPreference === 'true') {
-            return true;
-        }
-
-        // 检查是否是唯一可用的登录方式
-        const availableLoginMethods = [
-            status.github_oauth,
-            status.wechat_login,
-            status.linuxdo_oauth,
-            status.telegram_oauth,
-            true // 邮箱登录总是可用
-        ].filter(Boolean);
-
-        return status.oidc_enabled && availableLoginMethods.length === 1;
-    };
-
   useEffect(() => {
     if (status?.turnstile_check) {
       setTurnstileEnabled(true);
       setTurnstileSiteKey(status.turnstile_site_key);
     }
-
+    
     // 从 status 获取用户协议和隐私政策的启用状态
     setHasUserAgreement(status?.user_agreement_enabled || false);
     setHasPrivacyPolicy(status?.privacy_policy_enabled || false);
@@ -159,36 +130,6 @@ const LoginForm = () => {
       showError(t('未登录或登录已过期，请重新登录'));
     }
   }, []);
-
-    // 自动 OIDC 重定向逻辑--LLM Hub
-    // 行155-184
-    useEffect(() => {
-        if (
-            status.oidc_enabled &&
-            status.oidc_authorization_endpoint &&
-            status.oidc_client_id &&
-            shouldAutoRedirectToOIDC() &&
-            !autoRedirectTriggered
-        ) {
-            setAutoRedirectTriggered(true);
-            setOidcLoading(true);
-
-            // 添加短暂延迟，确保页面已完全加载
-            setTimeout(() => {
-                try {
-                    onOIDCClicked(
-                        status.oidc_authorization_endpoint,
-                        status.oidc_client_id
-                    );
-                } catch (error) {
-                    console.error('自动 OIDC 重定向失败:', error);
-                    setOidcLoading(false);
-                    setAutoRedirectTriggered(false);
-                    showError(t('自动登录失败，请手动选择登录方式'));
-                }
-            }, 500);
-        }
-    }, [status, autoRedirectTriggered, searchParams]);
 
   const onWeChatLoginClicked = () => {
     if ((hasUserAgreement || hasPrivacyPolicy) && !agreedToTerms) {
@@ -500,40 +441,6 @@ const LoginForm = () => {
     setShowTwoFA(false);
     setInputs({ username: '', password: '', wechat_verification_code: '' });
   };
-
-    // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
-    // 行496-529
-    if (oidcLoading && autoRedirectTriggered) {
-        return (
-            <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">
-                <div className="w-full max-w-md">
-                    <div className="flex items-center justify-center mb-6 gap-2">
-                        <img src={logo} alt="Logo" className="h-10 rounded-full" />
-                        <Title heading={3} className='!text-gray-800'>{systemName}</Title>
-                    </div>
-                    <Card className="shadow-xl border-0 !rounded-2xl overflow-hidden">
-                        <div className="flex flex-col items-center justify-center py-16">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-                            <Title heading={4} className="text-gray-800 dark:text-gray-200 mb-2">
-                                {t('正在跳转到 OIDC 登录...')}
-                            </Title>
-                            <Text className="text-gray-600 dark:text-gray-400 text-center">
-                                {t('如果未自动跳转，请点击下方按钮手动登录')}
-                            </Text>
-                            <Button
-                                theme="solid"
-                                type="primary"
-                                className="mt-4 !rounded-full"
-                                onClick={handleOIDCClick}
-                            >
-                                {t('手动跳转 OIDC 登录')}
-                            </Button>
-                        </div>
-                    </Card>
-                </div>
-            </div>
-        );
-    }
 
   const renderOAuthOptions = () => {
     return (

@@ -8,11 +8,9 @@ import {
   renderQuotaWithAmount,
   copy,
   getQuotaPerUnit,
-  getCurrencyConfig,
 } from '../../helpers';
 import { Modal, Toast } from '@douyinfe/semi-ui';
 import { useTranslation } from 'react-i18next';
-import i18next from 'i18next';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
 
@@ -177,22 +175,18 @@ const TopUp = () => {
     }
     setConfirmLoading(true);
     try {
-      // 传递货币类型给后端--LLM Hub
-      const { type: currencyType } = getCurrencyConfig();
       let res;
       if (payWay === 'stripe') {
         // Stripe 支付请求
         res = await API.post('/api/user/stripe/pay', {
           amount: parseInt(topUpCount),
           payment_method: 'stripe',
-          currency_type: currencyType,
         });
       } else {
         // 普通支付请求
         res = await API.post('/api/user/pay', {
           amount: parseInt(topUpCount),
           payment_method: payWay,
-          currency_type: currencyType,
         });
       }
 
@@ -361,32 +355,18 @@ const TopUp = () => {
           // 如果启用了 Stripe 支付，添加到支付方法列表
           // 这个逻辑现在由后端处理，如果 Stripe 启用，后端会在 pay_methods 中包含它
 
-          // 根据语言过滤支付方式：中文只显示 Epay，其他语言显示全部--LLM Hub
-          const currentLang = i18next.language || 'en';
-          const isChinese = currentLang.startsWith('zh');
-
-          let filteredEnableStripeTopUp = data.enable_stripe_topup || false;
-          let filteredEnableCreemTopUp = data.enable_creem_topup || false;
-
-          if (isChinese) {
-            // 中文：只显示 Epay (alipay/wxpay)，隐藏 Stripe 和 Creem
-            payMethods = payMethods.filter(
-              (m) => m.type === 'alipay' || m.type === 'wxpay',
-            );
-            filteredEnableStripeTopUp = false;
-            filteredEnableCreemTopUp = false;
-          }
-
           setPayMethods(payMethods);
+          const enableStripeTopUp = data.enable_stripe_topup || false;
           const enableOnlineTopUp = data.enable_online_topup || false;
+          const enableCreemTopUp = data.enable_creem_topup || false;
           const minTopUpValue = enableOnlineTopUp
             ? data.min_topup
-            : filteredEnableStripeTopUp
+            : enableStripeTopUp
               ? data.stripe_min_topup
               : 1;
           setEnableOnlineTopUp(enableOnlineTopUp);
-          setEnableStripeTopUp(filteredEnableStripeTopUp);
-          setEnableCreemTopUp(filteredEnableCreemTopUp);
+          setEnableStripeTopUp(enableStripeTopUp);
+          setEnableCreemTopUp(enableCreemTopUp);
           setMinTopUp(minTopUpValue);
           setTopUpCount(minTopUpValue);
 
@@ -482,20 +462,6 @@ const TopUp = () => {
     getTopupInfo().then();
   }, []);
 
-  // 监听语言变化，自动刷新支付方式--LLM Hub
-  // 这样切换语言时 Stripe 会立即显示/隐藏，无需手动刷新页面
-  useEffect(() => {
-    const handleLanguageChange = () => {
-      getTopupInfo().then();
-    };
-
-    i18next.on('languageChanged', handleLanguageChange);
-
-    return () => {
-      i18next.off('languageChanged', handleLanguageChange);
-    };
-  }, []);
-
   useEffect(() => {
     if (statusState?.status) {
       // const minTopUpValue = statusState.status.min_topup || 1;
@@ -509,16 +475,7 @@ const TopUp = () => {
   }, [statusState?.status]);
 
   const renderAmount = () => {
-    // 根据货币类型显示正确的货币符号--LLM Hub
-    const { symbol, type } = getCurrencyConfig();
-    if (type === 'USD') {
-      return '$' + amount.toFixed(2);
-    } else if (type === 'CNY') {
-      return amount.toFixed(2) + ' CNY';
-    } else {
-      // CUSTOM 或其他类型
-      return amount.toFixed(2) + ' ' + symbol;
-    }
+    return amount + ' ' + t('元');
   };
 
   const getAmount = async (value) => {
@@ -527,11 +484,8 @@ const TopUp = () => {
     }
     setAmountLoading(true);
     try {
-      // 传递货币类型给后端，让后端知道当前是 USD 还是 CNY 模式--LLM Hub
-      const { type: currencyType } = getCurrencyConfig();
       const res = await API.post('/api/user/amount', {
         amount: parseFloat(value),
-        currency_type: currencyType,
       });
       if (res !== undefined) {
         const { message, data } = res.data;
@@ -556,11 +510,8 @@ const TopUp = () => {
     }
     setAmountLoading(true);
     try {
-      // 传递货币类型给后端，让后端知道当前是 USD 还是 CNY 模式--LLM Hub
-      const { type: currencyType } = getCurrencyConfig();
       const res = await API.post('/api/user/stripe/amount', {
         amount: parseFloat(value),
-        currency_type: currencyType,
       });
       if (res !== undefined) {
         const { message, data } = res.data;
@@ -608,19 +559,7 @@ const TopUp = () => {
 
     // 计算实际支付金额，考虑折扣
     const discount = preset.discount || topupInfo.discount[preset.value] || 1.0;
-
-    // USD模式和CNY模式：预设值都是对应货币的金额，不需要转换--LLM Hub
-    // priceRatio 仅用于 CUSTOM 货币类型的转换
-    const { type } = getCurrencyConfig();
-    let baseAmount;
-    if (type === 'USD' || type === 'CNY') {
-      // USD/CNY模式：预设值就是对应货币金额，直接使用
-      baseAmount = preset.value;
-    } else {
-      // CUSTOM模式：需要乘以汇率转换
-      baseAmount = preset.value * priceRatio;
-    }
-    const discountedAmount = baseAmount * discount;
+    const discountedAmount = preset.value * priceRatio * discount;
     setAmount(discountedAmount);
   };
 
@@ -693,8 +632,7 @@ const TopUp = () => {
               {t('产品名称')}：{selectedCreemProduct.name}
             </p>
             <p>
-              {t('价格')}：{selectedCreemProduct.currency === 'EUR' ? '€' : '$'}
-              {selectedCreemProduct.price}
+              {t('价格')}：{selectedCreemProduct.currency === 'EUR' ? '€' : '$'}{selectedCreemProduct.price}
             </p>
             <p>
               {t('充值额度')}：{selectedCreemProduct.quota}
@@ -748,7 +686,7 @@ const TopUp = () => {
           </div>
 
           {/* 右侧信息区域 */}
-          {/*<div className='lg:col-span-5'>
+          <div className='lg:col-span-5'>
             <InvitationCard
               t={t}
               userState={userState}
@@ -757,7 +695,7 @@ const TopUp = () => {
               affLink={affLink}
               handleAffLinkClick={handleAffLinkClick}
             />
-          </div>*/}
+          </div>
         </div>
       </div>
     </div>

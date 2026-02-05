@@ -347,10 +347,7 @@ const RechargeCard = ({
                         <span>{t('选择充值额度')}</span>
                         {(() => {
                           const { symbol, rate, type } = getCurrencyConfig();
-                          // if (type === 'USD') return null;
-                          // 只有 CUSTOM 类型需要显示汇率提示--LLM Hub
-                          // CNY 模式下不再进行转换，不需要显示汇率
-                          if (type !== 'CUSTOM') return null;
+                          if (type === 'USD') return null;
 
                           return (
                             <span
@@ -373,11 +370,11 @@ const RechargeCard = ({
                           preset.discount ||
                           topupInfo?.discount?.[preset.value] ||
                           1.0;
-                        /*const originalPrice = preset.value * priceRatio;
+                        const originalPrice = preset.value * priceRatio;
                         const discountedPrice = originalPrice * discount;
                         const hasDiscount = discount < 1.0;
                         const actualPay = discountedPrice;
-                        const save = originalPrice - discountedPrice;*/
+                        const save = originalPrice - discountedPrice;
 
                         // 根据当前货币类型换算显示金额和数量
                         const { symbol, rate, type } = getCurrencyConfig();
@@ -390,20 +387,6 @@ const RechargeCard = ({
                           }
                         } catch (e) {}
 
-                        // CNY模式下：直接使用预设值作为价格，不乘以汇率--LLM Hub
-                        // USD模式下：预设值就是USD金额，originalPrice 需要乘以汇率得到CNY价格
-                        let originalPrice;
-                        if (type === 'CNY') {
-                          originalPrice = preset.value; // CNY模式：预设值就是人民币金额
-                        } else {
-                          originalPrice = preset.value * priceRatio;
-                        }
-
-                        const discountedPrice = originalPrice * discount;
-                        const hasDiscount = discount < 1.0;
-                        const actualPay = discountedPrice;
-                        const save = originalPrice - discountedPrice;
-
                         let displayValue = preset.value; // 显示的数量
                         let displayActualPay = actualPay;
                         let displaySave = save;
@@ -414,9 +397,7 @@ const RechargeCard = ({
                           displaySave = save / usdRate;
                         } else if (type === 'CNY') {
                           // 数量转CNY，价格已是CNY
-                          // displayValue = preset.value * usdRate;
-                          // CNY模式：displayValue 和 displayActualPay 都已直接是人民币金额--LLM Hub
-                          // 无需额外转换
+                          displayValue = preset.value * usdRate;
                         } else if (type === 'CUSTOM') {
                           // 数量和价格都转自定义货币
                           displayValue = preset.value * rate;
@@ -450,7 +431,7 @@ const RechargeCard = ({
                                 heading={6}
                                 style={{ margin: '0 0 8px 0' }}
                               >
-                                {/* <Coins size={18} /> */}
+                                <Coins size={18} />
                                 {formatLargeNumber(displayValue)} {symbol}
                                 {hasDiscount && (
                                   <Tag style={{ marginLeft: 4 }} color='green'>
@@ -464,7 +445,7 @@ const RechargeCard = ({
                                   </Tag>
                                 )}
                               </Typography.Title>
-                              {/*<div
+                              <div
                                 style={{
                                   color: 'var(--semi-color-text-2)',
                                   fontSize: '12px',
@@ -476,7 +457,7 @@ const RechargeCard = ({
                                 {hasDiscount
                                   ? `${t('节省')} ${symbol}${displaySave.toFixed(2)}`
                                   : `${t('节省')} ${symbol}0.00`}
-                              </div>*/}
+                              </div>
                             </div>
                           </Card>
                         );
