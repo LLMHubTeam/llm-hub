@@ -98,6 +98,16 @@ code {
     monospace;
 }
 
+.app-layout {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app-sider {
+  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
+}
+
 /* ==================== 布局相关样式 ==================== */
 .semi-layout,
 .semi-layout-content,
@@ -178,6 +188,7 @@ code {
   flex-direction: column;
   transition: width var(--transition-normal);
   background: var(--semi-color-bg-0);
+  min-height: 0;
 }
 
 .sidebar-nav {
@@ -185,9 +196,11 @@ code {
   width: 100%;
   background: var(--semi-color-bg-0);
   height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
   border-right: none;
   overflow-y: auto;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
