@@ -19,7 +19,8 @@ const Navigation = ({
 
   // 语言列表--LLM Hub
   const languages = [
-    { code: 'zh', name: '中文', Flag: CN },
+    { code: 'zh-CN', name: '简体中文', Flag: CN },
+    { code: 'zh-TW', name: '繁體中文', Flag: TW },
     { code: 'en', name: 'English', Flag: GB },
     { code: 'fr', name: 'Français', Flag: FR },
     { code: 'ja', name: '日本語', Flag: JP },
