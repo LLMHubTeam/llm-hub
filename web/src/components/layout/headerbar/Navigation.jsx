@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Dropdown } from '@douyinfe/semi-ui';
 import { Menu, ChevronRight, Languages } from 'lucide-react';
-import { CN, GB, FR, RU, JP, VN } from 'country-flag-icons/react/3x2';
+import { CN, TW, GB, FR, RU, JP, VN } from 'country-flag-icons/react/3x2';
 import SkeletonWrapper from '../components/SkeletonWrapper';
 
 const Navigation = ({
