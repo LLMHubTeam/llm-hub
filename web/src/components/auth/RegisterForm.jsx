@@ -179,7 +179,6 @@ const RegisterForm = () => {
     // 自动 OIDC 重定向逻辑--LLM Hub
     // 行164-193
     useEffect(() => {
-        let timer;
         if (
             status.oidc_enabled &&
             status.oidc_authorization_endpoint &&
@@ -191,7 +190,7 @@ const RegisterForm = () => {
             setOidcLoading(true);
 
             // 添加短暂延迟，确保页面已完全加载
-            timer = setTimeout(() => {
+            setTimeout(() => {
                 try {
                     onOIDCClicked(
                         status.oidc_authorization_endpoint,
@@ -205,12 +204,7 @@ const RegisterForm = () => {
                 }
             }, 500);
         }
-        return () => {
-            if (timer) {
-                clearTimeout(timer);
-            }
-        };
-    }, [status, autoRedirectTriggered, searchParams, t]);
+    }, [status, autoRedirectTriggered, searchParams]);
 
   const onWeChatLoginClicked = () => {
     setWechatLoading(true);
