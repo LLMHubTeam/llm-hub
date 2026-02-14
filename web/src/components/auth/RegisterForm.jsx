@@ -195,9 +195,7 @@ const RegisterForm = () => {
                 try {
                     onOIDCClicked(
                         status.oidc_authorization_endpoint,
-                        status.oidc_client_id,
-                        false,
-                        { shouldLogout: true }
+                        status.oidc_client_id
                     );
                 } catch (error) {
                     console.error('自动 OIDC 重定向失败:', error);
