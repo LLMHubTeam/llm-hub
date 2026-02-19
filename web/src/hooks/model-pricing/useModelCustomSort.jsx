@@ -73,6 +73,8 @@ export const customSortOrder = [
   'claude-haiku-4.5',
   'claude-opus-4.1',
   'claude-opus-4.1-thinking',
+  'claude-sonnet-4.6',
+  'claude-sonnet-4.6-thinking',
   'claude-opus-4',
   'claude-opus-4-thinking',
   'claude-sonnet-4',
