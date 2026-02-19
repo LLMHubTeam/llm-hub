@@ -236,7 +236,12 @@ func findOrCreateOAuthUser(c *gin.Context, provider oauth.Provider, oauthUser *o
 	}
 
 	// Set up new user
-	user.Username = provider.GetProviderPrefix() + strconv.Itoa(model.GetMaxUserId()+1)
+	// Use provider username (e.g., OIDC preferred_username) if available and not taken
+	if oauthUser.Username != "" && !model.IsUsernameAlreadyTaken(oauthUser.Username) {
+		user.Username = oauthUser.Username
+	} else {
+		user.Username = provider.GetProviderPrefix() + strconv.Itoa(model.GetMaxUserId()+1)
+	}
 	if oauthUser.DisplayName != "" {
 		user.DisplayName = oauthUser.DisplayName
 	} else if oauthUser.Username != "" {
