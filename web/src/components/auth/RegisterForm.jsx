@@ -8,8 +8,13 @@ import {
   showSuccess,
   updateAPI,
   getSystemName,
+  getOAuthProviderIcon,
   setUserData,
   onDiscordOAuthClicked,
+  onCustomOAuthClicked,
+  onGitHubOAuthClicked,
+  onLinuxDOOAuthClicked,
+  onOIDCClicked,
 } from '../../helpers';
 import Turnstile from 'react-turnstile';
 import {
@@ -30,12 +35,7 @@ import {
   IconLock,
   IconKey,
 } from '@douyinfe/semi-icons';
-import {
-  onCustomOAuthClicked,
-  onGitHubOAuthClicked,
-  onLinuxDOOAuthClicked,
-  onOIDCClicked,
-} from '../../helpers';
+
 import OIDCIcon from '../common/logo/OIDCIcon';
 import LinuxDoIcon from '../common/logo/LinuxDoIcon';
 import WeChatIcon from '../common/logo/WeChatIcon';
@@ -82,6 +82,7 @@ const RegisterForm = () => {
   const [otherRegisterOptionsLoading, setOtherRegisterOptionsLoading] =
     useState(false);
   const [wechatCodeSubmitLoading, setWechatCodeSubmitLoading] = useState(false);
+  const [customOAuthLoading, setCustomOAuthLoading] = useState({});
   const [disableButton, setDisableButton] = useState(false);
   const [countdown, setCountdown] = useState(30);
   // 使用useState钩子创建一个状态变量和对应的设置函数--LLM Hub
@@ -93,7 +94,6 @@ const RegisterForm = () => {
   const [githubButtonDisabled, setGithubButtonDisabled] = useState(false);
   const githubTimeoutRef = useRef(null);
   const githubButtonText = t(githubButtonTextKeyByState[githubButtonState]);
-  const [customOAuthLoading, setCustomOAuthLoading] = useState({});
 
   const logo = getLogo();
   const systemName = getSystemName();
@@ -113,35 +113,46 @@ const RegisterForm = () => {
       return {};
     }
   }, [statusState?.status]);
+  const hasCustomOAuthProviders =
+    (status.custom_oauth_providers || []).length > 0;
+  const hasOAuthRegisterOptions = Boolean(
+    status.github_oauth ||
+      status.discord_oauth ||
+      status.oidc_enabled ||
+      status.wechat_login ||
+      status.linuxdo_oauth ||
+      status.telegram_oauth ||
+      hasCustomOAuthProviders,
+  );
 
   const [showEmailVerification, setShowEmailVerification] = useState(false);
 
-    // 检查是否启用自动 OIDC 重定向--LLM Hub
-    // 行104-130
-    const shouldAutoRedirectToOIDC = () => {
-        // 检查 URL 参数是否包含 auto_oidc=true
-        const autoOidcParam = searchParams.get('auto_oidc');
-        if (autoOidcParam === 'true') {
-            return true;
-        }
+  // 检查是否启用自动 OIDC 重定向--LLM Hub
+  // 行104-130
+  const shouldAutoRedirectToOIDC = () => {
+    // 检查 URL 参数是否包含 auto_oidc=true
+    const autoOidcParam = searchParams.get('auto_oidc');
+    if (autoOidcParam === 'true') {
+      return true;
+    }
 
-        // 检查 localStorage 中是否设置了自动重定向偏好
-        const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
-        if (autoOidcPreference === 'true') {
-            return true;
-        }
+    // 检查 localStorage 中是否设置了自动重定向偏好
+    const autoOidcPreference = localStorage.getItem('auto_oidc_redirect');
+    if (autoOidcPreference === 'true') {
+      return true;
+    }
 
-        // 检查是否是唯一可用的注册方式
-        const availableRegisterMethods = [
-            status.github_oauth,
-            status.wechat_login,
-            status.linuxdo_oauth,
-            status.telegram_oauth,
-            true // 邮箱注册总是可用
-        ].filter(Boolean);
+    // 检查是否是唯一可用的注册方式
+    const availableRegisterMethods = [
+      status.github_oauth,
+      status.wechat_login,
+      status.linuxdo_oauth,
+      status.telegram_oauth,
+      true, // 邮箱注册总是可用
+    ].filter(Boolean);
 
-        return status.oidc_enabled && availableRegisterMethods.length === 1;
-    };
+    return status.oidc_enabled && availableRegisterMethods.length === 1;
+  };
 
   useEffect(() => {
     setShowEmailVerification(!!status?.email_verification);
@@ -176,35 +187,35 @@ const RegisterForm = () => {
     };
   }, []);
 
-    // 自动 OIDC 重定向逻辑--LLM Hub
-    // 行164-193
-    useEffect(() => {
-        if (
-            status.oidc_enabled &&
-            status.oidc_authorization_endpoint &&
-            status.oidc_client_id &&
-            shouldAutoRedirectToOIDC() &&
-            !autoRedirectTriggered
-        ) {
-            setAutoRedirectTriggered(true);
-            setOidcLoading(true);
+  // 自动 OIDC 重定向逻辑--LLM Hub
+  // 行164-193
+  useEffect(() => {
+    if (
+      status.oidc_enabled &&
+      status.oidc_authorization_endpoint &&
+      status.oidc_client_id &&
+      shouldAutoRedirectToOIDC() &&
+      !autoRedirectTriggered
+    ) {
+      setAutoRedirectTriggered(true);
+      setOidcLoading(true);
 
-            // 添加短暂延迟，确保页面已完全加载
-            setTimeout(() => {
-                try {
-                    onOIDCClicked(
-                        status.oidc_authorization_endpoint,
-                        status.oidc_client_id
-                    );
-                } catch (error) {
-                    console.error('自动 OIDC 重定向失败:', error);
-                    setOidcLoading(false);
-                    setAutoRedirectTriggered(false);
-                    showError(t('自动登录失败，请手动选择注册方式'));
-                }
-            }, 500);
+      // 添加短暂延迟，确保页面已完全加载
+      setTimeout(() => {
+        try {
+          onOIDCClicked(
+            status.oidc_authorization_endpoint,
+            status.oidc_client_id,
+          );
+        } catch (error) {
+          console.error('自动 OIDC 重定向失败:', error);
+          setOidcLoading(false);
+          setAutoRedirectTriggered(false);
+          showError(t('自动登录失败，请手动选择注册方式'));
         }
-    }, [status, autoRedirectTriggered, searchParams]);
+      }, 500);
+    }
+  }, [status, autoRedirectTriggered, searchParams]);
 
   const onWeChatLoginClicked = () => {
     setWechatLoading(true);
@@ -421,39 +432,44 @@ const RegisterForm = () => {
     }
   };
 
-    // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
-    // 行398-431
-    if (oidcLoading && autoRedirectTriggered) {
-        return (
-            <div className="relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16">
-                <div className="w-full max-w-md">
-                    <div className="flex items-center justify-center mb-6 gap-2">
-                        <img src={logo} alt="Logo" className="h-10 rounded-full" />
-                        <Title heading={3} className='!text-gray-800'>{systemName}</Title>
-                    </div>
-                    <Card className="shadow-xl border-0 !rounded-2xl overflow-hidden">
-                        <div className="flex flex-col items-center justify-center py-16">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4"></div>
-                            <Title heading={4} className="text-gray-800 dark:text-gray-200 mb-2">
-                                {t('正在跳转到 OIDC 注册...')}
-                            </Title>
-                            <Text className="text-gray-600 dark:text-gray-400 text-center">
-                                {t('如果未自动跳转，请点击下方按钮手动注册')}
-                            </Text>
-                            <Button
-                                theme="solid"
-                                type="primary"
-                                className="mt-4 !rounded-full"
-                                onClick={handleOIDCClick}
-                            >
-                                {t('手动跳转 OIDC 注册')}
-                            </Button>
-                        </div>
-                    </Card>
-                </div>
+  // 如果正在进行自动 OIDC 重定向，显示加载状态--LLM Hub
+  // 行398-431
+  if (oidcLoading && autoRedirectTriggered) {
+    return (
+      <div className='relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 mt-16'>
+        <div className='w-full max-w-md'>
+          <div className='flex items-center justify-center mb-6 gap-2'>
+            <img src={logo} alt='Logo' className='h-10 rounded-full' />
+            <Title heading={3} className='!text-gray-800'>
+              {systemName}
+            </Title>
+          </div>
+          <Card className='shadow-xl border-0 !rounded-2xl overflow-hidden'>
+            <div className='flex flex-col items-center justify-center py-16'>
+              <div className='animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-4'></div>
+              <Title
+                heading={4}
+                className='text-gray-800 dark:text-gray-200 mb-2'
+              >
+                {t('正在跳转到 OIDC 注册...')}
+              </Title>
+              <Text className='text-gray-600 dark:text-gray-400 text-center'>
+                {t('如果未自动跳转，请点击下方按钮手动注册')}
+              </Text>
+              <Button
+                theme='solid'
+                type='primary'
+                className='mt-4 !rounded-full'
+                onClick={handleOIDCClick}
+              >
+                {t('手动跳转 OIDC 注册')}
+              </Button>
             </div>
-        );
-    }
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   const renderOAuthOptions = () => {
     return (
@@ -565,7 +581,7 @@ const RegisterForm = () => {
                       theme='outline'
                       className='w-full h-12 flex items-center justify-center !rounded-full border border-gray-200 hover:bg-gray-50 transition-colors'
                       type='tertiary'
-                      icon={<IconLock size='large' />}
+                      icon={getOAuthProviderIcon(provider.icon || '', 20)}
                       onClick={() => handleCustomOAuthClick(provider)}
                       loading={customOAuthLoading[provider.slug]}
                     >
@@ -756,12 +772,7 @@ const RegisterForm = () => {
                 </div>
               </Form>
 
-              {(status.github_oauth ||
-                status.discord_oauth ||
-                status.oidc_enabled ||
-                status.wechat_login ||
-                status.linuxdo_oauth ||
-                status.telegram_oauth) && (
+              {hasOAuthRegisterOptions && (
                 <>
                   <Divider margin='12px' align='center'>
                     {t('或')}
@@ -850,15 +861,7 @@ const RegisterForm = () => {
         style={{ top: '50%', left: '-120px' }}
       />
       <div className='w-full max-w-sm mt-[60px]'>
-        {showEmailRegister ||
-        !(
-          status.github_oauth ||
-          status.discord_oauth ||
-          status.oidc_enabled ||
-          status.wechat_login ||
-          status.linuxdo_oauth ||
-          status.telegram_oauth
-        )
+        {showEmailRegister || !hasOAuthRegisterOptions
           ? renderEmailRegisterForm()
           : renderOAuthOptions()}
         {renderWeChatLoginModal()}
