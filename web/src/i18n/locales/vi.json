@@ -3426,6 +3426,7 @@
     "集成非常简单，几分钟就完成了迁移，现在可以随意切换不同的AI模型。": "Tích hợp rất đơn giản, hoàn thành di chuyển trong vài phút, giờ có thể chuyển đổi tự do giữa các mô hình AI khác nhau.",
     "页面": "Trang",
     "黄婕": "Hoàng Tiệp",
-    "默认规则": "Quy tắc mặc định"
+    "默认规则": "Quy tắc mặc định",
+    "未匹配到模型，按回车键可将「{{name}}」作为自定义模型名添加": "Không tìm thấy mô hình khớp. Nhấn Enter để thêm \"{{name}}\" làm tên mô hình tùy chỉnh."
   }
 }
