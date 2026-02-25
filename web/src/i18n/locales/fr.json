@@ -2869,6 +2869,7 @@
     "集成非常简单，几分钟就完成了迁移，现在可以随意切换不同的AI模型。": "L'intégration était incroyablement simple, la migration a été terminée en quelques minutes.",
     "页面": "Page",
     "黄婕": "Jeanne Martin",
-    "默认规则": "Règles par défaut"
+    "默认规则": "Règles par défaut",
+    "未匹配到模型，按回车键可将「{{name}}」作为自定义模型名添加": "Aucun modèle correspondant. Appuyez sur Entrée pour ajouter «{{name}}» comme nom de modèle personnalisé."
   }
 }
