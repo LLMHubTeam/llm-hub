@@ -126,7 +126,7 @@ func TestEstimateBilling_DurationFromRequest(t *testing.T) {
 
 	ratios := a.EstimateBilling(c, info)
 
-	if ratios["seconds"] != 8 {
-		t.Errorf("expected seconds=8 from metadata duration, got %v", ratios["seconds"])
+	if ratios["seconds"] != 10 {
+		t.Errorf("expected seconds=10 from metadata duration (billed: ((8+4)/5)*5=10), got %v", ratios["seconds"])
 	}
 }
