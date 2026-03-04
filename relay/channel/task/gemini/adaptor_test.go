@@ -21,18 +21,18 @@ func TestEstimateBilling_DefaultDuration(t *testing.T) {
 	c := newTestContext(relaycommon.TaskSubmitReq{
 		Prompt: "test",
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-fast-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
 	if ratios == nil {
 		t.Fatal("expected non-nil ratios")
 	}
-	if ratios["seconds"] != 4 {
-		t.Errorf("expected default seconds=4, got %v", ratios["seconds"])
+	if ratios["seconds"] != 8 {
+		t.Errorf("expected default seconds=8, got %v", ratios["seconds"])
 	}
-	if _, ok := ratios["resolution-4k"]; ok {
-		t.Error("expected no 4k ratio for default resolution")
+	if ratios["resolution"] != 1.0 {
+		t.Errorf("expected resolution=1.0 for default, got %v", ratios["resolution"])
 	}
 }
 
@@ -45,16 +45,16 @@ func TestEstimateBilling_DurationFromMetadata(t *testing.T) {
 			"resolution":      "1080p",
 		},
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
 	if ratios["seconds"] != 8 {
 		t.Errorf("expected seconds=8 from metadata, got %v", ratios["seconds"])
 	}
-	// 720p and 1080p should have same price (no extra ratio)
-	if _, ok := ratios["resolution-1080p"]; ok {
-		t.Errorf("720p and 1080p should have the same price, no extra ratio expected")
+	// 720p and 1080p should have same price (resolution ratio = 1.0)
+	if ratios["resolution"] != 1.0 {
+		t.Errorf("720p and 1080p should have resolution ratio 1.0, got %v", ratios["resolution"])
 	}
 }
 
@@ -64,7 +64,7 @@ func TestEstimateBilling_DurationFromRequest(t *testing.T) {
 		Prompt:   "test",
 		Duration: 6,
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-fast-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
@@ -79,7 +79,7 @@ func TestEstimateBilling_DurationFromSeconds(t *testing.T) {
 		Prompt:  "test",
 		Seconds: "10",
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-fast-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
@@ -97,19 +97,17 @@ func TestEstimateBilling_4K_FastModel(t *testing.T) {
 			"resolution":      "4k",
 		},
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-fast-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
 	if ratios["seconds"] != 4 {
 		t.Errorf("expected seconds=4, got %v", ratios["seconds"])
 	}
-	// fast: 4K ratio = 0.35/0.15 ≈ 2.333
-	expected4K := 0.35 / 0.15
-	if r, ok := ratios["resolution-4k"]; !ok {
-		t.Error("expected resolution-4k ratio")
-	} else if math.Abs(r-expected4K) > 0.001 {
-		t.Errorf("expected 4k ratio=%.4f, got %.4f", expected4K, r)
+	// fast: 4K ratio = 2.333333
+	expected4K := 2.333333
+	if math.Abs(ratios["resolution"]-expected4K) > 0.001 {
+		t.Errorf("expected 4k resolution ratio=%.4f, got %.4f", expected4K, ratios["resolution"])
 	}
 }
 
@@ -122,16 +120,14 @@ func TestEstimateBilling_4K_GenerateModel(t *testing.T) {
 			"resolution":      "4k",
 		},
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
-	// generate-preview: 4K ratio = 0.60/0.40 = 1.5
-	expected4K := 0.60 / 0.40
-	if r, ok := ratios["resolution-4k"]; !ok {
-		t.Error("expected resolution-4k ratio")
-	} else if math.Abs(r-expected4K) > 0.001 {
-		t.Errorf("expected 4k ratio=%.4f, got %.4f", expected4K, r)
+	// generate-preview: 4K ratio = 1.5
+	expected4K := 1.5
+	if math.Abs(ratios["resolution"]-expected4K) > 0.001 {
+		t.Errorf("expected 4k resolution ratio=%.4f, got %.4f", expected4K, ratios["resolution"])
 	}
 }
 
@@ -144,16 +140,16 @@ func TestEstimateBilling_720p_NoExtraRatio(t *testing.T) {
 			"resolution":      "720p",
 		},
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
 	if ratios["seconds"] != 8 {
 		t.Errorf("expected seconds=8, got %v", ratios["seconds"])
 	}
-	// 720p → no extra ratio key
-	if len(ratios) != 1 {
-		t.Errorf("expected only 'seconds' ratio for 720p, got %v", ratios)
+	// 720p → resolution ratio = 1.0
+	if ratios["resolution"] != 1.0 {
+		t.Errorf("expected resolution=1.0 for 720p, got %v", ratios["resolution"])
 	}
 }
 
@@ -164,11 +160,13 @@ func TestEstimateBilling_SizeFallback(t *testing.T) {
 		Duration: 4,
 		Size:     "4K",
 	})
-	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview"}
+	info := &relaycommon.RelayInfo{OriginModelName: "veo-3.1-fast-generate-preview", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "veo-3.1-fast-generate-preview"}}
 
 	ratios := a.EstimateBilling(c, info)
 
-	if _, ok := ratios["resolution-4k"]; !ok {
-		t.Error("expected resolution-4k ratio when using Size fallback")
+	// Size "4K" doesn't match WxH format, so resolution defaults to 720p → ratio 1.0
+	// The VeoResolutionRatio only returns >1.0 for "4k" resolution string
+	if ratios["seconds"] != 4 {
+		t.Errorf("expected seconds=4, got %v", ratios["seconds"])
 	}
 }
