@@ -26,8 +26,8 @@ export const useHeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
 
   const systemName = getSystemName();
   const logo = getFavicon();
-  // const currentDate = new Date();
-  // const isNewYear = currentDate.getMonth() === 0 && currentDate.getDate() === 1;
+  const currentDate = new Date();
+  const isNewYear = currentDate.getMonth() === 0 && currentDate.getDate() === 1;
 
   const isSelfUseMode = statusState?.status?.self_use_mode_enabled || false;
   const docsLink = statusState?.status?.docs_link || '';
