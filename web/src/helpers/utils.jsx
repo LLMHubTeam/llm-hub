@@ -859,6 +859,33 @@ export const getModelPriceItems = (
   t,
   quotaDisplayType = 'USD',
 ) => {
+  // 分段定价处理--LLM Hub
+  if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {
+    const items = [];
+    priceData.segmentedPrices.forEach((segment, idx) => {
+      const description = formatSegmentRuleDescription(segment.rule, t);
+      items.push({
+        key: `segment-${idx}-desc`,
+        label: description || `${t('规则')} ${idx + 1}`,
+        value: '',
+        suffix: '',
+      });
+      items.push({
+        key: `segment-${idx}-input`,
+        label: `  ${t('输入')}`,
+        value: segment.inputPrice,
+        suffix: ` / 1${segment.unitLabel} Tokens`,
+      });
+      items.push({
+        key: `segment-${idx}-output`,
+        label: `  ${t('输出')}`,
+        value: segment.completionPrice,
+        suffix: ` / 1${segment.unitLabel} Tokens`,
+      });
+    });
+    return items;
+  }
+
   if (priceData.isPerToken) {
     if (quotaDisplayType === 'TOKENS' || priceData.isTokensDisplay) {
       return [

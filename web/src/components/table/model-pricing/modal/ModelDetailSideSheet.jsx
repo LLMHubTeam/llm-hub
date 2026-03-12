@@ -7,6 +7,7 @@ import ModelHeader from './components/ModelHeader';
 import ModelBasicInfo from './components/ModelBasicInfo';
 import ModelEndpoints from './components/ModelEndpoints';
 import ModelPricingTable from './components/ModelPricingTable';
+import ModelBoundChannels from './components/ModelBoundChannels';
 
 const { Text } = Typography;
 
@@ -41,7 +42,7 @@ const ModelDetailSideSheet = ({
         borderBottom: '1px solid var(--semi-color-border)',
       }}
       visible={visible}
-      width={isMobile ? '100%' : 600}
+      width={isMobile ? '100%' : 800}
       closeIcon={
         <Button
           className='semi-button-tertiary semi-button-size-small semi-button-borderless'
@@ -70,6 +71,7 @@ const ModelDetailSideSheet = ({
               endpointMap={endpointMap}
               t={t}
             />
+            <ModelBoundChannels modelData={modelData} t={t} />
             <ModelPricingTable
               modelData={modelData}
               groupRatio={groupRatio}
