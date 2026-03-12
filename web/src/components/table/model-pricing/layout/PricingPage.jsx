@@ -51,24 +51,13 @@ const PricingPage = () => {
         groupRatio={pricingData.groupRatio}
         usableGroup={pricingData.usableGroup}
         currency={pricingData.currency}
+        siteDisplayType={pricingData.siteDisplayType}
         tokenUnit={pricingData.tokenUnit}
         displayPrice={pricingData.displayPrice}
         showRatio={allProps.showRatio}
         vendorsMap={pricingData.vendorsMap}
         endpointMap={pricingData.endpointMap}
         autoGroups={pricingData.autoGroups}
-        // 缓存命中率--LLM Hub
-        cacheRatio={pricingData.cacheRatio}
-        // 5分钟缓存创建比率--LLM Hub
-        cacheCreationRatio5m={pricingData.cacheCreationRatio5m}
-        // 1小时缓存创建比率--LLM Hub
-        cacheCreationRatio1h={pricingData.cacheCreationRatio1h}
-        // 图片处理配置 - LLM Hub
-        imageRatio={pricingData.imageRatio}
-        // 音频配置 - LLM Hub
-        audioRatio={pricingData.audioRatio}
-        // 音频补全配置 - LLM Hub
-        audioCompletionRatio={pricingData.audioCompletionRatio}
         t={pricingData.t}
       />
     </div>

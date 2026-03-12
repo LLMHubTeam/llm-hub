@@ -4,7 +4,7 @@ import { API, copy, showError, showInfo, showSuccess } from '../../helpers';
 import { Modal } from '@douyinfe/semi-ui';
 import { UserContext } from '../../context/User';
 import { StatusContext } from '../../context/Status';
-// 默认排序配置（用于 API 返回空时的兜底）--LLM Hub
+// 默认排序配置（用于 API 返回空时的兆底）--LLM Hub
 import { customSortOrder as defaultSortOrder } from '@/hooks/model-pricing/useModelCustomSort.jsx';
 
 export const useModelPricingData = () => {
@@ -34,17 +34,12 @@ export const useModelPricingData = () => {
   const [usableGroup, setUsableGroup] = useState({});
   const [endpointMap, setEndpointMap] = useState({});
   const [autoGroups, setAutoGroups] = useState([]);
-  // React状态钩子，用于管理缓存比率数据--LLM Hub
+  // React状态钩子，用于管理缓存/音频比率数据--LLM Hub
   const [cacheRatio, setCacheRatio] = useState({});
-  // React状态钩子，用于管理5分钟缓存创建比率数据--LLM Hub
   const [cacheCreationRatio5m, setCacheCreationRatio5m] = useState({});
-  // React状态钩子，用于管理1小时缓存创建比率数据--LLM Hub
   const [cacheCreationRatio1h, setCacheCreationRatio1h] = useState({});
-  // React状态钩子，用于管理镜像比率数据--LLM Hub
   const [imageRatio, setImageRatio] = useState({});
-  // React状态钩子，用于管理音频比率数据--LLM Hub
   const [audioRatio, setAudioRatio] = useState({});
-  // React状态钩子，用于管理音频补全比率数据--LLM Hub
   const [audioCompletionRatio, setAudioCompletionRatio] = useState({});
 
   const [statusState] = useContext(StatusContext);
@@ -68,7 +63,7 @@ export const useModelPricingData = () => {
     [statusState],
   );
 
-  // 默认货币与站点展示类型同步（USD/CNY），TOKENS 时仍允许切换视图内货币
+  // 默认货币与站点展示类型同步；TOKENS 由视图层走倍率展示
   const siteDisplayType = useMemo(
     () => statusState?.status?.quota_display_type || 'USD',
     [statusState],
@@ -80,6 +75,13 @@ export const useModelPricingData = () => {
       siteDisplayType === 'CUSTOM'
     ) {
       setCurrency(siteDisplayType);
+    }
+  }, [siteDisplayType]);
+
+  useEffect(() => {
+    if (siteDisplayType === 'TOKENS') {
+      setShowWithRecharge(false);
+      setCurrency('USD');
     }
   }, [siteDisplayType]);
 
@@ -180,7 +182,6 @@ export const useModelPricingData = () => {
     return `$${priceInUSD.toFixed(3)}`;
   };
 
-  // const setModelsFormat = (models, groupRatio, vendorMap) => {
   // sortOrder 参数从 API 动态获取，空数组时使用默认排序--LLM Hub
   const setModelsFormat = (models, groupRatio, vendorMap, sortOrder = []) => {
     // 如果 API 返回空数组，使用默认排序配置
@@ -250,19 +251,13 @@ export const useModelPricingData = () => {
       usable_group,
       supported_endpoint,
       auto_groups,
-      // 缓存命中率--LLM Hub
+      // 缓存/音频比率和排序配置--LLM Hub
       cache_ratio,
-      // 5分钟缓存创建比率--LLM Hub
       cache_creation_ratio_5m,
-      // 1小时缓存创建比率--LLM Hub
       cache_creation_ratio_1h,
-      // 图片缓存比率--LLM Hub
       image_ratio,
-      // 音频比率--LLM Hub
       audio_ratio,
-      // 音频补全比率--LLM Hub
       audio_completion_ratio,
-      // 模型排序配置--LLM Hub
       model_sort_order,
     } = res.data;
     if (success) {
@@ -279,17 +274,12 @@ export const useModelPricingData = () => {
       setVendorsMap(vendorMap);
       setEndpointMap(supported_endpoint || {});
       setAutoGroups(auto_groups || []);
-      // 设置缓存比率配置--LLM Hub
+      // 设置缓存/音频比率配置--LLM Hub
       setCacheRatio(cache_ratio || {});
-      // 设置5分钟缓存创建比率配置--LLM Hub
       setCacheCreationRatio5m(cache_creation_ratio_5m || {});
-      // 设置1小时缓存创建比率配置--LLM Hub
       setCacheCreationRatio1h(cache_creation_ratio_1h || {});
-      // 设置图片比率配置--LLM Hub
       setImageRatio(image_ratio || {});
-      // 设置音频比率配置--LLM Hub
       setAudioRatio(audio_ratio || {});
-      // 设置音频补全比率配置--LLM Hub
       setAudioCompletionRatio(audio_completion_ratio || {});
       // 设置模型格式化数据，传入排序配置--LLM Hub
       setModelsFormat(data, group_ratio, vendorMap, model_sort_order || []);
@@ -402,6 +392,7 @@ export const useModelPricingData = () => {
     setCurrentPage,
     currency,
     setCurrency,
+    siteDisplayType,
     showWithRecharge,
     setShowWithRecharge,
     tokenUnit,
@@ -412,17 +403,12 @@ export const useModelPricingData = () => {
     usableGroup,
     endpointMap,
     autoGroups,
-    // 缓存比率配置项--LLM Hub
+    // 缓存/音频比率配置项--LLM Hub
     cacheRatio,
-    // 5分钟缓存创建比率配置项--LLM Hub
     cacheCreationRatio5m,
-    // 1小时缓存创建比率配置项--LLM Hub
     cacheCreationRatio1h,
-    // 图像比率配置项--LLM Hub
     imageRatio,
-    // 音频比率配置项--LLM Hub
     audioRatio,
-    // 音频补全比率配置项--LLM Hub
     audioCompletionRatio,
 
     // 计算属性
