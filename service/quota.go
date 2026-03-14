@@ -253,24 +253,6 @@ func PostClaudeConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, 
 	cacheRatio := relayInfo.PriceData.CacheRatio
 	cacheTokens := usage.PromptTokensDetails.CachedTokens
 
-	// 使用分段倍率重新评估（基于实际 token 数量）--LLM Hub
-	// 行253-270
-	if relayInfo.PriceData.UseSegmentedRatio {
-		finalModelRatio, finalCompletionRatio, usedSegmented := ratio_setting.GetFinalRatios(
-			modelName,
-			promptTokens,
-			completionTokens,
-			true,
-			modelRatio,
-			completionRatio,
-		)
-		if usedSegmented {
-			modelRatio = finalModelRatio
-			completionRatio = finalCompletionRatio
-			logger.LogDebug(ctx, fmt.Sprintf("Claude 分段倍率计费: modelRatio=%.4f, completionRatio=%.4f", modelRatio, completionRatio))
-		}
-	}
-
 	cacheCreationRatio := relayInfo.PriceData.CacheCreationRatio
 	cacheCreationRatio5m := relayInfo.PriceData.CacheCreation5mRatio
 	cacheCreationRatio1h := relayInfo.PriceData.CacheCreation1hRatio
@@ -386,11 +368,7 @@ func PostAudioConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, u
 	audioOutTokens := usage.CompletionTokenDetails.AudioTokens
 
 	tokenName := ctx.GetString("token_name")
-	// completionRatio := decimal.NewFromFloat(ratio_setting.GetCompletionRatio(relayInfo.OriginModelName))
-	// 获取模型的补全倍率，用于计算音频相关的配额消耗--LLM Hub
-	// 从比率设置中根据原始模型名称获取对应的补全倍率浮点数值
-	// 该倍率用于在计算配额时对输出token进行加权计算
-	completionRatioFloat := ratio_setting.GetCompletionRatio(relayInfo.OriginModelName)
+	completionRatio := decimal.NewFromFloat(ratio_setting.GetCompletionRatio(relayInfo.OriginModelName))
 	audioRatio := decimal.NewFromFloat(ratio_setting.GetAudioRatio(relayInfo.OriginModelName))
 	audioCompletionRatio := decimal.NewFromFloat(ratio_setting.GetAudioCompletionRatio(relayInfo.OriginModelName))
 
@@ -398,28 +376,6 @@ func PostAudioConsumeQuota(ctx *gin.Context, relayInfo *relaycommon.RelayInfo, u
 	groupRatio := relayInfo.PriceData.GroupRatioInfo.GroupRatio
 	modelPrice := relayInfo.PriceData.ModelPrice
 	usePrice := relayInfo.PriceData.UsePrice
-
-	// 使用分段倍率重新评估（基于实际 token 数量）--LLM Hub
-	// 对于音频模型，使用文本 token 数作为输入输出 token 数进行分段匹配
-	// 行418-439
-	if relayInfo.PriceData.UseSegmentedRatio {
-		totalInputTokens := textInputTokens + audioInputTokens
-		totalOutputTokens := textOutTokens + audioOutTokens
-		finalModelRatio, finalCompletionRatio, usedSegmented := ratio_setting.GetFinalRatios(
-			relayInfo.OriginModelName,
-			totalInputTokens,
-			totalOutputTokens,
-			true,
-			modelRatio,
-			completionRatioFloat,
-		)
-		if usedSegmented {
-			modelRatio = finalModelRatio
-			completionRatioFloat = finalCompletionRatio
-			logger.LogDebug(ctx, fmt.Sprintf("Audio 分段倍率计费: modelRatio=%.4f, completionRatio=%.4f", modelRatio, completionRatioFloat))
-		}
-	}
-	completionRatio := decimal.NewFromFloat(completionRatioFloat)
 
 	quotaInfo := QuotaInfo{
 		InputDetails: TokenDetails{

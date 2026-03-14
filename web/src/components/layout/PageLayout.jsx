@@ -30,12 +30,18 @@ const PageLayout = () => {
   const location = useLocation();
 
   const cardProPages = [
+    '/console/channel',
+    '/console/log',
+    '/console/redemption',
+    '/console/user',
+    '/console/token',
+    '/console/midjourney',
+    '/console/task',
+    '/console/models',
     '/pricing',
-    '/about',
   ];
 
-  // 当路径以'/console'开头，或者在cardProPages数组中时隐藏页脚--LLM Hub
-  const shouldHideFooter = location.pathname.startsWith('/console') || cardProPages.includes(location.pathname);
+  const shouldHideFooter = cardProPages.includes(location.pathname);
 
   const shouldInnerPadding =
     location.pathname.includes('/console') &&

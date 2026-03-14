@@ -140,11 +140,6 @@ var defaultModelRatio = map[string]float64{
 	"claude-3-7-sonnet-20250219-thinking":       1.5,
 	"claude-sonnet-4-20250514":                  1.5,
 	"claude-sonnet-4-5-20250929":                1.5,
-	"claude-sonnet-4-6":                         1.5,
-	"claude-sonnet-4-6-max":                     1.5,
-	"claude-sonnet-4-6-high":                    1.5,
-	"claude-sonnet-4-6-medium":                  1.5,
-	"claude-sonnet-4-6-low":                     1.5,
 	"claude-opus-4-5-20251101":                  2.5,
 	"claude-opus-4-6":                           2.5,
 	"claude-opus-4-6-max":                       2.5,
@@ -348,8 +343,6 @@ func InitRatioSettings() {
 	imageRatioMap.AddAll(defaultImageRatio)
 	audioRatioMap.AddAll(defaultAudioRatio)
 	audioCompletionRatioMap.AddAll(defaultAudioCompletionRatio)
-	// 初始化分段比率配置--LLM Hub
-	InitSegmentedRatio()
 }
 
 func GetModelPriceMap() map[string]float64 {
@@ -638,11 +631,6 @@ func GetImageRatio(name string) (float64, bool) {
 	return ratio, true
 }
 
-// GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-func GetImageRatioCopy() map[string]float64 {
-	return imageRatioMap.ReadAll()
-}
-
 func AudioRatio2JSONString() string {
 	return audioRatioMap.MarshalJSONString()
 }
@@ -651,22 +639,12 @@ func UpdateAudioRatioByJSONString(jsonStr string) error {
 	return types.LoadFromJsonStringWithCallback(audioRatioMap, jsonStr, InvalidateExposedDataCache)
 }
 
-// GetAudioRatioCopy 返回audioRatioMap的一个副本--LLM Hub
-func GetAudioRatioCopy() map[string]float64 {
-	return audioRatioMap.ReadAll()
-}
-
 func AudioCompletionRatio2JSONString() string {
 	return audioCompletionRatioMap.MarshalJSONString()
 }
 
 func UpdateAudioCompletionRatioByJSONString(jsonStr string) error {
 	return types.LoadFromJsonStringWithCallback(audioCompletionRatioMap, jsonStr, InvalidateExposedDataCache)
-}
-
-// GetAudioCompletionRatioCopy 返回audioCompletionRatioMap的一个副本--LLM Hub
-func GetAudioCompletionRatioCopy() map[string]float64 {
-	return audioCompletionRatioMap.ReadAll()
 }
 
 func GetModelRatioCopy() map[string]float64 {
@@ -710,14 +688,6 @@ func GetModelRatioOrPrice(model string) (float64, bool, bool) { // price or rati
 	modelRatio, success, _ := GetModelRatio(model)
 	if success {
 		return modelRatio, false, true
-	}
-	// 检查模型是否已配置分段比例--LLM Hub
-	// 889-896
-	_, exists := GetSegmentedRatio(model)
-	if exists {
-		// Return a placeholder value to indicate the model is configured
-		// The actual ratio will be determined by EvaluateSegmentedRatio at runtime
-		return 0, false, true
 	}
 	return 37.5, false, false
 }
