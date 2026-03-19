@@ -36,11 +36,11 @@ const ActionButtons = ({
 
       {/* 在移动端隐藏语言选择器--LLM Hub */}
       <div className='hidden md:block'>
-          <LanguageSelector
-              currentLang={currentLang}
-              onLanguageChange={onLanguageChange}
-              t={t}
-          />
+        <LanguageSelector
+          currentLang={currentLang}
+          onLanguageChange={onLanguageChange}
+          t={t}
+        />
       </div>
 
       <UserArea

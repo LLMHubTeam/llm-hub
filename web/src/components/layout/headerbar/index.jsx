@@ -24,12 +24,12 @@ const HeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
     docsLink,
     isDemoSiteMode,
     isConsoleRoute,
-    theme,
+    // theme,
     headerNavModules,
     pricingRequireAuth,
     logout,
     handleLanguageChange,
-    handleThemeToggle,
+    // handleThemeToggle,
     handleMobileMenuToggle,
     navigate,
     t,
@@ -93,11 +93,11 @@ const HeaderBar = ({ onMobileMenuToggle, drawerOpen }) => {
             />
 
             <ActionButtons
-              /* isNewYear={isNewYear} */
+              // isNewYear={isNewYear}
               unreadCount={unreadCount}
               onNoticeOpen={handleNoticeOpen}
-              theme={theme}
-              onThemeToggle={handleThemeToggle}
+              // theme={theme}
+              // onThemeToggle={handleThemeToggle}
               currentLang={currentLang}
               onLanguageChange={handleLanguageChange}
               userState={userState}

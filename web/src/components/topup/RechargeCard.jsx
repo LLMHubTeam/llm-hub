@@ -373,6 +373,11 @@ const RechargeCard = ({
                     {presetAmounts.map((preset, index) => {
                       const discount =
                         preset.discount || topupInfo?.discount?.[preset.value] || 1.0;
+                      /*const originalPrice = preset.value * priceRatio;
+                      const discountedPrice = originalPrice * discount;
+                      const hasDiscount = discount < 1.0;
+                      const actualPay = discountedPrice;
+                      const save = originalPrice - discountedPrice;*/
 
                       // 根据当前货币类型换算显示金额和数量
                       const { symbol, rate, type } = getCurrencyConfig();

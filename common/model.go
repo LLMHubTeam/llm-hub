@@ -14,8 +14,6 @@ var (
 		"gpt-5.1-codex-max",
 		"gpt-5.1-codex-mini",
 		"gpt-5-codex",
-		"codex-mini-latest",
-		"o4-mini-deep-research",
 		"o3-pro",
 		"o1-pro",
 		"o3-deep-research",

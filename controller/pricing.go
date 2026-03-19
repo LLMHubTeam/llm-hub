@@ -80,7 +80,7 @@ func GetPricing(c *gin.Context) {
 		"audio_completion_ratio": ratio_setting.GetAudioCompletionRatioCopy(),
 		// 模型排序配置--LLM Hub
 		"model_sort_order": getModelSortOrder(),
-		"_":                  "a42d372ccf0b5dd13ecf71203521f9d2",
+		"_":                "a42d372ccf0b5dd13ecf71203521f9d2",
 	})
 }
 
