@@ -72,7 +72,6 @@ export const useDashboardCharts = (
       visible: true,
     },
     tooltip: {
-      confine: true,
       mark: {
         content: [
           {
@@ -117,7 +116,6 @@ export const useDashboardCharts = (
       },
     },
     tooltip: {
-      confine: true,
       mark: {
         content: [
           {
@@ -134,27 +132,26 @@ export const useDashboardCharts = (
           },
         ],
         updateContent: (array) => {
-          const newArray = [...array];
-          newArray.sort((a, b) => b.value - a.value);
+          array.sort((a, b) => b.value - a.value);
           let sum = 0;
-          for (let i = 0; i < newArray.length; i++) {
-            if (newArray[i].key == '其他') {
+          for (let i = 0; i < array.length; i++) {
+            if (array[i].key == '其他') {
               continue;
             }
-            let value = parseFloat(newArray[i].value);
+            let value = parseFloat(array[i].value);
             if (isNaN(value)) {
               value = 0;
             }
-            if (newArray[i].datum && newArray[i].datum.TimeSum) {
-              sum = newArray[i].datum.TimeSum;
+            if (array[i].datum && array[i].datum.TimeSum) {
+              sum = array[i].datum.TimeSum;
             }
-            newArray[i].value = renderQuota(value, 4);
+            array[i].value = renderQuota(value, 4);
           }
-          newArray.unshift({
+          array.unshift({
             key: t('总计'),
             value: renderQuota(sum, 4),
           });
-          return newArray;
+          return array;
         },
       },
     },
@@ -185,7 +182,6 @@ export const useDashboardCharts = (
       subtext: '',
     },
     tooltip: {
-      confine: true,
       mark: {
         content: [
           {
@@ -230,7 +226,6 @@ export const useDashboardCharts = (
       },
     },
     tooltip: {
-      confine: true,
       mark: {
         content: [
           {
