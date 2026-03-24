@@ -48,6 +48,7 @@ const PricingCardView = ({
   setModalImageUrl,
   setIsModalOpenurl,
   currency,
+  siteDisplayType,
   tokenUnit,
   displayPrice,
   showRatio,
@@ -128,7 +129,12 @@ const PricingCardView = ({
 
   // 获取模型描述
   const getModelDescription = (record) => {
-    return record.description || '';
+    let desc = record.description || '';
+    if (desc) {
+      desc = desc.replace(/[\s,，;；]*([^:,\s]+):\$?([\d.]+)\/(秒|次)/ig, '').trim();
+      desc = desc.replace(/^[,，;；\s]+|[,，;；\s]+$/g, '');
+    }
+    return desc;
   };
 
   // 渲染标签
@@ -158,6 +164,9 @@ const PricingCardView = ({
     if (record.tags) {
       const tagArr = record.tags.split(',').filter(Boolean);
       tagArr.forEach((tg, idx) => {
+        // Skip pricing tags as they are rendered separately
+        if (tg.match(/^([^:]+):\$?([\d.]+)\/(秒|次)$/i)) return;
+        
         customTags.push(
           <Tag
             key={`custom-${idx}`}
@@ -227,6 +236,7 @@ const PricingCardView = ({
             tokenUnit,
             displayPrice,
             currency,
+            quotaDisplayType: siteDisplayType,
           });
 
           return (
@@ -245,8 +255,8 @@ const PricingCardView = ({
                       <h3 className='text-lg font-bold text-gray-900 truncate'>
                         {model.model_name}
                       </h3>
-                      <div className='flex items-center gap-3 text-xs mt-1'>
-                        {formatPriceInfo(priceData, t)}
+                      <div className='flex flex-col gap-1 text-xs mt-1'>
+                        {formatPriceInfo(priceData, t, siteDisplayType)}
                       </div>
                     </div>
                   </div>

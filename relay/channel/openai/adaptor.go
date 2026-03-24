@@ -225,8 +225,12 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, header *http.Header, info *
 		}
 	}
 	if info.ChannelType == constant.ChannelTypeOpenRouter {
-		header.Set("HTTP-Referer", "https://api.llmhub.com.cn")
-		header.Set("X-Title", "LLM Hub")
+		if header.Get("HTTP-Referer") == "" {
+			header.Set("HTTP-Referer", "https://api.llmhub.com.cn")
+		}
+		if header.Get("X-OpenRouter-Title") == "" {
+			header.Set("X-OpenRouter-Title", "LLM Hub")
+		}
 	}
 	return nil
 }

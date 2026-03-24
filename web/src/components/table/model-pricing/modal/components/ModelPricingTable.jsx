@@ -5,6 +5,7 @@ import { IconCoinMoneyStroked } from '@douyinfe/semi-icons';
 import {
   calculateModelPrice,
   formatSegmentRuleDescription,
+  getModelPriceItems,
 } from '../../../../../helpers';
 
 const { Text } = Typography;
@@ -13,6 +14,7 @@ const ModelPricingTable = ({
   modelData,
   groupRatio,
   currency,
+  siteDisplayType,
   tokenUnit,
   displayPrice,
   showRatio,
@@ -297,6 +299,7 @@ const ModelPricingTable = ({
             tokenUnit,
             displayPrice,
             currency,
+            quotaDisplayType: siteDisplayType,
           })
         : { inputPrice: '-', outputPrice: '-', price: '-' };
 
@@ -378,6 +381,8 @@ const ModelPricingTable = ({
         // 音频补全价格
         audioCompletionPrice: audioCompletionPrice,
         fixedPrice: modelData?.quota_type === 1 ? priceData.price : '-',
+        resolutionPrices: modelData?.quota_type === 1 ? priceData.resolutionPrices : [],
+        isVideoModel: modelData?.quota_type === 1 ? priceData.isVideoModel : false,
       };
     });
 
@@ -413,12 +418,11 @@ const ModelPricingTable = ({
       },
     });*/
 
-    // 根据计费类型添加价格列
     if (modelData?.quota_type === 0) {
       // 按量计费
       columns.push(
         {
-          title: t('提示'),
+          title: siteDisplayType === 'TOKENS' ? t('计费摘要') : t('价格摘要'),
           dataIndex: 'inputPrice',
           render: (text) => (
             <>
@@ -442,7 +446,6 @@ const ModelPricingTable = ({
           ),
         },
         // 渲染缓存读取价格列--LLM Hub
-        // 439-452
         {
           title: t('缓存读取'),
           dataIndex: 'cacheReadPrice',
@@ -535,16 +538,31 @@ const ModelPricingTable = ({
         });
       }
     } else {
-      // 按次计费
+      // 按次/按秒计费
       columns.push({
         title: t('价格'),
         dataIndex: 'fixedPrice',
-        render: (text) => (
-          <>
-            <div className='font-semibold text-orange-600'>{text}</div>
-            <div className='text-xs text-gray-500'>/ 次</div>
-          </>
-        ),
+        render: (text, record) => {
+          if (record.resolutionPrices && record.resolutionPrices.length > 0) {
+            return (
+              <div className='flex flex-col gap-1'>
+                {record.resolutionPrices.map((rp, idx) => (
+                  <div key={idx} className='flex items-center gap-1'>
+                    <div className='font-semibold text-orange-600'>{rp.resolution}:</div>
+                    <div className='font-semibold text-orange-600'>{rp.price}</div>
+                    <div className='text-xs text-gray-500'>/ {t(rp.unit)}</div>
+                  </div>
+                ))}
+              </div>
+            );
+          }
+          return (
+            <>
+              <div className='font-semibold text-orange-600'>{text}</div>
+              <div className='text-xs text-gray-500'>/ {record.isVideoModel ? t('秒') : t('次')}</div>
+            </>
+          );
+        },
       });
     }
 
