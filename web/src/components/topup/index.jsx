@@ -875,7 +875,7 @@ const TopUp = () => {
           </div>
 
           {/* 右侧信息区域 */}
-          <div className='lg:col-span-5'>
+          {/*<div className='lg:col-span-5'>
             <InvitationCard
               t={t}
               userState={userState}
@@ -884,7 +884,7 @@ const TopUp = () => {
               affLink={affLink}
               handleAffLinkClick={handleAffLinkClick}
             />
-          </div>
+          </div>*/}
         </div>
       </div>
     </div>
