@@ -147,11 +147,6 @@ export const useDashboardCharts = (
             }
             array[i].value = renderQuota(value, 4);
           }
-          // 限制最多显示 10 个模型，多余的折叠为"其他"
-          const MAX_DISPLAY = 10;
-          if (array.length > MAX_DISPLAY) {
-            array.splice(MAX_DISPLAY);
-          }
           array.unshift({
             key: t('总计'),
             value: renderQuota(sum, 4),
