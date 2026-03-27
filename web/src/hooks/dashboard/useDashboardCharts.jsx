@@ -116,7 +116,6 @@ export const useDashboardCharts = (
       },
     },
     tooltip: {
-      confine: true,
       mark: {
         content: [
           {
