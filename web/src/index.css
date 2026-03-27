@@ -122,6 +122,17 @@ code {
   display: none;
 }
 
+/* VChart tooltip 容器修复 - 防止 tooltip 扩展文档滚动区域导致滚动条闪烁 */
+.vchart-tooltip-container {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
 /* ==================== 导航和侧边栏样式 ==================== */
 /* 顶部导航栏移动端优化 */
 .header-nav-mobile-menu .semi-dropdown-menu {
