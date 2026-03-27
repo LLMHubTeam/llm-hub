@@ -1961,7 +1961,7 @@ html.dark .sbg-variant-green {
 }
 
 /* 高对比度模式支持 */
-@media (prefers-contrast: high) {
+@media (prefers-contrast: more) {
   .main-title,
   .section-title {
     -webkit-text-fill-color: var(--text-primary);
