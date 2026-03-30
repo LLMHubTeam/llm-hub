@@ -200,11 +200,38 @@ const renderOperations = (
   const moreMenu = [
     {
       node: 'item',
-      name: t('订阅管理'),
-      onClick: () => showUserSubscriptionsModal(record),
+      name: t('编辑'),
+      onClick: () => {
+        setEditingUser(record);
+        setShowEditUser(true);
+      },
+    },
+    {
+      node: 'item',
+      name: record.status === 1 ? t('禁用') : t('启用'),
+      type: record.status === 1 ? 'danger' : 'tertiary',
+      onClick: () => showEnableDisableModal(record, record.status === 1 ? 'disable' : 'enable'),
     },
     {
       node: 'divider',
+    },
+    {
+      node: 'item',
+      name: t('提升'),
+      onClick: () => showPromoteModal(record),
+    },
+    {
+      node: 'item',
+      name: t('降级'),
+      onClick: () => showDemoteModal(record),
+    },
+    {
+      node: 'divider',
+    },
+    {
+      node: 'item',
+      name: t('订阅管理'),
+      onClick: () => showUserSubscriptionsModal(record),
     },
     {
       node: 'item',
@@ -228,51 +255,20 @@ const renderOperations = (
   ];
 
   return (
-    <Space>
-      {record.status === 1 ? (
-        <Button
-          type='danger'
-          size='small'
-          onClick={() => showEnableDisableModal(record, 'disable')}
-        >
-          {t('禁用')}
-        </Button>
-      ) : (
-        <Button
-          size='small'
-          onClick={() => showEnableDisableModal(record, 'enable')}
-        >
-          {t('启用')}
-        </Button>
-      )}
+    <Dropdown menu={moreMenu} trigger='hover' position='bottomRight' className='!w-32'>
       <Button
+        theme='borderless'
         type='tertiary'
-        size='small'
-        onClick={() => {
-          setEditingUser(record);
-          setShowEditUser(true);
-        }}
-      >
-        {t('编辑')}
-      </Button>
-      <Button
-        type='warning'
-        size='small'
-        onClick={() => showPromoteModal(record)}
-      >
-        {t('提升')}
-      </Button>
-      <Button
-        type='secondary'
-        size='small'
-        onClick={() => showDemoteModal(record)}
-      >
-        {t('降级')}
-      </Button>
-      <Dropdown menu={moreMenu} trigger='click' position='bottomRight'>
-        <Button type='tertiary' size='small' icon={<IconMore />} />
-      </Dropdown>
-    </Space>
+        icon={
+          <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+            <circle cx='12' cy='12' r='1' />
+            <circle cx='19' cy='12' r='1' />
+            <circle cx='5' cy='12' r='1' />
+          </svg>
+        }
+        className='!text-gray-400 hover:!text-gray-700'
+      />
+    </Dropdown>
   );
 };
 

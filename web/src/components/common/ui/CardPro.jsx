@@ -66,11 +66,7 @@ const CardPro = ({
           <>{descriptionArea}</>
         )}
 
-        {/* 第一个分隔线 - 在描述信息或统计信息后面 */}
-        {((type === 'type1' || type === 'type3') && descriptionArea) ||
-        (type === 'type2' && statsArea) ? (
-          <Divider margin='12px' />
-        ) : null}
+        {/* 取消原版 Divider 留白，采用更紧凑的设计 */}
 
         {/* 类型切换/标签区域 - 主要用于type3 */}
         {type === 'type3' && tabsArea && <>{tabsArea}</>}
@@ -103,7 +99,6 @@ const CardPro = ({
             (Array.isArray(actionsArea) ? (
               actionsArea.map((area, idx) => (
                 <React.Fragment key={idx}>
-                  {idx !== 0 && <Divider />}
                   <div className='w-full'>{area}</div>
                 </React.Fragment>
               ))
@@ -111,8 +106,7 @@ const CardPro = ({
               <div className='w-full'>{actionsArea}</div>
             ))}
 
-          {/* 当同时存在操作区和搜索区时，插入分隔线 */}
-          {actionsArea && searchArea && <Divider />}
+          {/* 当同时存在操作区和搜索区时，使用间距替代死板的分隔线 */}
 
           {/* 搜索表单区域 - 所有类型都可能有 */}
           {searchArea && <div className='w-full'>{searchArea}</div>}
@@ -140,17 +134,22 @@ const CardPro = ({
   const footerContent = renderFooter();
 
   return (
-    <Card
-      className={`table-scroll-card bg-white border border-gray-100 shadow-sm transition-shadow !rounded-2xl ${className}`}
-      title={headerContent}
-      footer={footerContent}
-      shadows={shadows}
-      bordered={bordered}
-      style={style}
-      {...props}
-    >
-      {children}
-    </Card>
+    <div className={`flex flex-col gap-4 w-full mt-2 ${className}`} style={style} {...props}>
+      {/* 头部所有工具、文案均从卡片Title剥离，采用原生流式布局 */}
+      {headerContent && (
+        <div className="w-full">
+          {headerContent}
+        </div>
+      )}
+
+      {/* 表格本身，使用紧实、无冗余外边距的现代感设计 */}
+      <div className="bg-white border border-gray-100 shadow-sm rounded-xl overflow-hidden w-full relative">
+        <div className="table-scroll-card">
+          {children}
+        </div>
+        {footerContent}
+      </div>
+    </div>
   );
 };
 

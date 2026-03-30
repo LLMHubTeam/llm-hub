@@ -59,25 +59,20 @@ const TokensFilters = ({
           />
         </div>
 
-        <div className='flex gap-2 w-full md:w-auto'>
+        <div className='flex gap-2 w-full md:w-auto items-center'>
           <Button
             type='tertiary'
-            htmlType='submit'
-            loading={loading || searching}
-            className='flex-1 md:flex-initial md:w-auto'
-            size='small'
-          >
-            {t('查询')}
-          </Button>
-
-          <Button
-            type='tertiary'
+            theme='borderless'
+            icon={
+              <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                <path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' />
+                <path d='M3 3v5h5' />
+              </svg>
+            }
             onClick={handleReset}
-            className='flex-1 md:flex-initial md:w-auto'
+            className='!text-gray-400 hover:!text-gray-700'
             size='small'
-          >
-            {t('重置')}
-          </Button>
+          />
         </div>
       </div>
     </Form>

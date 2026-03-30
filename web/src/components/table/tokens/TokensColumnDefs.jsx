@@ -333,88 +333,79 @@ const renderOperations = (
     showError(t('聊天链接配置错误，请联系管理员'));
   }
 
+  const handleChat = () => {
+    if (chatsArray.length === 0) {
+      showError(t('请联系管理员配置聊天链接'));
+    } else {
+      const first = chatsArray[0];
+      onOpenLink(first.name, first.value, record);
+    }
+  };
+
+  const handleToggleStatus = async () => {
+    await manageToken(record.id, record.status === 1 ? 'disable' : 'enable', record);
+    await refresh();
+  };
+
+  const handleEdit = () => {
+    setEditingToken(record);
+    setShowEdit(true);
+  };
+
+  const handleDelete = () => {
+    Modal.confirm({
+      title: t('确定是否要删除此令牌？'),
+      content: t('此修改将不可逆'),
+      onOk: () => {
+        (async () => {
+          await manageToken(record.id, 'delete', record);
+          await refresh();
+        })();
+      },
+    });
+  };
+
   return (
-    <Space wrap>
-      <SplitButtonGroup
-        className='overflow-hidden'
-        aria-label={t('项目操作按钮组')}
-      >
-        <Button
-          size='small'
-          type='tertiary'
-          onClick={() => {
-            if (chatsArray.length === 0) {
-              showError(t('请联系管理员配置聊天链接'));
-            } else {
-              const first = chatsArray[0];
-              onOpenLink(first.name, first.value, record);
-            }
-          }}
-        >
-          {t('聊天')}
-        </Button>
-        <Dropdown trigger='click' position='bottomRight' menu={chatsArray}>
-          <Button
-            type='tertiary'
-            icon={<IconTreeTriangleDown />}
-            size='small'
-          ></Button>
-        </Dropdown>
-      </SplitButtonGroup>
+    <Dropdown
+      trigger='hover'
+      position='bottomRight'
+      render={
+        <Dropdown.Menu className='!w-32'>
+          <Dropdown.Item onClick={handleChat}>
+            <span className='w-full text-left'>{t('聊天')}</span>
+          </Dropdown.Item>
 
-      {record.status === 1 ? (
-        <Button
-          type='danger'
-          size='small'
-          onClick={async () => {
-            await manageToken(record.id, 'disable', record);
-            await refresh();
-          }}
-        >
-          {t('禁用')}
-        </Button>
-      ) : (
-        <Button
-          size='small'
-          onClick={async () => {
-            await manageToken(record.id, 'enable', record);
-            await refresh();
-          }}
-        >
-          {t('启用')}
-        </Button>
-      )}
+          <Dropdown.Item onClick={handleToggleStatus}>
+             <span className={`w-full text-left ${record.status === 1 ? 'text-orange-500' : 'text-green-500'}`}>
+                {record.status === 1 ? t('禁用') : t('启用')}
+             </span>
+          </Dropdown.Item>
 
+          <Dropdown.Item onClick={handleEdit}>
+            <span className='w-full text-left'>{t('编辑')}</span>
+          </Dropdown.Item>
+
+          <Dropdown.Divider />
+          
+          <Dropdown.Item onClick={handleDelete}>
+            <span className='w-full text-left text-red-500'>{t('删除')}</span>
+          </Dropdown.Item>
+        </Dropdown.Menu>
+      }
+    >
       <Button
+        theme='borderless'
         type='tertiary'
-        size='small'
-        onClick={() => {
-          setEditingToken(record);
-          setShowEdit(true);
-        }}
-      >
-        {t('编辑')}
-      </Button>
-
-      <Button
-        type='danger'
-        size='small'
-        onClick={() => {
-          Modal.confirm({
-            title: t('确定是否要删除此令牌？'),
-            content: t('此修改将不可逆'),
-            onOk: () => {
-              (async () => {
-                await manageToken(record.id, 'delete', record);
-                await refresh();
-              })();
-            },
-          });
-        }}
-      >
-        {t('删除')}
-      </Button>
-    </Space>
+        icon={
+          <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+            <circle cx='12' cy='12' r='1' />
+            <circle cx='19' cy='12' r='1' />
+            <circle cx='5' cy='12' r='1' />
+          </svg>
+        }
+        className='!text-gray-400 hover:!text-gray-700'
+      />
+    </Dropdown>
   );
 };
 

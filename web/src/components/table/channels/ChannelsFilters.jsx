@@ -106,31 +106,26 @@ const ChannelsFilters = ({
               }}
             />
           </div>
-          <Button
-            size='small'
-            type='tertiary'
-            htmlType='submit'
-            loading={loading || searching}
-            className='w-full md:w-auto'
-          >
-            {t('查询')}
-          </Button>
-          <Button
-            size='small'
-            type='tertiary'
-            onClick={() => {
-              if (formApi) {
-                formApi.reset();
-                // 重置后立即查询，使用setTimeout确保表单重置完成
-                setTimeout(() => {
-                  refresh();
-                }, 100);
+          <div className='flex gap-2 items-center'>
+            <Button
+              theme='borderless'
+              type='tertiary'
+              icon={
+                <svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                  <path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' />
+                  <path d='M3 3v5h5' />
+                </svg>
               }
-            }}
-            className='w-full md:w-auto'
-          >
-            {t('重置')}
-          </Button>
+              onClick={() => {
+                if (formApi) {
+                  formApi.reset();
+                  setTimeout(() => refresh(), 100);
+                }
+              }}
+              className='!text-gray-400 hover:!text-gray-700'
+              size='small'
+            />
+          </div>
         </Form>
       </div>
     </div>

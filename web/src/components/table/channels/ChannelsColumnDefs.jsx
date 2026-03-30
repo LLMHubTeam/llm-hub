@@ -749,99 +749,77 @@ export const getChannelsColumns = ({
             });
           }
 
+          // Add Multi-key management to more menu
+          if (record.channel_info?.is_multi_key) {
+             moreMenuItems.unshift({
+               node: 'item',
+               name: t('多密钥管理'),
+               onClick: () => {
+                 setCurrentMultiKeyChannel(record);
+                 setShowMultiKeyManageModal(true);
+               },
+             });
+          }
+
+          // Add Edit and Toggle Status
+          moreMenuItems.unshift({
+            node: 'item',
+            name: t('编辑'),
+            onClick: () => {
+              setEditingChannel(record);
+              setShowEdit(true);
+            },
+          });
+          moreMenuItems.unshift({
+            node: 'item',
+            name: record.status === 1 ? t('禁用') : t('启用'),
+            type: record.status === 1 ? 'danger' : 'tertiary',
+            onClick: () => manageChannel(record.id, record.status === 1 ? 'disable' : 'enable', record),
+          });
+          moreMenuItems.unshift({ node: 'divider' });
+
           return (
             <Space wrap>
               <SplitButtonGroup
-                className='overflow-hidden'
+                className='overflow-hidden shadow-sm'
                 aria-label={t('测试单个渠道操作项目组')}
               >
                 <Button
                   size='small'
-                  type='tertiary'
+                  theme='light'
                   onClick={() => testChannel(record, '')}
+                  className='font-semibold'
                 >
                   {t('测试')}
                 </Button>
                 <Button
                   size='small'
-                  type='tertiary'
-                  icon={<IconTreeTriangleDown />}
+                  theme='light'
                   onClick={() => {
                     setCurrentTestChannel(record);
                     setShowModelTestModal(true);
                   }}
+                  icon={<IconTreeTriangleDown />}
                 />
               </SplitButtonGroup>
 
-              {record.status === 1 ? (
-                <Button
-                  type='danger'
-                  size='small'
-                  onClick={() => manageChannel(record.id, 'disable', record)}
-                >
-                  {t('禁用')}
-                </Button>
-              ) : (
-                <Button
-                  size='small'
-                  onClick={() => manageChannel(record.id, 'enable', record)}
-                >
-                  {t('启用')}
-                </Button>
-              )}
-
-              {record.channel_info?.is_multi_key ? (
-                <SplitButtonGroup aria-label={t('多密钥渠道操作项目组')}>
-                  <Button
-                    type='tertiary'
-                    size='small'
-                    onClick={() => {
-                      setEditingChannel(record);
-                      setShowEdit(true);
-                    }}
-                  >
-                    {t('编辑')}
-                  </Button>
-                  <Dropdown
-                    trigger='click'
-                    position='bottomRight'
-                    menu={[
-                      {
-                        node: 'item',
-                        name: t('多密钥管理'),
-                        onClick: () => {
-                          setCurrentMultiKeyChannel(record);
-                          setShowMultiKeyManageModal(true);
-                        },
-                      },
-                    ]}
-                  >
-                    <Button
-                      type='tertiary'
-                      size='small'
-                      icon={<IconTreeTriangleDown />}
-                    />
-                  </Dropdown>
-                </SplitButtonGroup>
-              ) : (
-                <Button
-                  type='tertiary'
-                  size='small'
-                  onClick={() => {
-                    setEditingChannel(record);
-                    setShowEdit(true);
-                  }}
-                >
-                  {t('编辑')}
-                </Button>
-              )}
-
               <Dropdown
-                trigger='click'
+                trigger='hover'
                 position='bottomRight'
                 menu={moreMenuItems}
               >
-                <Button icon={<IconMore />} type='tertiary' size='small' />
+                <Button
+                  theme='borderless'
+                  type='tertiary'
+                  icon={
+                    <svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+                      <circle cx='12' cy='12' r='1' />
+                      <circle cx='19' cy='12' r='1' />
+                      <circle cx='5' cy='12' r='1' />
+                    </svg>
+                  }
+                  className='!text-gray-400 hover:!text-gray-700'
+                />
               </Dropdown>
             </Space>
           );
