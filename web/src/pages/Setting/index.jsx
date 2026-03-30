@@ -174,23 +174,38 @@ const Setting = () => {
     }
   }, [location.search]);
   return (
-    <div className='mt-[60px] px-2'>
-      <Layout>
-        <Layout.Content>
-          <Tabs
-            type='card'
-            collapsible
-            activeKey={tabActiveKey}
-            onChange={(key) => onChangeTab(key)}
-          >
-            {panes.map((pane) => (
-              <TabPane itemKey={pane.itemKey} tab={pane.tab} key={pane.itemKey}>
+    <div className='max-w-7xl mx-auto mt-6 px-4 md:px-8'>
+      <div className='mb-8'>
+        <h1 className='text-3xl font-bold text-gray-900'>{t('系统设置')}</h1>
+        <p className='text-gray-500 mt-2'>{t('高阶配置、监控与集成管理')}</p>
+      </div>
+      
+      <div className='bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex min-h-[70vh]'>
+        <Tabs
+          type='line'
+          tabPosition='left'
+          activeKey={tabActiveKey}
+          onChange={(key) => onChangeTab(key)}
+          className='w-full setting-tabs-vertical'
+          style={{ '--semi-tabs-pane-padding': '2rem' }}
+        >
+          {panes.map((pane) => (
+            <TabPane 
+              itemKey={pane.itemKey} 
+              tab={
+                <div className='py-2 px-1 text-sm font-medium w-full flex items-center'>
+                  {pane.tab}
+                </div>
+              } 
+              key={pane.itemKey}
+            >
+              <div className='max-w-4xl'>
                 {tabActiveKey === pane.itemKey && pane.content}
-              </TabPane>
-            ))}
-          </Tabs>
-        </Layout.Content>
-      </Layout>
+              </div>
+            </TabPane>
+          ))}
+        </Tabs>
+      </div>
     </div>
   );
 };

@@ -93,12 +93,6 @@ body {
   overflow-x: hidden;
 }
 
-/* 桌面端禁止 body 纵向滚动 - 防止 VChart tooltip 触发页面滚动条 */
-@media (min-width: 768px) {
-  body {
-    overflow-y: hidden;
-  }
-}
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
@@ -142,6 +136,60 @@ code {
   border-radius: 8px;
   margin: 2px 4px;
   transition: all var(--transition-fast);
+}
+
+/* ==================== Tabs Vertical Nav overrides for Settings Hub ==================== */
+.setting-tabs-vertical {
+  width: 100%;
+}
+
+.setting-tabs-vertical > .semi-tabs-bar {
+  width: 240px !important;
+  flex-shrink: 0;
+  border-right: 1px solid #f1f5f9;
+  background-color: #fafafa;
+  padding-top: 1rem;
+}
+
+.setting-tabs-vertical .semi-tabs-tab {
+  justify-content: flex-start !important;
+  text-align: left;
+  padding: 0.75rem 1.25rem !important;
+}
+
+.setting-tabs-vertical .semi-tabs-tab-active {
+  background-color: #ede9fe;
+  color: #4f46e5;
+  border-right-color: transparent !important;
+}
+
+.setting-tabs-vertical > .semi-tabs-content {
+  flex: 1;
+  padding: 2rem 3rem !important;
+  background: white;
+  width: calc(100% - 240px);
+}
+
+.setting-tabs-vertical .semi-tabs-content .semi-card {
+  border: none !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin-bottom: 2rem !important;
+  padding-bottom: 1.5rem !important;
+}
+
+.setting-tabs-vertical .semi-tabs-content .semi-card:last-child {
+  border-bottom: none !important;
+}
+
+.setting-tabs-vertical .semi-tabs-content .semi-card-body {
+  padding: 0 !important;
+}
+
+.semi-navigation-item-normal {
+  transition: all var(--transition-fast) !important;
 }
 
 /* 移动端顶部导航栏间距优化 */
