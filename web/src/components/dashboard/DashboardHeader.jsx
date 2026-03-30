@@ -10,29 +10,36 @@ const DashboardHeader = ({
   loading,
   t,
 }) => {
-  const ICON_BUTTON_CLASS = 'text-white hover:bg-opacity-80 !rounded-full';
-
   return (
-    <div className='flex items-center justify-between mb-4'>
-      <h2
-        className='text-2xl font-semibold text-gray-800 transition-opacity duration-1000 ease-in-out'
-        style={{ opacity: greetingVisible ? 1 : 0 }}
-      >
-        {getGreeting}
-      </h2>
-      <div className='flex gap-3'>
+    <div className='flex items-center justify-between mb-6 pb-4 border-b border-gray-100'>
+      <div className='flex flex-col gap-1'>
+        <h2
+          className='text-2xl font-bold text-gray-800 tracking-tight transition-opacity duration-1000 ease-in-out'
+          style={{ opacity: greetingVisible ? 1 : 0 }}
+        >
+          {getGreeting}
+        </h2>
+        <p className='text-sm text-gray-400'>
+          {t('欢迎回来，这里是您的 LLM Hub 专属数据大盘')}
+        </p>
+      </div>
+      <div className='flex items-center gap-3'>
         <Button
-          type='tertiary'
-          icon={<Search size={16} />}
+          type='secondary'
+          theme='borderless'
+          icon={<Search size={18} className='text-gray-500 hover:text-gray-900 transition-colors' />}
           onClick={showSearchModal}
-          className={`bg-green-500 hover:bg-green-600 ${ICON_BUTTON_CLASS}`}
+          className='hover:bg-gray-50 transition-colors !rounded-md'
+          style={{ height: '36px', width: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         />
         <Button
-          type='tertiary'
-          icon={<RefreshCw size={16} />}
+          type='secondary'
+          theme='borderless'
+          icon={<RefreshCw size={18} className={`text-gray-500 hover:text-gray-900 transition-all ${loading ? 'animate-spin' : ''}`} />}
           onClick={refresh}
           loading={loading}
-          className={`bg-blue-500 hover:bg-blue-600 ${ICON_BUTTON_CLASS}`}
+          className='hover:bg-gray-50 transition-colors !rounded-md'
+          style={{ height: '36px', width: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         />
       </div>
     </div>
