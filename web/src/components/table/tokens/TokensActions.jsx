@@ -45,7 +45,8 @@ const TokensActions = ({
       <div className='flex flex-wrap gap-2 w-full md:w-auto order-2 md:order-1'>
         <Button
           type='primary'
-          className='flex-1 md:flex-initial'
+          theme='solid'
+          className='flex-1 md:flex-initial shadow-sm hover:shadow transition-shadow'
           onClick={() => {
             setEditingToken({
               id: undefined,
@@ -59,7 +60,7 @@ const TokensActions = ({
 
         <Button
           type='tertiary'
-          className='flex-1 md:flex-initial'
+          className='flex-1 md:flex-initial bg-gray-50 hover:bg-gray-100 transition-colors'
           onClick={handleCopySelectedTokens}
           size='small'
         >
@@ -68,7 +69,8 @@ const TokensActions = ({
 
         <Button
           type='danger'
-          className='w-full md:w-auto'
+          theme='light'
+          className='w-full md:w-auto shadow-sm hover:shadow transition-shadow'
           onClick={handleDeleteSelectedTokens}
           size='small'
         >

@@ -49,7 +49,8 @@ const ChannelsActions = ({
             size='small'
             disabled={!enableBatchDelete}
             type='danger'
-            className='w-full md:w-auto'
+            theme='light'
+            className='w-full md:w-auto shadow-sm hover:shadow transition-shadow'
             onClick={() => {
               Modal.confirm({
                 title: t('确定是否要删除所选通道？'),
@@ -66,7 +67,7 @@ const ChannelsActions = ({
             disabled={!enableBatchDelete}
             type='tertiary'
             onClick={() => setShowBatchSetTag(true)}
-            className='w-full md:w-auto'
+            className='w-full md:w-auto bg-gray-50 hover:bg-gray-100 transition-colors'
           >
             {t('批量设置标签')}
           </Button>
