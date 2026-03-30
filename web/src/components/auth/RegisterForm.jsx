@@ -473,22 +473,25 @@ const RegisterForm = () => {
 
   const renderOAuthOptions = () => {
     return (
-      <div className='flex flex-col items-center'>
+      <div className='flex flex-col items-center w-full'>
         <div className='w-full max-w-md'>
-          <div className='flex items-center justify-center mb-6 gap-2'>
-            <img src={logo} alt='Logo' className='h-10 rounded-full' />
-            <Title heading={3} className='!text-gray-800'>
+          <div className='flex flex-col items-center justify-center mb-8 gap-3'>
+            <img src={logo} alt='Logo' className='h-12 w-12 rounded-xl shadow-sm' />
+            <Title heading={2} className='!text-slate-900 dark:!text-white font-semibold tracking-tight'>
               {systemName}
             </Title>
+            <Text className='text-slate-500 dark:text-slate-400'>
+              {t('加入我们，获取企业级模型接口服务')}
+            </Text>
           </div>
 
-          <Card className='border-0 !rounded-2xl overflow-hidden'>
-            <div className='flex justify-center pt-6 pb-2'>
-              <Title heading={3} className='text-gray-800 dark:text-gray-200'>
-                {t('注 册')}
+          <Card className='border border-slate-200 dark:border-slate-800 shadow-2xl !rounded-2xl overflow-hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl'>
+            <div className='flex justify-center pt-8 pb-4'>
+              <Title heading={3} className='text-slate-800 dark:text-slate-200 font-medium'>
+                {t('创 建 账 户')}
               </Title>
             </div>
-            <div className='px-2 py-8'>
+            <div className='px-6 sm:px-8 pb-8'>
               <div className='space-y-3'>
                 {status.wechat_login && (
                   <Button
@@ -636,22 +639,25 @@ const RegisterForm = () => {
 
   const renderEmailRegisterForm = () => {
     return (
-      <div className='flex flex-col items-center'>
+      <div className='flex flex-col items-center w-full'>
         <div className='w-full max-w-md'>
-          <div className='flex items-center justify-center mb-6 gap-2'>
-            <img src={logo} alt='Logo' className='h-10 rounded-full' />
-            <Title heading={3} className='!text-gray-800'>
+          <div className='flex flex-col items-center justify-center mb-8 gap-3'>
+            <img src={logo} alt='Logo' className='h-12 w-12 rounded-xl shadow-sm' />
+            <Title heading={2} className='!text-slate-900 dark:!text-white font-semibold tracking-tight'>
               {systemName}
             </Title>
+            <Text className='text-slate-500 dark:text-slate-400'>
+              {t('使用邮箱或用户名注册')}
+            </Text>
           </div>
 
-          <Card className='border-0 !rounded-2xl overflow-hidden'>
-            <div className='flex justify-center pt-6 pb-2'>
-              <Title heading={3} className='text-gray-800 dark:text-gray-200'>
-                {t('注 册')}
+          <Card className='border border-slate-200 dark:border-slate-800 shadow-2xl !rounded-2xl overflow-hidden bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl'>
+            <div className='flex justify-center pt-8 pb-4'>
+              <Title heading={3} className='text-slate-800 dark:text-slate-200 font-medium'>
+                {t('邮 箱 注 册')}
               </Title>
             </div>
-            <div className='px-2 py-8'>
+            <div className='px-6 sm:px-8 pb-8'>
               <Form className='space-y-3'>
                 <Form.Input
                   field='username'
@@ -850,17 +856,11 @@ const RegisterForm = () => {
   };
 
   return (
-    <div className='relative overflow-hidden bg-gray-100 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
-      {/* 背景模糊晕染球 */}
-      <div
-        className='blur-ball blur-ball-indigo'
-        style={{ top: '-80px', right: '-80px', transform: 'none' }}
-      />
-      <div
-        className='blur-ball blur-ball-teal'
-        style={{ top: '50%', left: '-120px' }}
-      />
-      <div className='w-full max-w-sm mt-[60px]'>
+    <div className='relative min-h-screen bg-slate-50 dark:bg-[#0a0f1c] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8'>
+      {/* 极简网格背景与B2B高级感 */}
+      <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%239C92AC\' fill-opacity=\'0.05\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-50 dark:opacity-20 pointer-events-none"></div>
+
+      <div className='w-full max-w-md relative z-10'>
         {showEmailRegister || !hasOAuthRegisterOptions
           ? renderEmailRegisterForm()
           : renderOAuthOptions()}
