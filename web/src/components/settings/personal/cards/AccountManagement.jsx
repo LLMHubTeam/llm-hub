@@ -623,19 +623,42 @@ const AccountManagement = ({
                           {t('密码管理')}
                         </Typography.Title>
                         <Typography.Text type='tertiary' className='text-sm'>
-                          {t('定期更改密码可以提高账户安全性')}
+                          {userState.user?.oidc_id
+                            ? t('您的账户通过外部身份提供商登录，请前往身份提供商修改密码')
+                            : t('定期更改密码可以提高账户安全性')}
                         </Typography.Text>
                       </div>
                     </div>
-                    <Button
-                      type='primary'
-                      theme='solid'
-                      onClick={() => setShowChangePasswordModal(true)}
-                      className='!bg-slate-600 hover:!bg-slate-700 w-full sm:w-auto'
-                      icon={<IconLock />}
-                    >
-                      {t('修改密码')}
-                    </Button>
+                    {userState.user?.oidc_id ? (
+                      <Button
+                        type='primary'
+                        theme='solid'
+                        onClick={() => {
+                          try {
+                            const origin = new URL(
+                              status.oidc_authorization_endpoint,
+                            ).origin;
+                            window.open(origin + '/account', '_blank');
+                          } catch (e) {
+                            showError(t('无法获取身份提供商地址'));
+                          }
+                        }}
+                        className='!bg-slate-600 hover:!bg-slate-700 w-full sm:w-auto'
+                        icon={<IconLock />}
+                      >
+                        {t('前往修改密码')}
+                      </Button>
+                    ) : (
+                      <Button
+                        type='primary'
+                        theme='solid'
+                        onClick={() => setShowChangePasswordModal(true)}
+                        className='!bg-slate-600 hover:!bg-slate-700 w-full sm:w-auto'
+                        icon={<IconLock />}
+                      >
+                        {t('修改密码')}
+                      </Button>
+                    )}
                   </div>
                 </Card>
 
