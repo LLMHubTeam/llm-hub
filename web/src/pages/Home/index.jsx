@@ -30,9 +30,11 @@ import {
 } from '@lobehub/icons';
 
 // 配置常量
+export const API_ENDPOINT = 'https://api.llmhub.com.cn';
+
 const CONFIG = {
     stats: {requests: 1250000, users: 15000, models: 100},
-    apiEndpoint: 'https://api.llmhub.com.cn',
+    apiEndpoint: API_ENDPOINT,
     mouseThrottleMs: 16, // ~60fps
 };
 
