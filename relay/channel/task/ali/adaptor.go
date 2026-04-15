@@ -37,6 +37,7 @@ type AliVideoRequest struct {
 type AliVideoInput struct {
 	Prompt         string `json:"prompt,omitempty"`          // 文本提示词
 	ImgURL         string `json:"img_url,omitempty"`         // 首帧图像URL或Base64（图生视频）
+	Media          string `json:"media,omitempty"`           // 媒体URL（wan2.7+专用）
 	FirstFrameURL  string `json:"first_frame_url,omitempty"` // 首帧图片URL（首尾帧生视频）
 	LastFrameURL   string `json:"last_frame_url,omitempty"`  // 尾帧图片URL（首尾帧生视频）
 	AudioURL       string `json:"audio_url,omitempty"`       // 音频URL（wan2.5支持）
@@ -262,6 +263,7 @@ func (a *TaskAdaptor) convertToAliRequest(info *relaycommon.RelayInfo, req relay
 		Input: AliVideoInput{
 			Prompt: req.Prompt,
 			ImgURL: req.InputReference,
+			Media:  req.InputReference,
 		},
 		Parameters: &AliVideoParameters{
 			PromptExtend: true, // 默认开启智能改写
