@@ -70,6 +70,12 @@ var defaultCacheRatio = map[string]float64{
 	"claude-sonnet-4-6-high":              0.1,
 	"claude-sonnet-4-6-medium":            0.1,
 	"claude-sonnet-4-6-low":               0.1,
+	"claude-opus-4-7":                     0.1,
+	"claude-opus-4-7-thinking":            0.1,
+	"claude-opus-4-7-max":                 0.1,
+	"claude-opus-4-7-high":                0.1,
+	"claude-opus-4-7-medium":              0.1,
+	"claude-opus-4-7-low":                 0.1,
 }
 
 // defaultCreateCacheRatio 定义了不同Claude模型的默认缓存创建比例--LLM Hub
@@ -130,6 +136,18 @@ var defaultCreateCacheRatio = map[string]float64{
 	"claude-opus-4.6-high":                1.25,
 	"claude-opus-4.6-medium":              1.25,
 	"claude-opus-4.6-low":                 1.25,
+	"claude-opus-4-7":                     1.25,
+	"claude-opus-4-7-thinking":            1.25,
+	"claude-opus-4-7-max":                 1.25,
+	"claude-opus-4-7-high":                1.25,
+	"claude-opus-4-7-medium":              1.25,
+	"claude-opus-4-7-low":                 1.25,
+	"claude-opus-4.7":                     1.25,
+	"claude-opus-4.7-thinking":            1.25,
+	"claude-opus-4.7-max":                 1.25,
+	"claude-opus-4.7-high":                1.25,
+	"claude-opus-4.7-medium":              1.25,
+	"claude-opus-4.7-low":                 1.25,
 }
 
 //var defaultCreateCacheRatio = map[string]float64{}
