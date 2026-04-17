@@ -153,6 +153,7 @@ var defaultModelRatio = map[string]float64{
 	"claude-opus-4-6-low":                       2.5,
 	"claude-opus-4-7":                           2.5,
 	"claude-opus-4-7-max":                       2.5,
+	"claude-opus-4-7-xhigh":                     2.5,
 	"claude-opus-4-7-high":                      2.5,
 	"claude-opus-4-7-medium":                    2.5,
 	"claude-opus-4-7-low":                       2.5,
