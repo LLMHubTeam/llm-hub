@@ -434,15 +434,15 @@ const SubscriptionPlansCard = ({
                         <div className='text-xs text-gray-500 mb-2'>
                           {t('总额度')}:{' '}
                           {totalAmount > 0 ? (
-                            <Tooltip
-                              content={`${t('原生额度')}：${usedAmount}/${totalAmount} · ${t('剩余')} ${remainAmount}`}
-                            >
+                            // <Tooltip
+                            //   content={`${t('原生额度')}：${usedAmount}/${totalAmount} · ${t('剩余')} ${remainAmount}`}
+                            // >
                               <span>
                                 {renderQuota(usedAmount)}/
                                 {renderQuota(totalAmount)} · {t('剩余')}{' '}
                                 {renderQuota(remainAmount)}
                               </span>
-                            </Tooltip>
+                            // </Tooltip>
                           ) : (
                             t('不限')
                           )}
@@ -503,7 +503,7 @@ const SubscriptionPlansCard = ({
                   totalAmount > 0
                     ? {
                         label: totalLabel,
-                        tooltip: `${t('原生额度')}：${totalAmount}`,
+                        // tooltip: `${t('原生额度')}：${totalAmount}`,
                       }
                     : { label: totalLabel },
                   limitLabel ? { label: limitLabel } : null,
