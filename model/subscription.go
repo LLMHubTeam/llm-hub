@@ -188,7 +188,15 @@ func (p *SubscriptionPlan) GetModelLimits() []string {
 	if p.ModelLimits == "" {
 		return []string{}
 	}
-	return strings.Split(p.ModelLimits, ",")
+	parts := strings.Split(p.ModelLimits, ",")
+	result := make([]string, 0, len(parts))
+	for _, part := range parts {
+		trimmed := strings.TrimSpace(part)
+		if trimmed != "" {
+			result = append(result, trimmed)
+		}
+	}
+	return result
 }
 
 // GetModelLimitsMap returns the model limits as a map for fast lookup.
