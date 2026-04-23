@@ -149,7 +149,8 @@ const AddEditSubscriptionModal = ({
       } else {
         setModels([]);
       }
-    } catch {
+    } catch (error) {
+      console.error('Failed to load models:', error);
       setModels([]);
     }
   };
