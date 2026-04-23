@@ -368,7 +368,7 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 	if effectiveDisplayType == "CNY" {
 		usdAmount, err := convertCNYToUSD(float64(amount))
 		if err != nil {
-			log.Printf("CNY to USD conversion failed: %v, amount: %d", err, amount)
+			common.SysError(fmt.Sprintf("CNY to USD conversion failed: %v, amount: %d", err, amount))
 			return "", fmt.Errorf("汇率配置无效，无法处理CNY支付")
 		}
 		// 转换为 USD 等值数量（四舍五入）
