@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Avatar, Typography, Table, Tag } from '@douyinfe/semi-ui';
+import { Avatar, Typography, Table, Tag } from '@douyinfe/semi-ui';
 import { IconCoinMoneyStroked } from '@douyinfe/semi-icons';
 // formatSegmentRuleDescription: 用于格式化段规则描述的函数--LLM Hub
 import {
@@ -358,11 +358,13 @@ const ModelPricingTable = ({
         group: group,
         ratio: groupRatioValue,
         billingType:
-          modelData?.quota_type === 0
-            ? t('按量计费')
-            : modelData?.quota_type === 1
-              ? t('按次计费')
-              : '-',
+          modelData?.billing_mode === 'tiered_expr'
+            ? t('动态计费')
+            : modelData?.quota_type === 0
+              ? t('按量计费')
+              : modelData?.quota_type === 1
+                ? t('按次计费')
+                : '-',
         inputPrice: modelData?.quota_type === 0 ? priceData.inputPrice : '-',
         outputPrice:
           modelData?.quota_type === 0
@@ -389,13 +391,15 @@ const ModelPricingTable = ({
     // 删除原定义表格列--LLM Hub
     const columns = [];
 
-    // 如果显示倍率，添加倍率列
-    if (showRatio) {
+    const isDynamic = modelData?.billing_mode === 'tiered_expr';
+
+    // 动态计费时始终显示倍率列，否则根据设置
+    if (showRatio || isDynamic) {
       columns.push({
-        title: t('倍率'),
+        title: t('分组倍率'),
         dataIndex: 'ratio',
         render: (text) => (
-          <Tag color='white' size='small' shape='circle'>
+          <Tag color='blue' size='small' shape='circle'>
             {text}x
           </Tag>
         ),
@@ -410,6 +414,7 @@ const ModelPricingTable = ({
         let color = 'white';
         if (text === t('按量计费')) color = 'violet';
         else if (text === t('按次计费')) color = 'teal';
+        else if (text === t('动态计费')) color = 'amber';
         return (
           <Tag color={color} size='small' shape='circle'>
             {text || '-'}
@@ -537,6 +542,17 @@ const ModelPricingTable = ({
           ),
         });
       }
+    } else if (modelData?.billing_mode === 'tiered_expr') {
+      // 动态计费
+      columns.push({
+        title: siteDisplayType === 'TOKENS' ? t('计费摘要') : t('价格摘要'),
+        dataIndex: 'billingType',
+        render: () => (
+          <Text type='tertiary' size='small'>
+            {t('见上方动态计费详情')}
+          </Text>
+        ),
+      });
     } else {
       // 按次/按秒计费
       columns.push({
@@ -579,7 +595,7 @@ const ModelPricingTable = ({
   };
 
   return (
-    <Card className='!rounded-2xl shadow-sm border-0'>
+    <div>
       <div className='flex items-center mb-4'>
         <Avatar size='small' color='orange' className='mr-2 shadow-md'>
           <IconCoinMoneyStroked size={16} />
@@ -619,7 +635,7 @@ const ModelPricingTable = ({
         // 显示普通价格表
         renderGroupPriceTable()
       )}
-    </Card>
+    </div>
   );
 };
 

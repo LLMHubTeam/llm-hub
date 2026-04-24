@@ -10,6 +10,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/QuantumNous/new-api/types"
 )
@@ -37,8 +38,10 @@ type Pricing struct {
 	// UseSegmentedPricing 是一个布尔值，用于控制是否启用分段定价功能--LLM Hub
 	UseSegmentedPricing bool `json:"use_segmented_pricing"`
 	// BoundChannels 存储当前模型绑定的渠道列表，用于模型广场详情页展示--LLM Hub
-	BoundChannels  []BoundChannel `json:"bound_channels,omitempty"`
-	PricingVersion string         `json:"pricing_version,omitempty"`
+	BoundChannels      []BoundChannel `json:"bound_channels,omitempty"`
+	BillingMode        string         `json:"billing_mode,omitempty"`
+	BillingExpr        string         `json:"billing_expr,omitempty"`
+	PricingVersion     string         `json:"pricing_version,omitempty"`
 }
 
 type PricingVendor struct {
@@ -78,6 +81,15 @@ func GetPricing() []Pricing {
 		}
 	}
 	return pricingMap
+}
+
+func InvalidatePricingCache() {
+	updatePricingLock.Lock()
+	defer updatePricingLock.Unlock()
+
+	pricingMap = nil
+	vendorsList = nil
+	lastGetPricingTime = time.Time{}
 }
 
 // GetVendors 返回当前定价接口使用到的供应商信息
@@ -340,6 +352,12 @@ func updatePricing() {
 		if ratio_setting.ContainsAudioCompletionRatio(model) {
 			audioCompletionRatio := ratio_setting.GetAudioCompletionRatio(model)
 			pricing.AudioCompletionRatio = &audioCompletionRatio
+		}
+		if billingMode := billing_setting.GetBillingMode(model); billingMode == "tiered_expr" {
+			if expr, ok := billing_setting.GetBillingExpr(model); ok && strings.TrimSpace(expr) != "" {
+				pricing.BillingMode = billingMode
+				pricing.BillingExpr = expr
+			}
 		}
 		pricingMap = append(pricingMap, pricing)
 	}

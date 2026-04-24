@@ -1,5 +1,5 @@
 import React from 'react';
-import { Card, Avatar, Typography, Tag, Space } from '@douyinfe/semi-ui';
+import { Avatar, Typography, Tag, Space } from '@douyinfe/semi-ui';
 import { IconInfoCircle } from '@douyinfe/semi-icons';
 import { stringToColor } from '../../../../../helpers';
 
@@ -42,7 +42,7 @@ const ModelBasicInfo = ({ modelData, vendorsMap = {}, t }) => {
   };
 
   return (
-    <Card className='!rounded-2xl shadow-sm border-0 mb-6'>
+    <div>
       <div className='flex items-center mb-4'>
         <Avatar size='small' color='blue' className='mr-2 shadow-md'>
           <IconInfoCircle size={16} />
@@ -66,7 +66,7 @@ const ModelBasicInfo = ({ modelData, vendorsMap = {}, t }) => {
           </Space>
         )}
       </div>
-    </Card>
+    </div>
   );
 };
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { SideSheet, Typography, Button } from '@douyinfe/semi-ui';
+import { SideSheet, Typography, Button, Divider } from '@douyinfe/semi-ui';
 import { IconClose } from '@douyinfe/semi-icons';
 
 import { useIsMobile } from '../../../../hooks/common/useIsMobile';
@@ -8,6 +8,7 @@ import ModelBasicInfo from './components/ModelBasicInfo';
 import ModelEndpoints from './components/ModelEndpoints';
 import ModelPricingTable from './components/ModelPricingTable';
 import ModelBoundChannels from './components/ModelBoundChannels';
+import DynamicPricingBreakdown from './components/DynamicPricingBreakdown';
 
 const { Text } = Typography;
 
@@ -65,7 +66,7 @@ const ModelDetailSideSheet = ({
       }
       onCancel={onClose}
     >
-      <div className='p-2'>
+      <div style={{ paddingTop: 16, paddingBottom: 16 }}>
         {!modelData && (
           <div className='flex justify-center items-center py-10'>
             <Text type='secondary'>{t('加载中...')}</Text>
@@ -73,41 +74,64 @@ const ModelDetailSideSheet = ({
         )}
         {modelData && (
           <>
-            <ModelBasicInfo
-              modelData={modelData}
-              vendorsMap={vendorsMap}
-              t={t}
-            />
-            <ModelEndpoints
-              modelData={modelData}
-              endpointMap={endpointMap}
-              t={t}
-            />
-            <ModelBoundChannels modelData={modelData} t={t} />
-            <ModelPricingTable
-              modelData={modelData}
-              groupRatio={groupRatio}
-              currency={currency}
-              siteDisplayType={siteDisplayType}
-              tokenUnit={tokenUnit}
-              displayPrice={displayPrice}
-              showRatio={showRatio}
-              usableGroup={usableGroup}
-              autoGroups={autoGroups}
-              // 缓存命中率指标--LLM Hub
-              cacheRatio={cacheRatio}
-              // 5分钟缓存创建比率指标--LLM Hub
-              cacheCreationRatio5m={cacheCreationRatio5m}
-              // 1小时缓存创建比率指标--LLM Hub
-              cacheCreationRatio1h={cacheCreationRatio1h}
-              // 图片缓存比率指标--LLM Hub
-              imageRatio={imageRatio}
-              // 音频比率指标--LLM Hub
-              audioRatio={audioRatio}
-              // 音频补全比率指标--LLM Hub
-              audioCompletionRatio={audioCompletionRatio}
-              t={t}
-            />
+            <div style={{ padding: '0 24px' }}>
+              <ModelBasicInfo
+                modelData={modelData}
+                vendorsMap={vendorsMap}
+                t={t}
+              />
+            </div>
+            <Divider margin={16} />
+            <div style={{ padding: '0 24px' }}>
+              <ModelEndpoints
+                modelData={modelData}
+                endpointMap={endpointMap}
+                t={t}
+              />
+            </div>
+            <Divider margin={16} />
+            <div style={{ padding: '0 24px' }}>
+              <ModelBoundChannels modelData={modelData} t={t} />
+            </div>
+            {modelData.billing_mode === 'tiered_expr' && modelData.billing_expr && (
+              <>
+                <Divider margin={16} />
+                <div style={{ padding: '0 24px' }}>
+                  <DynamicPricingBreakdown
+                    billingExpr={modelData.billing_expr}
+                    t={t}
+                  />
+                </div>
+              </>
+            )}
+            <Divider margin={16} />
+            <div style={{ padding: '0 24px' }}>
+              <ModelPricingTable
+                modelData={modelData}
+                groupRatio={groupRatio}
+                currency={currency}
+                siteDisplayType={siteDisplayType}
+                tokenUnit={tokenUnit}
+                displayPrice={displayPrice}
+                showRatio={showRatio}
+                usableGroup={usableGroup}
+                autoGroups={autoGroups}
+                // 缓存命中率指标--LLM Hub
+                cacheRatio={cacheRatio}
+                // 5分钟缓存创建比率指标--LLM Hub
+                cacheCreationRatio5m={cacheCreationRatio5m}
+                // 1小时缓存创建比率指标--LLM Hub
+                cacheCreationRatio1h={cacheCreationRatio1h}
+                // 图片缓存比率指标--LLM Hub
+                imageRatio={imageRatio}
+                // 音频比率指标--LLM Hub
+                audioRatio={audioRatio}
+                // 音频补全比率指标--LLM Hub
+                audioCompletionRatio={audioCompletionRatio}
+                t={t}
+              />
+            </div>
+            <Divider margin={16} />
           </>
         )}
       </div>
