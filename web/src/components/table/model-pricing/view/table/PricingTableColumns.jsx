@@ -192,7 +192,7 @@ export const getPricingTableColumns = ({
     ),
     dataIndex: 'model_ratio',
     render: (text, record, index) => {
-      const completionRatio = parseFloat(record.completion_ratio.toFixed(3));
+      const completionRatio = record.completion_ratio != null ? parseFloat(record.completion_ratio.toFixed(3)) : 0;
       const priceData = getPriceData(record);
 
       return (
@@ -220,6 +220,17 @@ export const getPricingTableColumns = ({
     render: (text, record, index) => {
       const priceData = getPriceData(record);
       const priceItems = getModelPriceItems(priceData, t, siteDisplayType);
+
+      // 动态计费显示
+      if (priceData.isDynamicPricing) {
+        return (
+          <div className='text-gray-500 text-sm'>
+            <Tag color='amber' shape='circle' size='small'>
+              {t('动态计费')}
+            </Tag>
+          </div>
+        );
+      }
 
       // 分段定价显示--LLM Hub
       if (priceData.isPerToken && priceData.useSegmentedPricing && priceData.segmentedPrices) {

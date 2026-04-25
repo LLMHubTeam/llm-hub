@@ -326,7 +326,7 @@ const ModelPricingTable = ({
       let audioInputPrice = '-';
       let audioCompletionPrice = '-';
 
-      if (modelData?.quota_type === 0) {
+      if (modelData?.quota_type === 0 && priceData.inputPrice && typeof priceData.inputPrice === 'string') {
         const inputPriceNum = parseFloat(
           priceData.inputPrice.replace(/[^0-9.]/g, ''),
         );
@@ -365,9 +365,9 @@ const ModelPricingTable = ({
               : modelData?.quota_type === 1
                 ? t('按次计费')
                 : '-',
-        inputPrice: modelData?.quota_type === 0 ? priceData.inputPrice : '-',
+        inputPrice: (modelData?.quota_type === 0 && modelData?.billing_mode !== 'tiered_expr') ? priceData.inputPrice : '-',
         outputPrice:
-          modelData?.quota_type === 0
+          (modelData?.quota_type === 0 && modelData?.billing_mode !== 'tiered_expr')
             ? priceData.completionPrice || priceData.outputPrice
             : '-',
         // 从缓存中读取价格信息--LLM Hub
@@ -423,7 +423,7 @@ const ModelPricingTable = ({
       },
     });*/
 
-    if (modelData?.quota_type === 0) {
+    if (modelData?.quota_type === 0 && modelData?.billing_mode !== 'tiered_expr') {
       // 按量计费
       columns.push(
         {

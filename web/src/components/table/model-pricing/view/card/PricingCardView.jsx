@@ -336,7 +336,7 @@ const PricingCardView = ({
                         <div>
                           {t('补全')}:{' '}
                           {model.quota_type === 0
-                            ? parseFloat(model.completion_ratio.toFixed(3))
+                            ? (model.completion_ratio != null ? parseFloat(model.completion_ratio.toFixed(3)) : 0)
                             : t('无')}
                         </div>
                         <div>
