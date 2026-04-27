@@ -107,8 +107,8 @@ const ModelPricingTable = ({
           ? `${symbol}${(safeInputPriceNum * modelAudioRatio).toFixed(4)}`
           : '-';
       const audioCompletionPrice =
-        modelAudioCompletionRatio > 0
-          ? `${symbol}${(safeInputPriceNum * modelAudioCompletionRatio).toFixed(4)}`
+        modelAudioCompletionRatio > 0 && modelAudioRatio > 0
+          ? `${symbol}${(safeInputPriceNum * modelAudioRatio * modelAudioCompletionRatio).toFixed(4)}`
           : '-';
 
       return {
@@ -348,8 +348,8 @@ const ModelPricingTable = ({
         if (modelAudioRatio > 0) {
           audioInputPrice = `${symbol}${(safeInputPriceNum * modelAudioRatio).toFixed(4)}`;
         }
-        if (modelAudioCompletionRatio > 0) {
-          audioCompletionPrice = `${symbol}${(safeInputPriceNum * modelAudioCompletionRatio).toFixed(4)}`;
+        if (modelAudioCompletionRatio > 0 && modelAudioRatio > 0) {
+          audioCompletionPrice = `${symbol}${(safeInputPriceNum * modelAudioRatio * modelAudioCompletionRatio).toFixed(4)}`;
         }
       }
 
