@@ -123,7 +123,7 @@ type ToolCallResponse struct {
 	// Index is not nil only in chat completion chunk object
 	Index    *int             `json:"index,omitempty"`
 	ID       string           `json:"id,omitempty"`
-	Type     any              `json:"type"`
+	Type     string           `json:"type,omitempty"`
 	Function FunctionResponse `json:"function"`
 }
 
@@ -177,7 +177,7 @@ func (c *ChatCompletionsStreamResponse) ClearToolCalls() {
 	for choiceIdx := range c.Choices {
 		for callIdx := range c.Choices[choiceIdx].Delta.ToolCalls {
 			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].ID = ""
-			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].Type = nil
+			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].Type = ""
 			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].Function.Name = ""
 		}
 	}
