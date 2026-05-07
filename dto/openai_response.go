@@ -175,11 +175,7 @@ func (c *ChatCompletionsStreamResponse) ClearToolCalls() {
 		return
 	}
 	for choiceIdx := range c.Choices {
-		for callIdx := range c.Choices[choiceIdx].Delta.ToolCalls {
-			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].ID = ""
-			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].Type = ""
-			c.Choices[choiceIdx].Delta.ToolCalls[callIdx].Function.Name = ""
-		}
+		c.Choices[choiceIdx].Delta.ToolCalls = nil
 	}
 }
 
