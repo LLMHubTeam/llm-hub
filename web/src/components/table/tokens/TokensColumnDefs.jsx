@@ -364,6 +364,7 @@ const renderOperations = (
 
   return (
     <Space wrap>
+      {/*
       <SplitButtonGroup
         className='overflow-hidden'
         aria-label={t('项目操作按钮组')}
@@ -390,6 +391,7 @@ const renderOperations = (
           ></Button>
         </Dropdown>
       </SplitButtonGroup>
+      */}
 
       {record.status === 1 ? (
         <Button
