@@ -39,18 +39,19 @@ type ImageURL struct {
 }
 
 type responseTask struct {
-	ID                 string `json:"id"`
-	TaskID             string `json:"task_id,omitempty"` //兼容旧接口
-	Object             string `json:"object"`
-	Model              string `json:"model"`
-	Status             string `json:"status"`
-	Progress           int    `json:"progress"`
-	CreatedAt          int64  `json:"created_at"`
-	CompletedAt        int64  `json:"completed_at,omitempty"`
-	ExpiresAt          int64  `json:"expires_at,omitempty"`
-	Seconds            string `json:"seconds,omitempty"`
-	Size               string `json:"size,omitempty"`
-	RemixedFromVideoID string `json:"remixed_from_video_id,omitempty"`
+	ID                 string   `json:"id"`
+	TaskID             string   `json:"task_id,omitempty"` //兼容旧接口
+	Object             string   `json:"object"`
+	Model              string   `json:"model"`
+	Status             string   `json:"status"`
+	Progress           int      `json:"progress"`
+	CreatedAt          int64    `json:"created_at"`
+	CompletedAt        int64    `json:"completed_at,omitempty"`
+	ExpiresAt          int64    `json:"expires_at,omitempty"`
+	Seconds            string   `json:"seconds,omitempty"`
+	Size               string   `json:"size,omitempty"`
+	RemixedFromVideoID string   `json:"remixed_from_video_id,omitempty"`
+	UnsignedURLs       []string `json:"unsigned_urls,omitempty"` // OpenRouter: direct video download URLs
 	Error              *struct {
 		Message string `json:"message"`
 		Code    string `json:"code"`
@@ -304,8 +305,12 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 		taskResult.Status = model.TaskStatusInProgress
 	case "completed":
 		taskResult.Status = model.TaskStatusSuccess
-		// Url intentionally left empty — the caller constructs the proxy URL using the public task ID
-	case "failed", "cancelled":
+		// OpenRouter returns video URLs in unsigned_urls; extract the first one so the
+		// task stores a direct download link instead of relying on a /content proxy endpoint.
+		if len(resTask.UnsignedURLs) > 0 {
+			taskResult.Url = resTask.UnsignedURLs[0]
+		}
+	case "failed", "cancelled", "expired":
 		taskResult.Status = model.TaskStatusFailure
 		if resTask.Error != nil {
 			taskResult.Reason = resTask.Error.Message
