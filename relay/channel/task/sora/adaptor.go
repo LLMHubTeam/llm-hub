@@ -327,6 +327,16 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 }
 
 func (a *TaskAdaptor) ConvertToOpenAIVideo(task *model.Task) ([]byte, error) {
+	if string(task.Platform) == strconv.Itoa(constant.ChannelTypeOpenRouter) {
+		openAIVideo := task.ToOpenAIVideo()
+		if task.Status == model.TaskStatusFailure && task.FailReason != "" {
+			openAIVideo.Error = &dto.OpenAIVideoError{
+				Message: task.FailReason,
+			}
+		}
+		return common.Marshal(openAIVideo)
+	}
+
 	data := task.Data
 	var err error
 	if data, err = sjson.SetBytes(data, "id", task.TaskID); err != nil {
