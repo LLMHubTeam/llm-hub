@@ -314,6 +314,10 @@ var defaultModelPrice = map[string]float64{
 	"veo-3.0-fast-generate-001":      0.15,
 	"veo-3.1-generate-preview":       0.4,
 	"veo-3.1-fast-generate-preview":  0.15,
+	"veo-3.1-lite-generate-preview":  0.05,
+	"google/veo-3.1":                 0.4,
+	"google/veo-3.1-fast":            0.15,
+	"google/veo-3.1-lite":            0.05,
 }
 
 var defaultAudioRatio = map[string]float64{
@@ -689,11 +693,6 @@ func GetImageRatio(name string) (float64, bool) {
 	return ratio, true
 }
 
-// GetImageRatioCopy 返回imageRatioMap的一个副本--LLM Hub
-func GetImageRatioCopy() map[string]float64 {
-	return imageRatioMap.ReadAll()
-}
-
 func AudioRatio2JSONString() string {
 	return audioRatioMap.MarshalJSONString()
 }
@@ -702,22 +701,12 @@ func UpdateAudioRatioByJSONString(jsonStr string) error {
 	return types.LoadFromJsonStringWithCallback(audioRatioMap, jsonStr, InvalidateExposedDataCache)
 }
 
-// GetAudioRatioCopy 返回audioRatioMap的一个副本--LLM Hub
-func GetAudioRatioCopy() map[string]float64 {
-	return audioRatioMap.ReadAll()
-}
-
 func AudioCompletionRatio2JSONString() string {
 	return audioCompletionRatioMap.MarshalJSONString()
 }
 
 func UpdateAudioCompletionRatioByJSONString(jsonStr string) error {
 	return types.LoadFromJsonStringWithCallback(audioCompletionRatioMap, jsonStr, InvalidateExposedDataCache)
-}
-
-// GetAudioCompletionRatioCopy 返回audioCompletionRatioMap的一个副本--LLM Hub
-func GetAudioCompletionRatioCopy() map[string]float64 {
-	return audioCompletionRatioMap.ReadAll()
 }
 
 func GetModelRatioCopy() map[string]float64 {
@@ -730,6 +719,18 @@ func GetModelPriceCopy() map[string]float64 {
 
 func GetCompletionRatioCopy() map[string]float64 {
 	return completionRatioMap.ReadAll()
+}
+
+func GetImageRatioCopy() map[string]float64 {
+	return imageRatioMap.ReadAll()
+}
+
+func GetAudioRatioCopy() map[string]float64 {
+	return audioRatioMap.ReadAll()
+}
+
+func GetAudioCompletionRatioCopy() map[string]float64 {
+	return audioCompletionRatioMap.ReadAll()
 }
 
 // 转换模型名，减少渠道必须配置各种带参数模型

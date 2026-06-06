@@ -118,21 +118,37 @@ func SizeToVeoAspectRatio(size string) string {
 }
 
 // VeoResolutionRatio returns the pricing multiplier for the given resolution.
-// Standard resolutions (720p, 1080p) return 1.0.
-// 4K returns a model-specific multiplier based on Google's official pricing.
 func VeoResolutionRatio(modelName, resolution string) float64 {
-	if resolution != "4k" {
+	modelName = strings.ToLower(modelName)
+	if !strings.Contains(modelName, "3.1") {
 		return 1.0
 	}
-	// 4K multipliers derived from Vertex AI official pricing (video+audio base):
-	//   veo-3.1-generate:      $0.60 / $0.40 = 1.5
-	//   veo-3.1-fast-generate: $0.35 / $0.15 ≈ 2.333
-	// Veo 3.0 models do not support 4K; return 1.0 as fallback.
-	if strings.Contains(modelName, "3.1-fast-generate") {
-		return 2.333333
+
+	if strings.Contains(modelName, "lite") {
+		switch resolution {
+		case "1080p":
+			return 1.6
+		default:
+			return 1.0
+		}
 	}
-	if strings.Contains(modelName, "3.1-generate") || strings.Contains(modelName, "3.1") {
+
+	if strings.Contains(modelName, "fast") {
+		switch resolution {
+		case "1080p":
+			return 1.2
+		case "4k":
+			return 3.0
+		default:
+			return 1.0
+		}
+	}
+
+	// Default to standard veo-3.1-generate pricing
+	switch resolution {
+	case "4k":
 		return 1.5
+	default:
+		return 1.0
 	}
-	return 1.0
 }

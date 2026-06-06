@@ -15,6 +15,7 @@ import (
 	"github.com/QuantumNous/new-api/dto"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relay/channel"
+	geminitask "github.com/QuantumNous/new-api/relay/channel/task/gemini"
 	taskcommon "github.com/QuantumNous/new-api/relay/channel/task/taskcommon"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/QuantumNous/new-api/service"
@@ -111,8 +112,29 @@ func (a *TaskAdaptor) EstimateBilling(c *gin.Context, info *relaycommon.RelayInf
 	if seconds == 0 {
 		seconds = req.Duration
 	}
+
+	modelName := strings.ToLower(info.UpstreamModelName)
+	if modelName == "" {
+		modelName = strings.ToLower(info.OriginModelName)
+	}
+
+	isVeo := strings.Contains(modelName, "veo")
+
 	if seconds <= 0 {
-		seconds = 4
+		if isVeo {
+			seconds = 8
+		} else {
+			seconds = 4
+		}
+	}
+
+	if isVeo {
+		resolution := geminitask.ResolveVeoResolution(req.Metadata, req.Size)
+		resRatio := geminitask.VeoResolutionRatio(modelName, resolution)
+		return map[string]float64{
+			"seconds":    float64(seconds),
+			"resolution": resRatio,
+		}
 	}
 
 	size := req.Size
