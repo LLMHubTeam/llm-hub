@@ -114,6 +114,9 @@ func VideoProxy(c *gin.Context) {
 		if videoURL == "" {
 			videoURL = task.GetResultURL()
 		}
+		if strings.Contains(videoURL, "openrouter.ai") {
+			req.Header.Set("Authorization", "Bearer "+channel.Key)
+		}
 	default:
 		// Video URL is stored in PrivateData.ResultURL (fallback to FailReason for old data)
 		videoURL = task.GetResultURL()
