@@ -28,6 +28,7 @@ var (
 	}
 	// ImageGenerationModels 定义适用于 OpenAI ImageGeneration 响应的模型列表。--LLM Hub
 	ImageGenerationModels = []string{
+		"gpt-image-2",
 		"gpt-image-1.5",
 		"gpt-image-1",
 		"gpt-image-1-mini",
