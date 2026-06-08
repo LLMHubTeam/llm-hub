@@ -45,18 +45,15 @@ type responseTask struct {
 	Object             string   `json:"object"`
 	Model              string   `json:"model"`
 	Status             string   `json:"status"`
-	Progress           int      `json:"progress"`
+	Progress           any      `json:"progress,omitempty"`
 	CreatedAt          int64    `json:"created_at"`
 	CompletedAt        int64    `json:"completed_at,omitempty"`
 	ExpiresAt          int64    `json:"expires_at,omitempty"`
-	Seconds            string   `json:"seconds,omitempty"`
-	Size               string   `json:"size,omitempty"`
+	Seconds            any      `json:"seconds,omitempty"`
+	Size               any      `json:"size,omitempty"`
 	RemixedFromVideoID string   `json:"remixed_from_video_id,omitempty"`
 	UnsignedURLs       []string `json:"unsigned_urls,omitempty"` // OpenRouter: direct video download URLs
-	Error              *struct {
-		Message string `json:"message"`
-		Code    string `json:"code"`
-	} `json:"error,omitempty"`
+	Error              any      `json:"error,omitempty"`
 }
 
 // ============================
@@ -310,6 +307,45 @@ func (a *TaskAdaptor) GetChannelName() string {
 	return ChannelName
 }
 
+func convertToInt(val any) int {
+	if val == nil {
+		return 0
+	}
+	switch v := val.(type) {
+	case int:
+		return v
+	case int64:
+		return int(v)
+	case float64:
+		return int(v)
+	case string:
+		i, _ := strconv.Atoi(v)
+		return i
+	}
+	return 0
+}
+
+func extractErrorMessage(errVal any) string {
+	if errVal == nil {
+		return ""
+	}
+	switch v := errVal.(type) {
+	case string:
+		return v
+	case map[string]any:
+		if msg, ok := v["message"].(string); ok {
+			return msg
+		}
+		if msg, ok := v["msg"].(string); ok {
+			return msg
+		}
+		if detail, ok := v["detail"].(string); ok {
+			return detail
+		}
+	}
+	return fmt.Sprintf("%v", errVal)
+}
+
 func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, error) {
 	resTask := responseTask{}
 	if err := common.Unmarshal(respBody, &resTask); err != nil {
@@ -334,15 +370,17 @@ func (a *TaskAdaptor) ParseTaskResult(respBody []byte) (*relaycommon.TaskInfo, e
 		}
 	case "failed", "cancelled", "expired":
 		taskResult.Status = model.TaskStatusFailure
-		if resTask.Error != nil {
-			taskResult.Reason = resTask.Error.Message
+		errMsg := extractErrorMessage(resTask.Error)
+		if errMsg != "" {
+			taskResult.Reason = errMsg
 		} else {
 			taskResult.Reason = "task failed"
 		}
 	default:
 	}
-	if resTask.Progress > 0 && resTask.Progress < 100 {
-		taskResult.Progress = fmt.Sprintf("%d%%", resTask.Progress)
+	progress := convertToInt(resTask.Progress)
+	if progress > 0 && progress < 100 {
+		taskResult.Progress = fmt.Sprintf("%d%%", progress)
 	}
 
 	return &taskResult, nil
