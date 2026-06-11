@@ -120,7 +120,10 @@ func SizeToVeoAspectRatio(size string) string {
 // VeoResolutionRatio returns the pricing multiplier for the given resolution.
 func VeoResolutionRatio(modelName, resolution string) float64 {
 	modelName = strings.ToLower(modelName)
-	if !strings.Contains(modelName, "3.1") {
+	if strings.Contains(modelName, "veo-3.0-generate") {
+		return 1.0
+	}
+	if !strings.Contains(modelName, "3.1") && !strings.Contains(modelName, "3.0") {
 		return 1.0
 	}
 
