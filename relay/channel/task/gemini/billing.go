@@ -118,15 +118,29 @@ func SizeToVeoAspectRatio(size string) string {
 }
 
 // VeoResolutionRatio returns the pricing multiplier for the given resolution.
+//
+// Pricing table (multiplier relative to base price per second):
+//
+//	veo-3.1-generate-001 / veo-3.1-generate-preview:      720p=1.0, 1080p=1.0, 4k=1.5
+//	veo-3.1-fast-generate-001 / veo-3.1-fast-generate-preview: 720p=1.0, 1080p=1.2, 4k=3.0
+//	veo-3.1-lite-generate-001 / veo-3.1-lite-generate-preview: 720p=1.0, 1080p=1.6
+//	veo-3.0-generate-001:                                  720p=1.0, 1080p=1.0, 4k=1.0
+//	veo-3.0-fast-generate-001:                             720p=1.0, 1080p=1.2, 4k=3.0
 func VeoResolutionRatio(modelName, resolution string) float64 {
 	modelName = strings.ToLower(modelName)
-	if strings.Contains(modelName, "veo-3.0-generate") {
+
+	// veo-3.0-generate-001: all resolutions at flat price (ratio 1.0)
+	// Must be checked before the generic "fast" branch below.
+	if strings.Contains(modelName, "veo-3.0") && !strings.Contains(modelName, "fast") {
 		return 1.0
 	}
+
+	// Reject unsupported model families early.
 	if !strings.Contains(modelName, "3.1") && !strings.Contains(modelName, "3.0") {
 		return 1.0
 	}
 
+	// veo-3.1-lite-* pricing
 	if strings.Contains(modelName, "lite") {
 		switch resolution {
 		case "1080p":
@@ -136,6 +150,7 @@ func VeoResolutionRatio(modelName, resolution string) float64 {
 		}
 	}
 
+	// veo-3.1-fast-* and veo-3.0-fast-generate-001 pricing
 	if strings.Contains(modelName, "fast") {
 		switch resolution {
 		case "1080p":
@@ -147,7 +162,7 @@ func VeoResolutionRatio(modelName, resolution string) float64 {
 		}
 	}
 
-	// Default to standard veo-3.1-generate pricing
+	// veo-3.1-generate-* (standard) pricing
 	switch resolution {
 	case "4k":
 		return 1.5
