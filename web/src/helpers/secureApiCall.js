@@ -1,22 +1,3 @@
-/*
-Copyright (C) 2025 QuantumNous
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see <https://www.gnu.org/licenses/>.
-
-For commercial licensing, please contact support@quantumnous.com
-*/
-
 /**
  * 安全 API 调用包装器
  * 自动处理需要验证的 403 错误，透明地触发验证流程
@@ -37,7 +18,7 @@ export function isVerificationRequiredError(error) {
     const verificationCodes = [
       'VERIFICATION_REQUIRED',
       'VERIFICATION_EXPIRED',
-      'VERIFICATION_INVALID'
+      'VERIFICATION_INVALID',
     ];
 
     return verificationCodes.includes(data.code);
@@ -57,6 +38,6 @@ export function extractVerificationInfo(error) {
   return {
     code: data.code,
     message: data.message || '需要安全验证',
-    required: true
+    required: true,
   };
 }
