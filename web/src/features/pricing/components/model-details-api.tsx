@@ -431,8 +431,10 @@ function CodeSamplesSection(props: {
 
   const baseUrl = useMemo(() => {
     const candidate =
+      (status as Record<string, unknown> | null)?.api_server_address ??
       (status as Record<string, unknown> | null)?.server_address ??
       (status as Record<string, unknown> | null)?.serverAddress ??
+      (status?.data as Record<string, unknown> | undefined)?.api_server_address ??
       (status?.data as Record<string, unknown> | undefined)?.server_address ??
       (status?.data as Record<string, unknown> | undefined)?.serverAddress
     if (candidate && typeof candidate === 'string') {
@@ -471,7 +473,7 @@ function CodeSamplesSection(props: {
 
   const code = buildSample(lang, activeEndpoint.type, {
     baseUrl,
-    apiKeyEnv: 'LLM_Hub_KEY',
+    apiKeyEnv: 'LLMHub_API_KEY',
     modelName: props.model.model_name || '',
     endpointType: activeEndpoint.type,
     endpointPath: activeEndpoint.path,

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -103,12 +103,20 @@ export function useOAuthLogin(
     }
   }
 
-  const handleOIDCLogin = async () => {
-    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
+  const handleOIDCLogin = useCallback(async (): Promise<boolean> => {
+    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return false
 
     setIsLoading(true)
     try {
-      await resetSession()
+      // Best-effort session reset: clear local tokens regardless of server response
+      // so unauthenticated users (auto-redirect path) are not blocked by 401
+      try {
+        await logout()
+      } catch {
+        // ignore
+      }
+      clearAuthentication()
+
       const state = await createOAuthFlow('oidc', 'login')
 
       const url = buildOIDCOAuthUrl(
@@ -117,12 +125,14 @@ export function useOAuthLogin(
         state
       )
       window.open(url, '_self')
+      return true
     } catch {
       toast.error(t('Failed to start OIDC login'))
+      return false
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [status, t])
 
   const handleLinuxDOLogin = async () => {
     if (!status?.linuxdo_client_id) return

@@ -193,7 +193,10 @@ func (a *Adaptor) GetRequestURL(info *relaycommon.RelayInfo) (string, error) {
 
 		if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 			suffix = "predict"
+		} else if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings || strings.Contains(info.RequestURLPath, ":embedContent") || strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
+			suffix = "embedContent"
 		}
+
 		return a.getRequestUrl(info, info.UpstreamModelName, suffix)
 	} else if a.RequestMode == RequestModeClaude {
 		if info.IsStream {
@@ -322,9 +325,40 @@ func (a *Adaptor) ConvertRerankRequest(c *gin.Context, relayMode int, request dt
 	return nil, nil
 }
 
+func isEmbeddingModel(modelName string) bool {
+	return strings.HasPrefix(modelName, "text-embedding") ||
+		strings.HasPrefix(modelName, "embedding") ||
+		strings.HasPrefix(modelName, "gemini-embedding")
+}
+
 func (a *Adaptor) ConvertEmbeddingRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.EmbeddingRequest) (any, error) {
-	//TODO implement me
-	return nil, errors.New("not implemented")
+	if request.Input == nil {
+		return nil, errors.New("input is required")
+	}
+
+	inputs := request.ParseInput()
+	if len(inputs) == 0 {
+		return nil, errors.New("input is empty")
+	}
+
+	// Vertex AI gemini-embedding-* only supports embedContent (single-item).
+	// Use the first input only; multi-input is not supported on this endpoint.
+	vertexReq := map[string]interface{}{
+		"content": dto.GeminiChatContent{
+			Parts: []dto.GeminiPart{{Text: inputs[0]}},
+		},
+	}
+
+	switch {
+	case strings.HasPrefix(info.UpstreamModelName, "gemini-embedding"),
+		strings.HasPrefix(info.UpstreamModelName, "text-embedding-00"):
+		dimensions := lo.FromPtrOr(request.Dimensions, 0)
+		if dimensions > 0 {
+			vertexReq["outputDimensionality"] = dimensions
+		}
+	}
+
+	return vertexReq, nil
 }
 
 func (a *Adaptor) ConvertOpenAIResponsesRequest(c *gin.Context, info *relaycommon.RelayInfo, request dto.OpenAIResponsesRequest) (any, error) {
@@ -357,10 +391,18 @@ func (a *Adaptor) DoResponse(c *gin.Context, resp *http.Response, info *relaycom
 			return claudeAdaptor.DoResponse(c, resp, info)
 		case RequestModeGemini:
 			if info.RelayMode == constant.RelayModeGemini {
+				if info.IsGeminiBatchEmbedding ||
+					strings.Contains(info.RequestURLPath, ":embedContent") ||
+					strings.Contains(info.RequestURLPath, ":batchEmbedContents") {
+					return gemini.NativeGeminiEmbeddingHandler(c, resp, info)
+				}
 				return gemini.GeminiTextGenerationHandler(c, info, resp)
 			} else {
 				if strings.HasPrefix(info.UpstreamModelName, "imagen") {
 					return gemini.GeminiImageHandler(c, info, resp)
+				}
+				if isEmbeddingModel(info.UpstreamModelName) || info.RelayMode == constant.RelayModeEmbeddings {
+					return gemini.GeminiEmbeddingHandler(c, info, resp)
 				}
 				return gemini.GeminiChatHandler(c, info, resp)
 			}

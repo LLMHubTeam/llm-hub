@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -113,8 +114,8 @@ func GetTopUpInfo(c *gin.Context) {
 		}(),
 		"creem_products":          setting.CreemProducts,
 		"pay_methods":             payMethods,
-		"min_topup":               operation_setting.MinTopUp,
-		"stripe_min_topup":        setting.StripeMinTopUp,
+		"min_topup":               getMinTopup(),
+		"stripe_min_topup":        getStripeMinTopup(),
 		"waffo_min_topup":         setting.WaffoMinTopUp,
 		"waffo_pancake_min_topup": setting.WaffoPancakeMinTopUp,
 		"amount_options":          operation_setting.GetPaymentSetting().AmountOptions,
@@ -149,11 +150,28 @@ func GetEpayClient() *epay.Client {
 
 func getPayMoney(amount int64, group string) float64 {
 	dAmount := decimal.NewFromInt(amount)
-	// 充值金额以“展示类型”为准：
-	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	// 充值金额以”展示类型”为准：
+	// - TOKENS: 前端传 tokens，需换成 USD 金额
+	// - CNY: 前端传人民币金额，payMoney 即为人民币金额（不乘 Price）
+	// - USD: 前端传 USD 金额，payMoney = amount × Price（本地货币）
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
 		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 		dAmount = dAmount.Div(dQuotaPerUnit)
+	case operation_setting.QuotaDisplayTypeCNY:
+		// amount 已是人民币，直接用 amount × groupRatio × discount，不乘 Price
+		topupGroupRatio := common.GetTopupGroupRatio(group)
+		if topupGroupRatio == 0 {
+			topupGroupRatio = 1
+		}
+		discount := 1.0
+		if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok && ds > 0 {
+			discount = ds
+		}
+		return dAmount.
+			Mul(decimal.NewFromFloat(topupGroupRatio)).
+			Mul(decimal.NewFromFloat(discount)).
+			InexactFloat64()
 	}
 
 	topupGroupRatio := common.GetTopupGroupRatio(group)
@@ -163,7 +181,6 @@ func getPayMoney(amount int64, group string) float64 {
 
 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
 	dPrice := decimal.NewFromFloat(operation_setting.Price)
-	// apply optional preset discount by the original request amount (if configured), default 1.0
 	discount := 1.0
 	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
 		if ds > 0 {
@@ -179,21 +196,37 @@ func getPayMoney(amount int64, group string) float64 {
 
 func getMinTopup() int64 {
 	minTopup := operation_setting.MinTopUp
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
 		dMinTopup := decimal.NewFromInt(int64(minTopup))
 		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		minTopup = common.QuotaFromDecimal(dMinTopup.Mul(dQuotaPerUnit))
+		return int64(common.QuotaFromDecimal(dMinTopup.Mul(dQuotaPerUnit)))
+	case operation_setting.QuotaDisplayTypeCNY:
+		// MinTopUp 以 USD 定义，换算为人民币最低充值
+		if operation_setting.Price > 0 {
+			return int64(math.Round(float64(minTopup) * operation_setting.Price))
+		}
 	}
 	return int64(minTopup)
 }
 
 func getTopUpQuota(amount int64) (int, error) {
 	quota := decimal.NewFromInt(amount)
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+	quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
+		// amount is in tokens; round down to a whole QuotaPerUnit multiple
 		quota = decimal.NewFromInt(quota.Div(quotaPerUnit).IntPart()).Mul(quotaPerUnit)
-	} else {
-		quota = quota.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+	case operation_setting.QuotaDisplayTypeCNY:
+		// amount is in CNY; convert to USD first using Price, then to quota
+		if operation_setting.Price > 0 {
+			quota = quota.Div(decimal.NewFromFloat(operation_setting.Price)).Mul(quotaPerUnit)
+		} else {
+			quota = quota.Mul(quotaPerUnit)
+		}
+	default:
+		// USD or other display types: amount is in USD
+		quota = quota.Mul(quotaPerUnit)
 	}
 	return common.QuotaFromDecimalStrict(quota)
 }
@@ -206,12 +239,18 @@ func getMaxTopUpAmount() int64 {
 	maxStoredAmount := decimal.NewFromInt(common.MaxQuota - 1).
 		Div(quotaPerUnit).
 		Floor()
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+	switch operation_setting.GetQuotaDisplayType() {
+	case operation_setting.QuotaDisplayTypeTokens:
 		return maxStoredAmount.Add(decimal.NewFromInt(1)).
 			Mul(quotaPerUnit).
 			Ceil().
 			Sub(decimal.NewFromInt(1)).
 			IntPart()
+	case operation_setting.QuotaDisplayTypeCNY:
+		// convert max USD amount to CNY
+		if operation_setting.Price > 0 {
+			return maxStoredAmount.Mul(decimal.NewFromFloat(operation_setting.Price)).Floor().IntPart()
+		}
 	}
 	return maxStoredAmount.IntPart()
 }
@@ -449,7 +488,7 @@ func EpayNotify(c *gin.Context) {
 		// 数据库行锁 + 事务内状态校验保证（多实例部署下同样安全）。
 		LockOrder(verifyInfo.ServiceTradeNo)
 		defer UnlockOrder(verifyInfo.ServiceTradeNo)
-		alreadyDone, err := model.RechargeEpay(verifyInfo.ServiceTradeNo, verifyInfo.Type, c.ClientIP())
+		alreadyDone, err := model.RechargeEpay(verifyInfo.ServiceTradeNo, verifyInfo.Type, c.ClientIP(), operation_setting.GetQuotaDisplayType(), operation_setting.Price)
 		if err != nil {
 			switch {
 			case errors.Is(err, model.ErrTopUpNotFound):
@@ -574,7 +613,7 @@ func AdminCompleteTopUp(c *gin.Context) {
 	LockOrder(req.TradeNo)
 	defer UnlockOrder(req.TradeNo)
 
-	if err := model.ManualCompleteTopUp(req.TradeNo, c.ClientIP()); err != nil {
+	if err := model.ManualCompleteTopUp(req.TradeNo, operation_setting.GetQuotaDisplayType(), operation_setting.Price, c.ClientIP()); err != nil {
 		common.ApiError(c, err)
 		return
 	}

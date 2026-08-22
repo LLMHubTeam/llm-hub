@@ -41,6 +41,31 @@ func attachEstimatedGeminiBillingUsage(usage *dto.Usage) *dto.Usage {
 // usageMetadata was billable but reported zero completion tokens even though output
 // content was actually received. Typical case: the client aborts a stream before the
 // final chunk that carries candidatesTokenCount, leaving prompt-only metadata; without
+// geminiChatImageOutputTokens returns the prompt-token count to assign per
+// generated inline image for chat-mode image models (generateContent path).
+// Tokens are placed in PromptTokens (not CompletionTokens) to avoid the
+// completionRatio multiplier. Values are calibrated so that
+//
+//	tokens × modelRatio = official quota/image
+//
+// where 1 quota = $0.000002.
+//
+//   - gemini-3.1-flash-image ($60/1M images → 30 quota): MR=0.25 → 120 tokens
+//   - gemini-3.1-flash-lite-image ($30/1M images → 15 quota): MR=0.125 → 120 tokens
+//   - gemini-3-pro-image ($120/1M images → 60 quota): MR=1.0 → 60 tokens
+func geminiChatImageOutputTokens(modelName string) int {
+	switch {
+	case strings.HasPrefix(modelName, "gemini-3-pro-image"):
+		return 60
+	case strings.HasPrefix(modelName, "gemini-3.1-flash-image"),
+		strings.HasPrefix(modelName, "gemini-3.1-flash-lite-image"),
+		strings.HasPrefix(modelName, "gemini-2.5-flash-image"):
+		return 120
+	default:
+		return 120
+	}
+}
+
 // this patch the output side would settle at zero quota.
 func patchGeminiZeroCompletionUsage(c *gin.Context, info *relaycommon.RelayInfo, usage *dto.Usage, responseText string, imageCount int) {
 	if usage == nil || usage.CompletionTokens > 0 {
@@ -52,7 +77,7 @@ func patchGeminiZeroCompletionUsage(c *gin.Context, info *relaycommon.RelayInfo,
 	estimated := service.ResponseText2Usage(c, responseText, info.UpstreamModelName, usage.PromptTokens)
 	usage.CompletionTokens = estimated.CompletionTokens
 	if imageCount != 0 && usage.CompletionTokens == 0 {
-		usage.CompletionTokens = imageCount * 1400
+		usage.PromptTokens += imageCount * geminiChatImageOutputTokens(info.UpstreamModelName)
 	}
 	usage.TotalTokens = usage.PromptTokens + usage.CompletionTokens
 	// Overwrite the metadata-derived billing usage: effectiveBillingUsage prefers
@@ -194,7 +219,7 @@ func geminiStreamHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *http
 			usage = &dto.Usage{}
 		}
 		if imageCount != 0 && usage.CompletionTokens == 0 {
-			usage.CompletionTokens = imageCount * 1400
+			usage.PromptTokens += imageCount * geminiChatImageOutputTokens(info.UpstreamModelName)
 			usage.TotalTokens = usage.PromptTokens + usage.CompletionTokens
 			common.SetContextKey(c, constant.ContextKeyLocalCountTokens, true)
 		}
@@ -397,32 +422,48 @@ func GeminiEmbeddingHandler(c *gin.Context, info *relaycommon.RelayInfo, resp *h
 		return nil, types.NewOpenAIError(readErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
 	}
 
-	var geminiResponse dto.GeminiBatchEmbeddingResponse
-	if jsonErr := common.Unmarshal(responseBody, &geminiResponse); jsonErr != nil {
-		return nil, types.NewOpenAIError(jsonErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
-	}
-
 	// convert to openai format response
 	openAIResponse := dto.OpenAIEmbeddingResponse{
 		Object: "list",
-		Data:   make([]dto.OpenAIEmbeddingResponseItem, 0, len(geminiResponse.Embeddings)),
 		Model:  info.UpstreamModelName,
 	}
 
-	for i, embedding := range geminiResponse.Embeddings {
-		openAIResponse.Data = append(openAIResponse.Data, dto.OpenAIEmbeddingResponseItem{
-			Object:    "embedding",
-			Embedding: embedding.Values,
-			Index:     i,
-		})
+	var usage *dto.Usage
+	var geminiBatchResponse dto.GeminiBatchEmbeddingResponse
+	if jsonErr := common.Unmarshal(responseBody, &geminiBatchResponse); jsonErr == nil && len(geminiBatchResponse.Embeddings) > 0 {
+		openAIResponse.Data = make([]dto.OpenAIEmbeddingResponseItem, 0, len(geminiBatchResponse.Embeddings))
+		for i, embedding := range geminiBatchResponse.Embeddings {
+			if embedding != nil {
+				openAIResponse.Data = append(openAIResponse.Data, dto.OpenAIEmbeddingResponseItem{
+					Object:    "embedding",
+					Embedding: embedding.Values,
+					Index:     i,
+				})
+			}
+		}
+		if geminiBatchResponse.UsageMetadata != nil {
+			usage = relayconvert.UsageFromGeminiMetadata(geminiBatchResponse.UsageMetadata, info.GetEstimatePromptTokens())
+		}
+	} else {
+		var geminiSingleResponse dto.GeminiEmbeddingResponse
+		if jsonErr := common.Unmarshal(responseBody, &geminiSingleResponse); jsonErr != nil {
+			return nil, types.NewOpenAIError(jsonErr, types.ErrorCodeBadResponseBody, http.StatusInternalServerError)
+		}
+		openAIResponse.Data = []dto.OpenAIEmbeddingResponseItem{
+			{
+				Object:    "embedding",
+				Embedding: geminiSingleResponse.Embedding.Values,
+				Index:     0,
+			},
+		}
+		if geminiSingleResponse.UsageMetadata != nil {
+			usage = relayconvert.UsageFromGeminiMetadata(geminiSingleResponse.UsageMetadata, info.GetEstimatePromptTokens())
+		}
 	}
 
-	// calculate usage
-	// https://ai.google.dev/gemini-api/docs/pricing?hl=zh-cn#text-embedding-004
-	// Google has not yet clarified how embedding models will be billed
-	// refer to openai billing method to use input tokens billing
-	// https://platform.openai.com/docs/guides/embeddings#what-are-embeddings
-	usage := service.ResponseText2Usage(c, "", info.UpstreamModelName, info.GetEstimatePromptTokens())
+	if usage == nil {
+		usage = service.ResponseText2Usage(c, "", info.UpstreamModelName, info.GetEstimatePromptTokens())
+	}
 	openAIResponse.Usage = *usage
 
 	jsonResponse, jsonErr := common.Marshal(openAIResponse)
