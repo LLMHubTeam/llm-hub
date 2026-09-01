@@ -318,3 +318,20 @@ func TestCacheUpdateChannelSyncsAdvancedCustomConfig(t *testing.T) {
 
 	assert.Nil(t, channel2advancedCustomConfig[401])
 }
+
+func TestPricingOpenAIResponseOnlyModels(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 501, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 501, "gpt-5-pro")
+	insertPricingEndpointAbility(t, 501, "gpt-5.5-pro")
+	insertPricingEndpointAbility(t, 501, "o3-pro")
+	insertPricingEndpointAbility(t, 501, "gpt-5")
+
+	byModel := pricingEndpointTypesByModel(t)
+
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5.5-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["o3-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gpt-5"])
+}

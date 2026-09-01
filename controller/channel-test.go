@@ -138,7 +138,7 @@ func testChannel(ctx context.Context, channel *model.Channel, testUserID int, te
 		}
 
 		// responses-only models
-		if strings.Contains(strings.ToLower(testModel), "codex") {
+		if strings.Contains(strings.ToLower(testModel), "codex") || common.IsOpenAIResponseOnlyModel(testModel) {
 			requestPath = "/v1/responses"
 		}
 
@@ -795,8 +795,8 @@ func buildTestRequest(model string, endpointType string, channel *model.Channel,
 		}
 	}
 
-	// Responses-only models (e.g. codex series)
-	if strings.Contains(strings.ToLower(model), "codex") {
+	// Responses-only models (e.g. codex series, gpt-5-pro, o3-pro)
+	if strings.Contains(strings.ToLower(model), "codex") || common.IsOpenAIResponseOnlyModel(model) {
 		return &dto.OpenAIResponsesRequest{
 			Model:  model,
 			Input:  json.RawMessage(`[{"role":"user","content":"hi"}]`),

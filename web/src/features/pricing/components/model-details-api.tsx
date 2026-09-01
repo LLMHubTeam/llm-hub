@@ -67,9 +67,10 @@ type SampleContext = {
 function buildChatSample(lang: Lang, ctx: SampleContext): string {
   const url = `${ctx.baseUrl}${ctx.endpointPath}`
   const isResponses = ctx.endpointType === 'openai-response'
-  const isReasoning = /^o[1-4]|reasoning|thinking|deepseek-r/i.test(
-    ctx.modelName
-  )
+  const isReasoning =
+    /(?:^o[1-4]|reasoning|thinking|deepseek-r|^gpt-5(?:\.\d+)?-pro(?:$|[-_]))/i.test(
+      ctx.modelName
+    )
   const userMessage = 'Explain quantum entanglement in one paragraph.'
 
   const bodyJson = isResponses
