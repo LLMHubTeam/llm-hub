@@ -115,7 +115,7 @@ func TestPricingAdvancedCustomUsesConfiguredEndpointTypes(t *testing.T) {
 	}, byModel["gpt-4o"])
 }
 
-func TestPricingModelMetadataEndpointsMergeWithAdvancedCustomInference(t *testing.T) {
+func TestPricingModelMetadataEndpointsOverrideAdvancedCustomInference(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 
 	insertPricingEndpointChannel(t, 103, constant.ChannelTypeAdvancedCustom, pricingEndpointAdvancedCustomConfig(
@@ -138,10 +138,7 @@ func TestPricingModelMetadataEndpointsMergeWithAdvancedCustomInference(t *testin
 
 	byModel := pricingEndpointTypesByModel(t)
 
-	assert.Equal(t, []constant.EndpointType{
-		constant.EndpointTypeOpenAIResponse,
-		constant.EndpointTypeOpenAI,
-	}, byModel["gemini-2.5-flash"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gemini-2.5-flash"])
 }
 
 func TestPricingModelMetadataEndpointsCanProvideEndpointWithoutChannelInference(t *testing.T) {
@@ -194,6 +191,26 @@ func TestPricingImageEndpointMetadataOverridesGenericChannelEndpoint(t *testing.
 	endpointsByModel := pricingEndpointsFromPricing(GetPricing())
 	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/generations", Method: "POST"}, endpointsByModel["image-model"]["image-generation"])
 	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/edits", Method: "POST"}, endpointsByModel["image-model"]["image-edit"])
+}
+
+func TestPricingEmbeddingEndpointMetadataOverridesGenericChannelEndpoints(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 107, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 107, "gemini-embedding-2")
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gemini-embedding-2",
+		Endpoints: `{
+			"embedContent": {"path": "/v1beta/models/{model}:embedContent", "method": "POST"},
+			"embeddings": {"path": "/v1/embeddings", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	byModel := pricingEndpointTypesByModel(t)
+
+	assert.ElementsMatch(t, []constant.EndpointType{"embedContent", constant.EndpointTypeEmbeddings}, byModel["gemini-embedding-2"])
 }
 
 func TestPricingCustomEndpointsAreScopedToTheirModel(t *testing.T) {

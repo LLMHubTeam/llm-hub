@@ -334,6 +334,49 @@ function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
   ].join('\n')
 }
 
+function buildGeminiEmbeddingSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const text = 'The food was delicious and the waiter was friendly.'
+  const body = JSON.stringify({ content: { parts: [{ text }] } }, null, 2)
+
+  if (lang === 'curl') {
+    return [
+      `curl '${url}' \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      "  -H 'Content-Type: application/json' \\",
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import requests',
+      '',
+      `response = requests.post('${url}',`,
+      '    headers={"Authorization": "Bearer <YOUR_API_KEY>"},',
+      `    json={"content": {"parts": [{"text": "${text}"}]}},`,
+      ')',
+      '',
+      'print(response.json()["embedding"]["values"][:8])',
+    ].join('\n')
+  }
+  const fetchSample = [
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    "    'Content-Type': 'application/json',",
+    '  },',
+    '  body: JSON.stringify({',
+    `    content: { parts: [{ text: '${text}' }] },`,
+    '  }),',
+    '})',
+    '',
+    'const data = await response.json()',
+    'console.log(data.embedding.values.slice(0, 8))',
+  ].join('\n')
+  return fetchSample
+}
+
 function buildImageSample(lang: Lang, ctx: SampleContext): string {
   const url = `${ctx.baseUrl}${ctx.endpointPath}`
   const prompt = 'A serene koi pond at sunset, ukiyo-e style.'
@@ -482,6 +525,9 @@ function buildSample(
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
   if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
+  }
+  if (endpointType === 'embedContent') {
+    return buildGeminiEmbeddingSample(lang, ctx)
   }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
   if (endpointType === 'image-edit') return buildImageEditSample(lang, ctx)
