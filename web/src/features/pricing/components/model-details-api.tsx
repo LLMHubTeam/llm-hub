@@ -516,6 +516,52 @@ function buildImageEditSample(lang: Lang, ctx: SampleContext): string {
   ].join('\n')
 }
 
+function buildVideoSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'A golden retriever runs through a field of flowers at sunset.'
+  const payload = {
+    model: ctx.modelName,
+    prompt,
+    seconds: '5',
+  }
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(payload, null, 2)
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import requests',
+      '',
+      `response = requests.post('${url}',`,
+      '    headers={"Authorization": "Bearer <YOUR_API_KEY>"},',
+      `    json=${JSON.stringify(payload)},`,
+      ')',
+      '',
+      'print(response.json())',
+    ].join('\n')
+  }
+  const fetchSample = [
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    "    'Content-Type': 'application/json',",
+    '  },',
+    `  body: JSON.stringify(${JSON.stringify(payload, null, 2)}),`,
+    '})',
+    '',
+    'const task = await response.json()',
+    'console.log(task)',
+  ].join('\n')
+  return fetchSample
+}
+
 function buildSample(
   lang: Lang,
   endpointType: string,
@@ -530,7 +576,10 @@ function buildSample(
     return buildGeminiEmbeddingSample(lang, ctx)
   }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
-  if (endpointType === 'image-edit') return buildImageEditSample(lang, ctx)
+  if (endpointType === 'image-edit' || endpointType === 'image-edits') {
+    return buildImageEditSample(lang, ctx)
+  }
+  if (endpointType === 'openai-video') return buildVideoSample(lang, ctx)
   return buildChatSample(lang, ctx)
 }
 
