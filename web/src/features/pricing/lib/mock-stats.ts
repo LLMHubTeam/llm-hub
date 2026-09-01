@@ -214,7 +214,7 @@ const PROFILE_BY_NAME = (name: string) => {
   if (/image|sora|veo|kling|pika|jimeng|dalle|imagen/.test(n)) return 'image'
   if (/whisper|tts|voice|audio/.test(n)) return 'audio'
   if (
-    /o1|o3|o4|reasoning|thinking|deepseek-r|^gpt-5(?:\.\d+)?-pro(?:$|[-_])/.test(
+    /o1|o3|o4|reasoning|thinking|deepseek-r|^gpt-5(?:\.(?:1|2|3|4|5))?-pro(?:$|[-_])/.test(
       n
     )
   ) {
