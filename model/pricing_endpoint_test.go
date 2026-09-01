@@ -325,6 +325,7 @@ func TestPricingOpenAIResponseOnlyModels(t *testing.T) {
 	insertPricingEndpointChannel(t, 501, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
 	insertPricingEndpointAbility(t, 501, "gpt-5-pro")
 	insertPricingEndpointAbility(t, 501, "gpt-5.5-pro")
+	insertPricingEndpointAbility(t, 501, "gpt-5.3-codex")
 	insertPricingEndpointAbility(t, 501, "o3-pro")
 	insertPricingEndpointAbility(t, 501, "gpt-5")
 
@@ -332,6 +333,7 @@ func TestPricingOpenAIResponseOnlyModels(t *testing.T) {
 
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5-pro"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5.5-pro"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["gpt-5.3-codex"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIResponse}, byModel["o3-pro"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gpt-5"])
 }

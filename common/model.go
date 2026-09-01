@@ -14,6 +14,7 @@ var (
 		"gpt-5.3-pro",
 		"gpt-5.4-pro",
 		"gpt-5.5-pro",
+		"gpt-5.3-codex",
 	}
 	ImageGenerationModels = []string{
 		"dall-e-3",
