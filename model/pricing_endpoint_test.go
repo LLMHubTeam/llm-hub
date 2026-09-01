@@ -78,6 +78,14 @@ func pricingEndpointTypesFromPricing(pricings []Pricing) map[string][]constant.E
 	return byModel
 }
 
+func pricingEndpointsFromPricing(pricings []Pricing) map[string]map[string]common.EndpointInfo {
+	byModel := make(map[string]map[string]common.EndpointInfo)
+	for _, pricing := range pricings {
+		byModel[pricing.ModelName] = pricing.SupportedEndpoints
+	}
+	return byModel
+}
+
 func TestPricingAdvancedCustomUsesConfiguredEndpointTypes(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 
@@ -183,6 +191,42 @@ func TestPricingImageEndpointMetadataOverridesGenericChannelEndpoint(t *testing.
 		constant.EndpointTypeImageGeneration,
 		constant.EndpointTypeImageEdit,
 	}, byModel["image-model"])
+	endpointsByModel := pricingEndpointsFromPricing(GetPricing())
+	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/generations", Method: "POST"}, endpointsByModel["image-model"]["image-generation"])
+	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/edits", Method: "POST"}, endpointsByModel["image-model"]["image-edit"])
+}
+
+func TestPricingCustomEndpointsAreScopedToTheirModel(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 106, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 106, "gemini-3.7-flash")
+	insertPricingEndpointAbility(t, 106, "gemini-video")
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gemini-3.7-flash",
+		Endpoints: `{
+			"gemini": {"path": "/v1beta/models/{model}:generateContent", "method": "POST"},
+			"openai": {"path": "/v1/chat/completions", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "gemini-video",
+		Endpoints: `{
+			"gemini": {"path": "/v1beta/models/{model}:predictLongRunning", "method": "POST"},
+			"openai": {"path": "/v1/videos", "method": "POST"}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	endpointsByModel := pricingEndpointsFromPricing(GetPricing())
+
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", endpointsByModel["gemini-3.7-flash"]["gemini"].Path)
+	assert.Equal(t, "/v1/chat/completions", endpointsByModel["gemini-3.7-flash"]["openai"].Path)
+	assert.Equal(t, "/v1beta/models/{model}:predictLongRunning", endpointsByModel["gemini-video"]["gemini"].Path)
+	assert.Equal(t, "/v1/videos", endpointsByModel["gemini-video"]["openai"].Path)
 }
 
 func TestPricingAdvancedCustomMissingConfigFallsBackToChannelType(t *testing.T) {
