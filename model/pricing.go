@@ -17,29 +17,29 @@ import (
 )
 
 type Pricing struct {
-	ModelName              string                    `json:"model_name"`
-	Description            string                    `json:"description,omitempty"`
-	Icon                   string                    `json:"icon,omitempty"`
-	Tags                   string                    `json:"tags,omitempty"`
-	VendorID               int                       `json:"vendor_id,omitempty"`
-	SortOrder              int                       `json:"sort_order,omitempty"`
-	QuotaType              int                       `json:"quota_type"`
-	ModelRatio             float64                   `json:"model_ratio"`
-	ModelPrice             float64                   `json:"model_price"`
-	OwnerBy                string                    `json:"owner_by"`
-	CompletionRatio        float64                   `json:"completion_ratio"`
-	CacheRatio             *float64                  `json:"cache_ratio,omitempty"`
-	CreateCacheRatio       *float64                  `json:"create_cache_ratio,omitempty"`
-	ImageRatio             *float64                  `json:"image_ratio,omitempty"`
-	AudioRatio             *float64                  `json:"audio_ratio,omitempty"`
-	AudioCompletionRatio   *float64                  `json:"audio_completion_ratio,omitempty"`
-	EnableGroup            []string                  `json:"enable_groups"`
-	SupportedEndpointTypes []constant.EndpointType   `json:"supported_endpoint_types"`
-	BillingMode            string                    `json:"billing_mode,omitempty"`
-	BillingExpr            string                    `json:"billing_expr,omitempty"`
+	ModelName              string                          `json:"model_name"`
+	Description            string                          `json:"description,omitempty"`
+	Icon                   string                          `json:"icon,omitempty"`
+	Tags                   string                          `json:"tags,omitempty"`
+	VendorID               int                             `json:"vendor_id,omitempty"`
+	SortOrder              int                             `json:"sort_order,omitempty"`
+	QuotaType              int                             `json:"quota_type"`
+	ModelRatio             float64                         `json:"model_ratio"`
+	ModelPrice             float64                         `json:"model_price"`
+	OwnerBy                string                          `json:"owner_by"`
+	CompletionRatio        float64                         `json:"completion_ratio"`
+	CacheRatio             *float64                        `json:"cache_ratio,omitempty"`
+	CreateCacheRatio       *float64                        `json:"create_cache_ratio,omitempty"`
+	ImageRatio             *float64                        `json:"image_ratio,omitempty"`
+	AudioRatio             *float64                        `json:"audio_ratio,omitempty"`
+	AudioCompletionRatio   *float64                        `json:"audio_completion_ratio,omitempty"`
+	EnableGroup            []string                        `json:"enable_groups"`
+	SupportedEndpointTypes []constant.EndpointType         `json:"supported_endpoint_types"`
+	BillingMode            string                          `json:"billing_mode,omitempty"`
+	BillingExpr            string                          `json:"billing_expr,omitempty"`
 	VideoPriceTable        *constant.VideoPriceTable       `json:"video_price_table,omitempty"`
 	VideoSecondPriceTable  *constant.VideoSecondPriceTable `json:"video_second_price_table,omitempty"`
-	PricingVersion         string                    `json:"pricing_version,omitempty"`
+	PricingVersion         string                          `json:"pricing_version,omitempty"`
 }
 
 type PricingVendor struct {
@@ -297,11 +297,20 @@ func updatePricing() {
 		var raw map[string]interface{}
 		if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
 			endpoints := modelSupportEndpointsStr[modelName]
+			configuredEndpoints := make([]string, 0, len(raw))
+			hasConfiguredImageEndpoint := false
 			for k, v := range raw {
 				switch v.(type) {
 				case string, map[string]interface{}:
+					configuredEndpoints = appendPricingEndpoint(configuredEndpoints, k)
+					if k == string(constant.EndpointTypeImageGeneration) || k == string(constant.EndpointTypeImageEdit) {
+						hasConfiguredImageEndpoint = true
+					}
 					endpoints = appendPricingEndpoint(endpoints, k)
 				}
+			}
+			if hasConfiguredImageEndpoint {
+				endpoints = configuredEndpoints
 			}
 			if len(endpoints) > 0 {
 				modelSupportEndpointsStr[modelName] = endpoints
