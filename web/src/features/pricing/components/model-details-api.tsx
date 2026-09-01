@@ -562,11 +562,68 @@ function buildVideoSample(lang: Lang, ctx: SampleContext): string {
   return fetchSample
 }
 
+function buildVeoSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const payload = {
+    instances: [
+      {
+        prompt:
+          'A cinematic aerial shot of a misty mountain valley at sunrise.',
+      },
+    ],
+    parameters: {
+      sampleCount: 1,
+      durationSeconds: 8,
+      aspectRatio: '16:9',
+      resolution: '720p',
+    },
+  }
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(payload, null, 2)
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import requests',
+      '',
+      `response = requests.post('${url}',`,
+      '    headers={"Authorization": "Bearer <YOUR_API_KEY>"},',
+      `    json=${JSON.stringify(payload)},`,
+      ')',
+      '',
+      'print(response.json())',
+    ].join('\n')
+  }
+  return [
+    `const response = await fetch('${url}', {`,
+    "  method: 'POST',",
+    '  headers: {',
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    "    'Content-Type': 'application/json',",
+    '  },',
+    `  body: JSON.stringify(${JSON.stringify(payload, null, 2)}),`,
+    '})',
+    '',
+    'const operation = await response.json()',
+    'console.log(operation)',
+  ].join('\n')
+}
+
 function buildSample(
   lang: Lang,
   endpointType: string,
   ctx: SampleContext
 ): string {
+  if (ctx.endpointPath.includes(':predictLongRunning')) {
+    return buildVeoSample(lang, ctx)
+  }
+  if (ctx.endpointPath === '/v1/videos') return buildVideoSample(lang, ctx)
   if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
   if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
