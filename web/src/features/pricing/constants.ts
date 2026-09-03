@@ -76,8 +76,8 @@ export function getEndpointTypeLabels(
     [ENDPOINT_TYPES.ANTHROPIC]: 'Anthropic',
     [ENDPOINT_TYPES.GEMINI]: 'Gemini',
     [ENDPOINT_TYPES.JINA_RERANK]: 'Rerank',
-    [ENDPOINT_TYPES.IMAGE_GENERATION]: t('Image'),
-    [ENDPOINT_TYPES.IMAGE_EDIT]: t('Image'),
+    [ENDPOINT_TYPES.IMAGE_GENERATION]: t('Image Generation'),
+    [ENDPOINT_TYPES.IMAGE_EDIT]: t('Image Edit'),
     [ENDPOINT_TYPES.EMBEDDINGS]: t('Embeddings'),
     [ENDPOINT_TYPES.OPENAI_VIDEO]: t('Video'),
   }
