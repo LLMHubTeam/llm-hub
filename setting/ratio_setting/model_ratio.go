@@ -10,8 +10,8 @@ import (
 
 // from songquanpeng/one-api
 const (
-	USD2RMB = 8   // 暂定 1 USD = 8 RMB
-	USD     = 500 // $0.002 = 1 -> $1 = 500
+	USD2RMB = 8.0   // 暂定 1 USD = 8 RMB
+	USD     = 500.0 // $0.002 = 1 -> $1 = 500
 	RMB     = USD / USD2RMB
 )
 
