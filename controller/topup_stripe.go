@@ -15,9 +15,9 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
-	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/gin-gonic/gin"
+	"github.com/shopspring/decimal"
 	"github.com/stripe/stripe-go/v81"
 	"github.com/stripe/stripe-go/v81/checkout/session"
 	"github.com/stripe/stripe-go/v81/webhook"
@@ -29,8 +29,7 @@ var stripeAdaptor = &StripeAdaptor{}
 // StripePayRequest represents a payment request for Stripe checkout.
 type StripePayRequest struct {
 	// Amount is the quantity of units to purchase.
-	Amount       int64  `json:"amount"`
-	CurrencyType string `json:"currency_type"` // 前端传递的货币类型: USD/CNY--LLM Hub
+	Amount int64 `json:"amount"`
 	// PaymentMethod specifies the payment method (e.g., "stripe").
 	PaymentMethod string `json:"payment_method"`
 	// SuccessURL is the optional custom URL to redirect after successful payment.
@@ -49,17 +48,20 @@ func (*StripeAdaptor) RequestAmount(c *gin.Context, req *StripePayRequest) {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": fmt.Sprintf("充值数量不能小于 %d", getStripeMinTopup())})
 		return
 	}
+	if req.Amount > 10000 {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值数量不能大于 10000"})
+		return
+	}
 	id := c.GetInt("id")
 	group, err := model.GetUserGroup(id, true)
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "获取用户分组失败"})
 		return
 	}
-	payMoney, err := getStripePayMoney(float64(req.Amount), group, req.CurrencyType)
-	if err != nil {
-		c.JSON(200, gin.H{"message": "error", "data": "汇率配置无效，无法完成货币转换"})
+	if rejectInvalidCreditedQuota(c, id, getStripeCreditedQuota(req.Amount, group)) {
 		return
 	}
+	payMoney := getStripePayMoney(float64(req.Amount), group)
 	if payMoney <= 0.01 {
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值金额过低"})
 		return
@@ -92,13 +94,22 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 	}
 
 	id := c.GetInt("id")
-	user, _ := model.GetUserById(id, false)
+	user, err := model.GetUserById(id, false)
+	if err != nil || user == nil {
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "用户不存在"})
+		return
+	}
 	chargedMoney := GetChargedAmount(float64(req.Amount), *user)
+	if rejectInvalidCreditedQuota(c, id,
+		decimal.NewFromFloat(chargedMoney).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+	) {
+		return
+	}
 
 	reference := fmt.Sprintf("new-api-ref-%d-%d-%s", user.Id, time.Now().UnixMilli(), randstr.String(4))
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
-	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, req.Amount, req.SuccessURL, req.CancelURL, req.CurrencyType)
+	payLink, err := genStripeLink(referenceId, user.StripeCustomer, user.Email, req.Amount, req.SuccessURL, req.CancelURL)
 	if err != nil {
 		logger.LogError(c.Request.Context(), fmt.Sprintf("Stripe 创建 Checkout Session 失败 user_id=%d trade_no=%s amount=%d error=%q", id, referenceId, req.Amount, err.Error()))
 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "拉起支付失败"})
@@ -344,8 +355,7 @@ func sessionExpired(ctx context.Context, event stripe.Event) {
 //   - cancelURL: custom URL to redirect when payment is canceled (empty for default)
 //
 // Returns the checkout session URL or an error if the session creation fails.
-// currencyType: 前端传递的货币类型，USD/CNY--LLM Hub
-func genStripeLink(referenceId string, customerId string, email string, amount int64, successURL string, cancelURL string, currencyType string) (string, error) {
+func genStripeLink(referenceId string, customerId string, email string, amount int64, successURL string, cancelURL string) (string, error) {
 	if !strings.HasPrefix(setting.StripeApiSecret, "sk_") && !strings.HasPrefix(setting.StripeApiSecret, "rk_") {
 		return "", fmt.Errorf("无效的Stripe API密钥")
 	}
@@ -354,31 +364,11 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 
 	// Use custom URLs if provided, otherwise use defaults
 	if successURL == "" {
-		successURL = system_setting.ServerAddress + "/console/log"
+		successURL = paymentReturnPath("/usage-logs")
 	}
 	if cancelURL == "" {
-		cancelURL = system_setting.ServerAddress + "/console/topup"
+		cancelURL = paymentReturnPath("/wallet")
 	}
-
-	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
-	effectiveDisplayType := normalizeAndCheckCurrency(currencyType)
-
-	// USD 模式：预设值已经是美元，直接使用
-	// CNY 模式：将人民币金额转换为 USD 等值
-	stripeQuantity := amount
-	if effectiveDisplayType == "CNY" {
-		usdAmount, err := convertCNYToUSD(float64(amount))
-		if err != nil {
-			common.SysError(fmt.Sprintf("CNY to USD conversion failed: %v, amount: %d", err, amount))
-			return "", fmt.Errorf("汇率配置无效，无法处理CNY支付")
-		}
-		// 转换为 USD 等值数量（四舍五入）
-		stripeQuantity = int64(usdAmount + 0.5)
-		if stripeQuantity < 1 {
-			stripeQuantity = 1 // 最少 1 单位
-		}
-	}
-	// USD 模式不需要转换，stripeQuantity 就是 amount，即 $10 就是 10 单位
 
 	params := &stripe.CheckoutSessionParams{
 		ClientReferenceID: stripe.String(referenceId),
@@ -387,7 +377,7 @@ func genStripeLink(referenceId string, customerId string, email string, amount i
 		LineItems: []*stripe.CheckoutSessionLineItemParams{
 			{
 				Price:    stripe.String(setting.StripePriceId),
-				Quantity: stripe.Int64(stripeQuantity),
+				Quantity: stripe.Int64(amount),
 			},
 		},
 		Mode:                stripe.String(string(stripe.CheckoutSessionModePayment)),
@@ -421,29 +411,21 @@ func GetChargedAmount(count float64, user model.User) float64 {
 	return count * topUpGroupRatio
 }
 
-// getStripePayMoney 计算 Stripe 支付金额
-// currencyType: 前端传递的货币类型，空字符串时使用后端配置--LLM Hub
-// Returns (payMoney, nil) on success, or (0, error) if CNY->USD conversion fails
-func getStripePayMoney(amount float64, group string, currencyType string) (float64, error) {
+func getStripeCreditedQuota(amount int64, group string) decimal.Decimal {
+	topUpGroupRatio := common.GetTopupGroupRatio(group)
+	if topUpGroupRatio == 0 {
+		topUpGroupRatio = 1
+	}
+	return decimal.NewFromInt(amount).
+		Mul(decimal.NewFromFloat(topUpGroupRatio)).
+		Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+}
+
+func getStripePayMoney(amount float64, group string) float64 {
 	originalAmount := amount
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
 		amount = amount / common.QuotaPerUnit
 	}
-
-	// 使用前端传递的货币类型，如果未传递则回退到后端配置--LLM Hub
-	effectiveDisplayType := normalizeAndCheckCurrency(currencyType)
-
-	// CNY 模式：预设值代表人民币金额，需要转换为 USD
-	// USD 模式：预设值已经是美元，直接使用--LLM Hub
-	if effectiveDisplayType == "CNY" {
-		usdAmount, err := convertCNYToUSD(amount)
-		if err != nil {
-			return 0, fmt.Errorf("CNY to USD conversion failed: %w", err)
-		}
-		amount = usdAmount
-	}
-	// USD 模式不需要转换，amount 已经是美元金额
-
 	// Using float64 for monetary calculations is acceptable here due to the small amounts involved
 	topupGroupRatio := common.GetTopupGroupRatio(group)
 	if topupGroupRatio == 0 {
@@ -457,7 +439,7 @@ func getStripePayMoney(amount float64, group string, currencyType string) (float
 		}
 	}
 	payMoney := amount * setting.StripeUnitPrice * topupGroupRatio * discount
-	return payMoney, nil
+	return payMoney
 }
 
 func getStripeMinTopup() int64 {
@@ -466,23 +448,4 @@ func getStripeMinTopup() int64 {
 		minTopup = minTopup * int(common.QuotaPerUnit)
 	}
 	return int64(minTopup)
-}
-
-// convertCNYToUSD converts CNY amount to USD using configured exchange rate
-// Returns error if exchange rate is invalid (<=0)
-func convertCNYToUSD(cnyAmount float64) (float64, error) {
-	exchangeRate := operation_setting.Price // USD/CNY 汇率 (如 7.239)
-	if exchangeRate <= 0 {
-		return 0, fmt.Errorf("invalid exchange rate: %f", exchangeRate)
-	}
-	return cnyAmount / exchangeRate, nil
-}
-
-// normalizeAndCheckCurrency returns the effective currency type
-// If empty, falls back to backend configuration
-func normalizeAndCheckCurrency(currencyType string) string {
-	if currencyType == "" {
-		return operation_setting.GetQuotaDisplayType()
-	}
-	return strings.ToUpper(currencyType)
 }

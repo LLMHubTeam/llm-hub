@@ -78,16 +78,12 @@ var defaultCacheRatio = map[string]float64{
 	"claude-opus-4-8-high":                0.1,
 	"claude-opus-4-8-medium":              0.1,
 	"claude-opus-4-8-low":                 0.1,
-	"claude-fable-5":                      0.1,
-	"claude-fable-5-thinking":             0.1,
-	"claude-fable-5-max":                  0.1,
-	"claude-fable-5-xhigh":                0.1,
-	"claude-fable-5-high":                 0.1,
-	"claude-fable-5-medium":               0.1,
-	"claude-fable-5-low":                  0.1,
 }
 
 var defaultCreateCacheRatio = map[string]float64{
+	"gpt-5.6-sol":                         1.25,
+	"gpt-5.6-terra":                       1.25,
+	"gpt-5.6-luna":                        1.25,
 	"claude-3-sonnet-20240229":            1.25,
 	"claude-3-opus-20240229":              1.25,
 	"claude-3-haiku-20240307":             1.25,
@@ -127,13 +123,6 @@ var defaultCreateCacheRatio = map[string]float64{
 	"claude-opus-4-8-high":                1.25,
 	"claude-opus-4-8-medium":              1.25,
 	"claude-opus-4-8-low":                 1.25,
-	"claude-fable-5":                      1.25,
-	"claude-fable-5-thinking":             1.25,
-	"claude-fable-5-max":                  1.25,
-	"claude-fable-5-xhigh":                1.25,
-	"claude-fable-5-high":                 1.25,
-	"claude-fable-5-medium":               1.25,
-	"claude-fable-5-low":                  1.25,
 }
 
 //var defaultCreateCacheRatio = map[string]float64{}
@@ -189,15 +178,4 @@ func GetCacheRatioCopy() map[string]float64 {
 
 func GetCreateCacheRatioCopy() map[string]float64 {
 	return createCacheRatioMap.ReadAll()
-}
-
-// GetCreateCacheRatio1hCopy 返回默认缓存创建比率映射表的副本（1小时缓存）--LLM Hub
-// The 1h cache creation ratio is calculated as 5m ratio * 1.6 (6 / 3.75)
-func GetCreateCacheRatio1hCopy() map[string]float64 {
-	const claudeCacheCreation1hMultiplier = 6.0 / 3.75 // ≈ 1.6
-	copyMap := make(map[string]float64, len(defaultCreateCacheRatio))
-	for k, v := range defaultCreateCacheRatio {
-		copyMap[k] = v * claudeCacheCreation1hMultiplier
-	}
-	return copyMap
 }
