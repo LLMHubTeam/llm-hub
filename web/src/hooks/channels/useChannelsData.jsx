@@ -26,6 +26,7 @@ import {
   showSuccess,
   loadChannelModels,
   copy,
+  toBoolean,
 } from '../../helpers';
 import {
   CHANNEL_OPTIONS,
@@ -34,7 +35,10 @@ import {
 } from '../../constants';
 import { useIsMobile } from '../common/useIsMobile';
 import { useTableCompactMode } from '../common/useTableCompactMode';
-import { Modal } from '@douyinfe/semi-ui';
+import { useChannelUpstreamUpdates } from './useChannelUpstreamUpdates';
+import { parseUpstreamUpdateMeta } from './upstreamUpdateUtils';
+import { Modal, Button } from '@douyinfe/semi-ui';
+import { openCodexUsageModal } from '../../components/table/channels/modals/CodexUsageModal';
 
 export const useChannelsData = () => {
   const { t } = useTranslation();
@@ -84,7 +88,28 @@ export const useChannelsData = () => {
   const [selectedModelKeys, setSelectedModelKeys] = useState([]);
   const [isBatchTesting, setIsBatchTesting] = useState(false);
   const [modelTablePage, setModelTablePage] = useState(1);
-const [selectedEndpointType, setSelectedEndpointType] = useState('');
+  const [selectedEndpointType, setSelectedEndpointType] = useState('');
+  const [isStreamTest, setIsStreamTest] = useState(false);
+  const [globalPassThroughEnabled, setGlobalPassThroughEnabled] =
+    useState(false);
+
+  const fetchGlobalPassThroughEnabled = async () => {
+    try {
+      const res = await API.get('/api/option/');
+      const { success, data } = res?.data || {};
+      if (!success || !Array.isArray(data)) {
+        return;
+      }
+      const option = data.find(
+        (item) => item?.key === 'global.pass_through_request_enabled',
+      );
+      if (option) {
+        setGlobalPassThroughEnabled(toBoolean(option.value));
+      }
+    } catch (error) {
+      setGlobalPassThroughEnabled(false);
+    }
+  };
 
   // 使用 ref 来避免闭包问题，类似旧版实现
   const shouldStopBatchTestingRef = useRef(false);
@@ -140,6 +165,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
       });
     fetchGroups().then();
     loadChannelModels().then();
+    fetchGlobalPassThroughEnabled().then();
   }, []);
 
   // Column visibility management
@@ -211,6 +237,9 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     let channelTags = {};
 
     for (let i = 0; i < channels.length; i++) {
+      channels[i].upstreamUpdateMeta = parseUpstreamUpdateMeta(
+        channels[i].settings,
+      );
       channels[i].key = '' + channels[i].id;
       if (!enableTagMode) {
         channelDates.push(channels[i]);
@@ -408,6 +437,8 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     }
   };
 
+  const upstreamUpdates = useChannelUpstreamUpdates({ t, refresh });
+
   // Channel management
   const manageChannel = async (id, action, record, value) => {
     let data = { id };
@@ -468,7 +499,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     }
     const { success, message } = res.data;
     if (success) {
-      showSuccess('操作成功完成！');
+      showSuccess(t('操作成功完成！'));
       let newChannels = [...channels];
       for (let i = 0; i < newChannels.length; i++) {
         if (newChannels[i].tag === tag) {
@@ -723,6 +754,19 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
   };
 
   const updateChannelBalance = async (record) => {
+    if (record?.type === 57) {
+      openCodexUsageModal({
+        t,
+        record,
+        onCopy: async (text) => {
+          const ok = await copy(text);
+          if (ok) showSuccess(t('已复制'));
+          else showError(t('复制失败'));
+        },
+      });
+      return;
+    }
+
     const res = await API.get(`/api/channel/update_balance/${record.id}/`);
     const { success, message, balance } = res.data;
     if (success) {
@@ -753,8 +797,74 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     }
   };
 
+  const checkOllamaVersion = async (record) => {
+    try {
+      const res = await API.get(`/api/channel/ollama/version/${record.id}`);
+      const { success, message, data } = res.data;
+
+      if (success) {
+        const version = data?.version || '-';
+        const infoMessage = t('当前 Ollama 版本为 ${version}').replace(
+          '${version}',
+          version,
+        );
+
+        const handleCopyVersion = async () => {
+          if (!version || version === '-') {
+            showInfo(t('暂无可复制的版本信息'));
+            return;
+          }
+
+          const copied = await copy(version);
+          if (copied) {
+            showSuccess(t('已复制版本号'));
+          } else {
+            showError(t('复制失败，请手动复制'));
+          }
+        };
+
+        Modal.info({
+          title: t('Ollama 版本信息'),
+          content: infoMessage,
+          centered: true,
+          footer: (
+            <div className='flex justify-end gap-2'>
+              <Button type='tertiary' onClick={handleCopyVersion}>
+                {t('复制版本号')}
+              </Button>
+              <Button
+                type='primary'
+                theme='solid'
+                onClick={() => Modal.destroyAll()}
+              >
+                {t('关闭')}
+              </Button>
+            </div>
+          ),
+          hasCancel: false,
+          hasOk: false,
+          closable: true,
+          maskClosable: true,
+        });
+      } else {
+        showError(message || t('获取 Ollama 版本失败'));
+      }
+    } catch (error) {
+      const errMsg =
+        error?.response?.data?.message ||
+        error?.message ||
+        t('获取 Ollama 版本失败');
+      showError(errMsg);
+    }
+  };
+
   // Test channel - 单个模型测试，参考旧版实现
-  const testChannel = async (record, model, endpointType = '') => {
+  const testChannel = async (
+    record,
+    model,
+    endpointType = '',
+    stream = false,
+  ) => {
     const testKey = `${record.id}-${model}`;
 
     // 检查是否应该停止批量测试
@@ -770,6 +880,9 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
       if (endpointType) {
         url += `&endpoint_type=${endpointType}`;
       }
+      if (stream) {
+        url += `&stream=true`;
+      }
       const res = await API.get(url);
 
       // 检查是否在请求期间被停止
@@ -777,7 +890,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
         return Promise.resolve();
       }
 
-      const { success, message, time } = res.data;
+      const { success, message, time, error_code } = res.data;
 
       // 更新测试结果
       setModelTestResults((prev) => ({
@@ -787,6 +900,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
           message,
           time: time || 0,
           timestamp: Date.now(),
+          errorCode: error_code || null,
         },
       }));
 
@@ -814,7 +928,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
           );
         }
       } else {
-        showError(`${t('模型')} ${model}: ${message}`);
+        showError(message);
       }
     } catch (error) {
       // 处理网络错误
@@ -826,9 +940,10 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
           message: error.message || t('网络错误'),
           time: 0,
           timestamp: Date.now(),
+          errorCode: null,
         },
       }));
-      showError(`${t('模型')} ${model}: ${error.message || t('测试失败')}`);
+      showError(error.message || t('测试失败'));
     } finally {
       // 从正在测试的模型集合中移除
       setTestingModels((prev) => {
@@ -898,7 +1013,12 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
         );
 
         const batchPromises = batch.map((model) =>
-          testChannel(currentTestChannel, model, selectedEndpointType),
+          testChannel(
+            currentTestChannel,
+            model,
+            selectedEndpointType,
+            isStreamTest,
+          ),
         );
         const batchResults = await Promise.allSettled(batchPromises);
         results.push(...batchResults);
@@ -983,6 +1103,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     setSelectedModelKeys([]);
     setModelTablePage(1);
     setSelectedEndpointType('');
+    setIsStreamTest(false);
     // 可选择性保留测试结果，这里不清空以便用户查看
   };
 
@@ -1026,6 +1147,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     enableBatchDelete,
     statusFilter,
     compactMode,
+    globalPassThroughEnabled,
 
     // UI states
     showEdit,
@@ -1072,6 +1194,8 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     setModelTablePage,
     selectedEndpointType,
     setSelectedEndpointType,
+    isStreamTest,
+    setIsStreamTest,
     allSelectingRef,
 
     // Multi-key management states
@@ -1079,6 +1203,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     setShowMultiKeyManageModal,
     currentMultiKeyChannel,
     setCurrentMultiKeyChannel,
+    ...upstreamUpdates,
 
     // Form
     formApi,
@@ -1109,6 +1234,7 @@ const [selectedEndpointType, setSelectedEndpointType] = useState('');
     updateAllChannelsBalance,
     updateChannelBalance,
     fixChannelsAbilities,
+    checkOllamaVersion,
     testChannel,
     batchTestModels,
     handleCloseModal,

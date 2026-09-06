@@ -86,7 +86,7 @@ export const useUsersData = () => {
   };
 
   // Search users with keyword and group
-const searchUsers = async (
+  const searchUsers = async (
     startIdx,
     pageSize,
     searchKeyword = null,
@@ -132,7 +132,7 @@ const searchUsers = async (
 
     const { success, message } = res.data;
     if (success) {
-      showSuccess('操作成功完成！');
+      showSuccess(t('操作成功完成！'));
       const user = res.data.data;
 
       // Create a new array and new object to ensure React detects changes

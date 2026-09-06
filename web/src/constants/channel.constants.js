@@ -89,6 +89,11 @@ export const CHANNEL_OPTIONS = [
     label: '智谱 GLM-4V',
   },
   {
+    value: 27,
+    color: 'blue',
+    label: 'Perplexity',
+  },
+  {
     value: 24,
     color: 'orange',
     label: 'Google Gemini',
@@ -159,7 +164,7 @@ export const CHANNEL_OPTIONS = [
     color: 'purple',
     label: 'Vidu',
   },
-   {
+  {
     value: 53,
     color: 'blue',
     label: 'SubModel',
@@ -169,6 +174,26 @@ export const CHANNEL_OPTIONS = [
     color: 'blue',
     label: '豆包视频',
   },
+  {
+    value: 55,
+    color: 'green',
+    label: 'Sora',
+  },
+  {
+    value: 56,
+    color: 'blue',
+    label: 'Replicate',
+  },
+  {
+    value: 57,
+    color: 'blue',
+    label: 'Codex (OpenAI OAuth)',
+  },
 ];
+
+// Channel types that support upstream model list fetching in UI.
+export const MODEL_FETCHABLE_CHANNEL_TYPES = new Set([
+  1, 4, 14, 34, 17, 26, 27, 24, 47, 25, 20, 23, 31, 40, 42, 48, 43,
+]);
 
 export const MODEL_TABLE_PAGE_SIZE = 10;
