@@ -29,7 +29,7 @@ body:
       options:
         - label: "**Non-duplicate issue:** I have searched existing [Issues](https://github.com/LLMHubTeam/llm-hub/issues?q=is%3Aissue) and confirmed there are no similar issues."
           required: true
-        - label: "**Read this first:** I have fully read the section above, reviewed the docs at https://docs.newapi.ai/ and the project README, and asked AI first, confirming this is not a usage, configuration, or integration question, and that the current version cannot meet my needs."
+        - label: "**Read this first:** I have fully read the section above, reviewed the project README, and asked AI first, confirming this is not a usage, configuration, or integration question, and that the current version cannot meet my needs."
           required: true
         - label: "**Template intact:** I have not removed any guidance or section headings from this template and will complete it as requested."
           required: true
