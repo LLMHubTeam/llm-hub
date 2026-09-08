@@ -30,14 +30,21 @@ export type PricingModel = {
   enable_groups: string[]
   tags?: string
   supported_endpoint_types?: string[]
+  supported_endpoints?: Record<string, { path?: string; method?: string }>
   key?: string
   group_ratio?: Record<string, number>
   /** Billing mode (e.g. "tiered_expr") used to flag dynamic pricing */
   billing_mode?: string
   /** Raw expression describing dynamic / tiered billing */
   billing_expr?: string
+  /** Video resolution pricing matrix; multipliers relative to input baseline */
+  video_price_table?: VideoPriceTable | null
+  /** Per-second resolution pricing matrix (Sora / Veo); multipliers relative to 720p baseline */
+  video_second_price_table?: VideoSecondPriceTable | null
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
+  /** Admin-configured display order (0 = unset, floats to end) */
+  sort_order?: number
   /**
    * Optional model metadata fields reserved for backend-provided catalog data.
    * Keep them data-driven; do not synthesize display values on the client.
@@ -55,6 +62,28 @@ export type PricingModel = {
 /** Input/output modalities supported by a model. */
 export type Modality = 'text' | 'image' | 'audio' | 'video' | 'file'
 
+/** One output-resolution row of the video pricing matrix. */
+export type VideoPriceRow = {
+  resolution: string
+  no_video_multiplier: number
+  has_video_multiplier: number
+}
+
+/** Full video resolution pricing matrix for a model. */
+export type VideoPriceTable = {
+  rows: VideoPriceRow[]
+}
+
+/** One resolution row of a per-second billing matrix (Sora / Veo). */
+export type VideoSecondPriceRow = {
+  resolution: string
+  multiplier: number
+}
+
+/** Full per-second resolution pricing matrix for a model. */
+export type VideoSecondPriceTable = {
+  rows: VideoSecondPriceRow[]
+}
 /** Functional capabilities a model exposes. */
 export type ModelCapability =
   | 'function_calling'

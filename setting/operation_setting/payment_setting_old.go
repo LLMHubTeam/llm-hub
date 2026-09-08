@@ -13,9 +13,9 @@ var PayAddress = ""
 var CustomCallbackAddress = ""
 var EpayId = ""
 var EpayKey = ""
-var Price = 7.3
+var Price = 8.0
 var MinTopUp = 1
-var USDExchangeRate = 7.3
+var USDExchangeRate = 8.0
 
 var PayMethods = []map[string]string{
 	{

@@ -10,8 +10,8 @@ import (
 
 // from songquanpeng/one-api
 const (
-	USD2RMB = 7.3 // 暂定 1 USD = 7.3 RMB
-	USD     = 500 // $0.002 = 1 -> $1 = 500
+	USD2RMB = 8.0   // 暂定 1 USD = 8 RMB
+	USD     = 500.0 // $0.002 = 1 -> $1 = 500
 	RMB     = USD / USD2RMB
 )
 
@@ -135,6 +135,13 @@ var defaultModelRatio = map[string]float64{
 	"claude-3-7-sonnet-20250219-thinking":       1.5,
 	"claude-sonnet-4-20250514":                  1.5,
 	"claude-sonnet-4-5-20250929":                1.5,
+	"claude-sonnet-4-6":                         1.5, // $3 / 1M tokens
+	"claude-sonnet-5":                           1.5, // $3 / 1M tokens
+	"claude-sonnet-5-max":                       1.5,
+	"claude-sonnet-5-xhigh":                     1.5,
+	"claude-sonnet-5-high":                      1.5,
+	"claude-sonnet-5-medium":                    1.5,
+	"claude-sonnet-5-low":                       1.5,
 	"claude-opus-4-5-20251101":                  2.5,
 	"claude-opus-4-6":                           2.5,
 	"claude-opus-4-6-max":                       2.5,
@@ -153,6 +160,25 @@ var defaultModelRatio = map[string]float64{
 	"claude-opus-4-8-high":                      2.5,
 	"claude-opus-4-8-medium":                    2.5,
 	"claude-opus-4-8-low":                       2.5,
+	"claude-opus-5":                             2.5, // $5 / 1M tokens
+	"claude-opus-5-max":                         2.5,
+	"claude-opus-5-xhigh":                       2.5,
+	"claude-opus-5-high":                        2.5,
+	"claude-opus-5-medium":                      2.5,
+	"claude-opus-5-low":                         2.5,
+	"claude-fable-5":                            5, // $10 / 1M tokens
+	"claude-fable-5-max":                        5,
+	"claude-fable-5-xhigh":                      5,
+	"claude-fable-5-high":                       5,
+	"claude-fable-5-medium":                     5,
+	"claude-fable-5-low":                        5,
+	"claude-fable-5-1":                          5, // $10 / 1M tokens
+	"claude-fable-5-1-thinking":                 5,
+	"claude-fable-5-1-max":                      5,
+	"claude-fable-5-1-xhigh":                    5,
+	"claude-fable-5-1-high":                     5,
+	"claude-fable-5-1-medium":                   5,
+	"claude-fable-5-1-low":                      5,
 	"claude-3-opus-20240229":                    7.5, // $15 / 1M tokens
 	"claude-opus-4-20250514":                    7.5,
 	"claude-opus-4-1-20250805":                  7.5,
@@ -191,7 +217,13 @@ var defaultModelRatio = map[string]float64{
 	"gemini-2.5-flash-lite-preview-06-17":       0.05,
 	"gemini-2.5-flash":                          0.15,
 	"gemini-robotics-er-1.5-preview":            0.15,
+	"gemini-3.1-flash-lite-image":               0.125, // $0.25 / 1M tokens input
+	"gemini-3.1-flash-image":                    0.25,  // $0.50 / 1M tokens input
+	"gemini-3-pro-image":                        1.0,   // $2 / 1M tokens input
+	"gemini-3-pro-image-preview":                1.0,
 	"gemini-embedding-001":                      0.075,
+	"gemini-embedding-2":                        0.1, // $0.20 / 1M tokens
+	"gemini-embedding-2-preview":                0.1, // $0.20 / 1M tokens
 	"text-embedding-004":                        0.001,
 	"chatglm_turbo":                             0.3572,     // ￥0.005 / 1k tokens
 	"chatglm_pro":                               0.7143,     // ￥0.01 / 1k tokens
@@ -294,13 +326,16 @@ var defaultModelPrice = map[string]float64{
 	"mj_upscale":                     0.05,
 	"swap_face":                      0.05,
 	"mj_upload":                      0.05,
-	"sora-2":                         0.3,
-	"sora-2-pro":                     0.5,
+	"sora-2":                         0.10,
+	"sora-2-pro":                     0.30,
 	"gpt-4o-mini-tts":                0.3,
 	"veo-3.0-generate-001":           0.4,
 	"veo-3.0-fast-generate-001":      0.15,
 	"veo-3.1-generate-preview":       0.4,
 	"veo-3.1-fast-generate-preview":  0.15,
+	"veo-3.1-generate-001":           0.4,  // $0.40/s at 720p/1080p (video+audio)
+	"veo-3.1-fast-generate-001":      0.1,  // $0.10/s at 720p (video+audio)
+	"veo-3.1-lite-generate-001":      0.05, // $0.05/s at 720p (video+audio)
 }
 
 var defaultAudioRatio = map[string]float64{
@@ -524,6 +559,8 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 		return 5, true
 	} else if strings.Contains(name, "claude-sonnet-4") || strings.Contains(name, "claude-opus-4") || strings.Contains(name, "claude-haiku-4") {
 		return 5, true
+	} else if strings.Contains(name, "claude-fable-5") || strings.Contains(name, "claude-opus-5") || strings.Contains(name, "claude-sonnet-5") || strings.Contains(name, "claude-haiku-5") {
+		return 5, true
 	}
 
 	if strings.HasPrefix(name, "gpt-3.5") {
@@ -564,6 +601,10 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 			if strings.HasPrefix(name, "gemini-3-pro-image") {
 				return 60, false
 			}
+			return 6, false
+		} else if strings.HasPrefix(name, "gemini-3.1-flash-lite-image") {
+			return 6, false
+		} else if strings.HasPrefix(name, "gemini-3.1-flash-image") {
 			return 6, false
 		}
 		return 4, false
