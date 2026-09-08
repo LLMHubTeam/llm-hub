@@ -48,6 +48,7 @@ const BRAND_AND_LITERAL_KEYS = new Set([
   'Moonshot',
   'LLM Hub',
   'LLM Hub &lt;noreply@example.com&gt;',
+  'NewAPI',
   'OAuth Client Secret',
   'OhMyGPT',
   'Ollama',
