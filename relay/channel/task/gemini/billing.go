@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/QuantumNous/new-api/constant"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 )
 
@@ -122,21 +123,66 @@ func SizeToVeoAspectRatio(size string) string {
 }
 
 // VeoResolutionRatio returns the pricing multiplier for the given resolution.
-// Standard resolutions (720p, 1080p) return 1.0.
-// 4K returns a model-specific multiplier based on Google's official pricing.
+// Standard resolution (720p) returns 1.0.
+// 1080p and 4K return model-specific multipliers based on Google's official pricing
+// (video + audio, paid tier, per second):
+//
+//	veo-3.1          720p=$0.40  1080p=$0.40  4k=$0.60  → 1080p×1.0  4k×1.5
+//	veo-3.1-fast     720p=$0.10  1080p=$0.12  4k=$0.30  → 1080p×1.2  4k×3.0
+//	veo-3.1-lite     720p=$0.05  1080p=$0.08  4k=N/A    → 1080p×1.6  4k×1.0(fallback)
+//	veo-3.0 / other  (no per-resolution surcharge documented) → 1.0
 func VeoResolutionRatio(modelName, resolution string) float64 {
-	if resolution != "4k" {
+	switch resolution {
+	case "1080p":
+		if strings.Contains(modelName, "3.1-lite-generate") {
+			return 1.6 // $0.08 / $0.05
+		}
+		if strings.Contains(modelName, "3.1-fast-generate") {
+			return 1.2 // $0.12 / $0.10
+		}
+		return 1.0 // veo-3.1 standard: $0.40 == $0.40; veo-3.0: no surcharge
+	case "4k":
+		if strings.Contains(modelName, "3.1-lite-generate") {
+			return 1.0 // 4K not supported by lite; upstream will error
+		}
+		if strings.Contains(modelName, "3.1-fast-generate") {
+			return 3.0 // $0.30 / $0.10
+		}
+		if strings.Contains(modelName, "3.1-generate") || strings.Contains(modelName, "3.1") {
+			return 1.5 // $0.60 / $0.40
+		}
+		return 1.0 // veo-3.0 and others: no 4K surcharge documented
+	default:
 		return 1.0
 	}
-	// 4K multipliers derived from Vertex AI official pricing (video+audio base):
-	//   veo-3.1-generate:      $0.60 / $0.40 = 1.5
-	//   veo-3.1-fast-generate: $0.35 / $0.15 ≈ 2.333
-	// Veo 3.0 models do not support 4K; return 1.0 as fallback.
-	if strings.Contains(modelName, "3.1-fast-generate") {
-		return 2.333333
+}
+
+// veoSecondPriceRows 各 Veo 3.1 GA 模型分辨率档倍率，相对 720p 基准（defaultModelPrice 中的值）。
+// preview 版价格已过期，不注册。
+// 倍率来源 Gemini API 官方定价（视频+音频，付费层，按秒）：
+//
+//	veo-3.1-generate-001:      720p=$0.40  1080p=$0.40  4K=$0.60
+//	veo-3.1-fast-generate-001: 720p=$0.10  1080p=$0.12  4K=$0.30
+//	veo-3.1-lite-generate-001: 720p=$0.05  1080p=$0.08  4K 不支持
+var veoSecondPriceRows = map[string][]constant.VideoSecondPriceRow{
+	"veo-3.1-generate-001": {
+		{Resolution: "720p", Multiplier: 1.0},
+		{Resolution: "1080p", Multiplier: 1.0}, // $0.40 / $0.40
+		{Resolution: "4K", Multiplier: 1.5},    // $0.60 / $0.40
+	},
+	"veo-3.1-fast-generate-001": {
+		{Resolution: "720p", Multiplier: 1.0},
+		{Resolution: "1080p", Multiplier: 1.2}, // $0.12 / $0.10
+		{Resolution: "4K", Multiplier: 3.0},    // $0.30 / $0.10
+	},
+	"veo-3.1-lite-generate-001": {
+		{Resolution: "720p", Multiplier: 1.0},
+		{Resolution: "1080p", Multiplier: 1.6}, // $0.08 / $0.05
+	},
+}
+
+func init() {
+	for modelName, rows := range veoSecondPriceRows {
+		constant.RegisterVideoSecondPriceTable(modelName, constant.VideoSecondPriceTable{Rows: rows})
 	}
-	if strings.Contains(modelName, "3.1-generate") || strings.Contains(modelName, "3.1") {
-		return 1.5
-	}
-	return 1.0
 }
