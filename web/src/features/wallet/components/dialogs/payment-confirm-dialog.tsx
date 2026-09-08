@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { formatLocalCurrencyAmount } from '@/lib/currency'
 
 import { DEFAULT_DISCOUNT_RATE } from '../../constants'
-import { formatCurrency, getPaymentIcon } from '../../lib'
+import { getPaymentIcon } from '../../lib'
 import type { PaymentMethod } from '../../types'
 
 interface PaymentConfirmDialogProps {
@@ -28,7 +28,8 @@ interface PaymentConfirmDialogProps {
   calculating: boolean
   processing: boolean
   discountRate?: number
-  usdExchangeRate?: number
+  priceRatio?: number
+  isLocalCurrencyMode?: boolean
 }
 
 export function PaymentConfirmDialog({
@@ -41,12 +42,22 @@ export function PaymentConfirmDialog({
   calculating,
   processing,
   discountRate = DEFAULT_DISCOUNT_RATE,
-  usdExchangeRate = 1,
+  priceRatio = 1,
+  isLocalCurrencyMode = false,
 }: PaymentConfirmDialogProps) {
   const { t } = useTranslation()
+
+  // CNY 模式：paymentAmount 已是人民币，直接显示
+  // 其他模式：paymentAmount 是本地货币（Epay 收人民币），除以 priceRatio 转为显示货币
+  const payDisplay = isLocalCurrencyMode
+    ? paymentAmount
+    : (priceRatio > 0 ? paymentAmount / priceRatio : paymentAmount)
   const hasDiscount = discountRate > 0 && discountRate < 1 && paymentAmount > 0
-  const originalAmount = hasDiscount ? paymentAmount / discountRate : 0
-  const discountAmount = hasDiscount ? originalAmount - paymentAmount : 0
+  const originalDisplay = hasDiscount ? payDisplay / discountRate : 0
+  const savedDisplay = hasDiscount ? originalDisplay - payDisplay : 0
+
+  const fmt = (v: number) =>
+    formatLocalCurrencyAmount(v, { digitsLarge: 2, digitsSmall: 2, abbreviate: false })
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -66,11 +77,7 @@ export function PaymentConfirmDialog({
               {t('Topup Amount')}
             </span>
             <span className='text-lg font-semibold'>
-              {formatLocalCurrencyAmount(topupAmount * usdExchangeRate, {
-                digitsLarge: 2,
-                digitsSmall: 2,
-                abbreviate: false,
-              })}
+              {fmt(topupAmount)}
             </span>
           </div>
 
@@ -83,11 +90,11 @@ export function PaymentConfirmDialog({
             ) : (
               <div className='flex items-baseline gap-2'>
                 <span className='text-2xl font-semibold'>
-                  {formatCurrency(paymentAmount)}
+                  {fmt(payDisplay)}
                 </span>
                 {hasDiscount && (
                   <span className='text-muted-foreground text-sm line-through'>
-                    {formatCurrency(originalAmount)}
+                    {fmt(originalDisplay)}
                   </span>
                 )}
               </div>
@@ -99,7 +106,7 @@ export function PaymentConfirmDialog({
               <div className='flex items-center justify-between text-sm'>
                 <span className='text-muted-foreground'>{t('You save')}</span>
                 <span className='font-semibold text-green-600'>
-                  {formatCurrency(discountAmount)}
+                  {fmt(savedDisplay)}
                 </span>
               </div>
             </div>

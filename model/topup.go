@@ -50,6 +50,54 @@ var (
 	ErrWalletQuotaLimitExceeded = errors.New("wallet quota limit exceeded")
 )
 
+// quotaFromTopupAmount 根据显示类型计算应增加的额度。
+// displayType: 当前额度显示类型（"CNY"/"USD"/"TOKENS"）
+// price: 本地货币兑美元汇率（Payment.Price），CNY 模式下用于将人民币换算为 USD 等值额度。
+// 上限使用 WalletQuotaFromDecimalStrict（MaxWalletQuota = 2^53-1），与上游 rc.26 对齐。
+func quotaFromTopupAmount(topUp *TopUp, displayType string, price float64) int {
+	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+
+	// Stripe 订单：Money 代表已按分组倍率换算后的美元数，直接 × QuotaPerUnit
+	if topUp.PaymentProvider == PaymentProviderStripe {
+		quota, err := common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Money).Mul(dQuotaPerUnit))
+		if err != nil {
+			common.SysError(fmt.Sprintf(
+				"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, money=%v, err=%v），拒绝发放",
+				topUp.TradeNo, topUp.Money, err,
+			))
+			return 0
+		}
+		return quota
+	}
+
+	dAmount := decimal.NewFromInt(topUp.Amount)
+
+	// 注意：displayType 由上层 controller 传入，值等同于 operation_setting.QuotaDisplayTypeCNY
+	if displayType == "CNY" {
+		if price <= 0 {
+			// Price 未配置时无法正确换算；返回 0 触发 ErrInvalidTopUpQuota，
+			// 通知网关重试，等管理员恢复 Price 配置后再次结算
+			common.SysError(fmt.Sprintf(
+				"quotaFromTopupAmount: CNY 模式下 Price 未配置（trade_no=%s, amount=%d），跳过额度发放",
+				topUp.TradeNo, topUp.Amount,
+			))
+			return 0
+		}
+		// Amount 是人民币金额，除以 Price 换算为 USD 等值再 × QuotaPerUnit
+		dAmount = dAmount.Div(decimal.NewFromFloat(price))
+	}
+
+	quota, err := common.WalletQuotaFromDecimalStrict(dAmount.Mul(dQuotaPerUnit))
+	if err != nil {
+		common.SysError(fmt.Sprintf(
+			"quotaFromTopupAmount: 额度换算发生饱和截断（trade_no=%s, amount=%d, displayType=%s, err=%v），拒绝发放",
+			topUp.TradeNo, topUp.Amount, displayType, err,
+		))
+		return 0
+	}
+	return quota
+}
+
 func (topUp *TopUp) Insert() error {
 	var err error
 	err = DB.Create(topUp).Error
@@ -174,7 +222,8 @@ func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, ta
 // 在同一个事务内完成，因此同一订单的并发/重复回调（包括多实例部署下）最多充值一次。
 // alreadyDone=true 表示订单此前已完成，本次为幂等重复回调。
 // 进程内的 LockOrder 只是优化，正确性由本函数的数据库行锁保证。
-func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (alreadyDone bool, err error) {
+// displayType/price 由 controller 从 operation_setting 传入，用于 CNY 模式下的汇率换算。
+func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string, displayType string, price float64) (alreadyDone bool, err error) {
 	if tradeNo == "" {
 		return false, errors.New("未提供支付单号")
 	}
@@ -203,11 +252,9 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 		if actualPaymentMethod != "" && topUp.PaymentMethod != actualPaymentMethod {
 			topUp.PaymentMethod = actualPaymentMethod
 		}
-		var quotaErr error
-		quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		if quotaErr != nil || quotaToAdd <= 0 {
+		// 计算应充值额度（CNY/Stripe/USD 模式均正确处理，与 ManualCompleteTopUp 等路径保持一致）
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
+		if quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}
 		topUp.CompleteTime = common.GetTimestamp()
@@ -447,7 +494,7 @@ func SearchAllTopUps(keyword string, pageInfo *common.PageInfo) (topups []*TopUp
 }
 
 // ManualCompleteTopUp 管理员手动完成订单并给用户充值
-func ManualCompleteTopUp(tradeNo string, callerIp string) error {
+func ManualCompleteTopUp(tradeNo string, displayType string, price float64, callerIp string) error {
 	if tradeNo == "" {
 		return errors.New("未提供订单号")
 	}
@@ -478,20 +525,9 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 			return errors.New("订单状态不是待支付，无法补单")
 		}
 
-		// 计算应充值额度：
-		// - Stripe 订单：Money 代表经分组倍率换算后的美元数量，直接 * QuotaPerUnit
-		// - 其他订单（如易支付）：Amount 为美元数量，* QuotaPerUnit
-		var quotaErr error
-		if topUp.PaymentProvider == PaymentProviderStripe {
-			quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-				decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-			)
-		} else {
-			quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-				decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-			)
-		}
-		if quotaErr != nil || quotaToAdd <= 0 {
+		// 计算应充值额度（CNY/Stripe/USD 模式均正确处理）
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
+		if quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}
 
@@ -522,6 +558,12 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	RecordTopupLog(userId, fmt.Sprintf("管理员补单成功，充值金额: %v，支付金额：%f", logger.FormatQuota(quotaToAdd), payMoney), callerIp, paymentMethod, "admin")
 	return nil
 }
+
+// RechargeCreem settles a Creem order. Unlike Epay/Waffo/Stripe, Creem uses
+// the pre-configured quota value stored in topUp.Amount at order creation time
+// (set from the product's Quota field in the admin backend). It does NOT apply
+// the runtime exchange rate (Price). If Price changes, existing Creem product
+// configurations must be updated manually by the administrator.
 func RechargeCreem(referenceId string, customerEmail string, customerName string, callerIp string) (err error) {
 	if referenceId == "" {
 		return errors.New("未提供支付单号")
@@ -594,7 +636,7 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 	return nil
 }
 
-func RechargeWaffo(tradeNo string, callerIp string) (err error) {
+func RechargeWaffo(tradeNo string, callerIp string, displayType string, price float64) (err error) {
 	if tradeNo == "" {
 		return errors.New("未提供支付单号")
 	}
@@ -625,10 +667,8 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 			return errors.New("充值订单状态错误")
 		}
 
-		quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		if err != nil || quotaToAdd <= 0 {
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
+		if quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}
 
@@ -654,7 +694,7 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 	return nil
 }
 
-func RechargeWaffoPancake(tradeNo string) (err error) {
+func RechargeWaffoPancake(tradeNo string, displayType string, price float64) (err error) {
 	if tradeNo == "" {
 		return errors.New("未提供支付单号")
 	}
@@ -685,10 +725,8 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 			return errors.New("充值订单状态错误")
 		}
 
-		quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		if err != nil || quotaToAdd <= 0 {
+		quotaToAdd = quotaFromTopupAmount(topUp, displayType, price)
+		if quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}
 
