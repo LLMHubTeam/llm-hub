@@ -3,7 +3,7 @@ import { GitBranch, Sparkles, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { GroupBadge } from '@/components/group-badge'
+// import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -62,30 +62,30 @@ interface DetailSegment {
   danger?: boolean
 }
 
-function formatRatioCompact(ratio: number | undefined): string {
-  if (ratio == null || !Number.isFinite(ratio)) return '-'
-  return ratio % 1 === 0
-    ? String(ratio)
-    : ratio.toFixed(4).replace(/\.?0+$/, '')
-}
+// function formatRatioCompact(ratio: number | undefined): string {
+//   if (ratio == null || !Number.isFinite(ratio)) return '-'
+//   return ratio % 1 === 0
+//     ? String(ratio)
+//     : ratio.toFixed(4).replace(/\.?0+$/, '')
+// }
 
-function getGroupRatio(other: LogOtherData | null): number | null {
-  const userGroupRatio = other?.user_group_ratio
-  if (
-    userGroupRatio != null &&
-    userGroupRatio !== -1 &&
-    Number.isFinite(userGroupRatio)
-  ) {
-    return userGroupRatio
-  }
-
-  const groupRatio = other?.group_ratio
-  if (groupRatio != null && groupRatio !== 1 && Number.isFinite(groupRatio)) {
-    return groupRatio
-  }
-
-  return null
-}
+// function getGroupRatio(other: LogOtherData | null): number | null {
+//   const userGroupRatio = other?.user_group_ratio
+//   if (
+//     userGroupRatio != null &&
+//     userGroupRatio !== -1 &&
+//     Number.isFinite(userGroupRatio)
+//   ) {
+//     return userGroupRatio
+//   }
+//
+//   const groupRatio = other?.group_ratio
+//   if (groupRatio != null && groupRatio !== 1 && Number.isFinite(groupRatio)) {
+//     return groupRatio
+//   }
+//
+//   return null
+// }
 
 function buildDetailSegments(
   log: UsageLog,
@@ -145,11 +145,23 @@ function buildTypeDetailSegments(
 
   const segments: DetailSegment[] = []
 
+  const userGroupRatio = other.user_group_ratio
+  const groupRatio = other.group_ratio
+  const isUserGroup =
+    userGroupRatio != null &&
+    Number.isFinite(userGroupRatio) &&
+    userGroupRatio !== -1
+  const effectiveRatio = isUserGroup ? userGroupRatio : groupRatio
+  const ratioMultiplier =
+    typeof effectiveRatio === 'number' && effectiveRatio > 0
+      ? effectiveRatio
+      : 1
+
   const priceOpts = { digitsLarge: 4, digitsSmall: 6, abbreviate: false }
   const formatPrice = (price: number) =>
-    `${formatBillingCurrencyFromUSD(price, priceOpts)}/M`
+    `${formatBillingCurrencyFromUSD(price * ratioMultiplier, priceOpts)}/M`
   const formatPriceCompact = (price: number) =>
-    formatBillingCurrencyFromUSD(price, priceOpts)
+    formatBillingCurrencyFromUSD(price * ratioMultiplier, priceOpts)
   const formatPriceList = (prices: string[], showUnit: boolean) => {
     const text = prices.join(' / ')
     return showUnit ? `${text}/M` : text
@@ -172,11 +184,11 @@ function buildTypeDetailSegments(
       const prices = Object.entries(tier.unitPrices).map(([field, price]) => {
         const unit = usageSchema?.[field]?.unit
         const unitKey = getTaskUsagePriceUnitLabelKey(unit)
-        return `${field} ${formatTaskUsageUnitPrice(price, { tokenUnit: 'M' })}/${t(unitKey)}`
+        return `${field} ${formatTaskUsageUnitPrice(price * ratioMultiplier, { tokenUnit: 'M' })}/${t(unitKey)}`
       })
       if (tier.constant > 0) {
         prices.push(
-          `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant, { tokenUnit: 'M' })}/${t('request')}`
+          `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant * ratioMultiplier, { tokenUnit: 'M' })}/${t('request')}`
         )
       }
       segments.push({
@@ -245,7 +257,7 @@ function buildTypeDetailSegments(
     const isPerCall = isPerCallBilling(modelPrice)
     if (isPerCall && modelPrice != null) {
       segments.push({
-        text: `${t('Per-call')} · ${formatBillingCurrencyFromUSD(modelPrice, priceOpts)}`,
+        text: `${t('Per-call')} · ${formatPriceCompact(modelPrice)}`,
       })
     } else if (other.model_ratio != null) {
       const inputPriceUSD = other.model_ratio * 2.0
@@ -281,22 +293,15 @@ function buildTypeDetailSegments(
         }
       }
     } else {
-      const userGroupRatio = other.user_group_ratio
-      const groupRatio = other.group_ratio
-      const isUserGroup =
-        userGroupRatio != null &&
-        Number.isFinite(userGroupRatio) &&
-        userGroupRatio !== -1
-      const effectiveRatio = isUserGroup ? userGroupRatio : groupRatio
-      const ratioLabel = isUserGroup
-        ? t('User Exclusive Ratio')
-        : t('Group Ratio')
+      // const ratioLabel = isUserGroup
+      //   ? t('User Exclusive Ratio')
+      //   : t('Group Ratio')
 
-      if (effectiveRatio != null && Number.isFinite(effectiveRatio)) {
-        segments.push({
-          text: `${ratioLabel} ${formatRatioCompact(effectiveRatio)}x`,
-        })
-      }
+      // if (effectiveRatio != null && Number.isFinite(effectiveRatio)) {
+      //   segments.push({
+      //     text: `${ratioLabel} ${formatRatioCompact(effectiveRatio)}x`,
+      //   })
+      // }
     }
   }
 
@@ -576,11 +581,11 @@ export function useCommonLogsColumns(
       const tokenName = log.token_name
       if (!tokenName) return null
 
-      const other = parseLogOther(log.other)
+      // const other = parseLogOther(log.other)
       const displayName = sensitiveVisible ? tokenName : '••••'
-      let group = log.group
-      if (!group) group = other?.group || ''
-      const groupRatio = getGroupRatio(other)
+      // let group = log.group
+      // if (!group) group = other?.group || ''
+      // const groupRatio = getGroupRatio(other)
 
       return (
         <div className='flex max-w-[200px] flex-col gap-0.5'>
@@ -603,7 +608,7 @@ export function useCommonLogsColumns(
               )}
             </Tooltip>
           </TooltipProvider>
-          {(group || groupRatio != null) && (
+          {/* {(group || groupRatio != null) && (
             <span className='block max-w-full truncate text-xs leading-none'>
               {group ? (
                 <GroupBadge
@@ -621,7 +626,7 @@ export function useCommonLogsColumns(
                 </span>
               ) : null}
             </span>
-          )}
+          )} */}
         </div>
       )
     },

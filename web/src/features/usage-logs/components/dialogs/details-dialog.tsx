@@ -71,10 +71,10 @@ function timingTextColorClass(
   return 'text-rose-600'
 }
 
-function formatRatio(ratio: number | undefined): string {
-  if (ratio == null) return '-'
-  return ratio.toFixed(4)
-}
+// function formatRatio(ratio: number | undefined): string {
+//   if (ratio == null) return '-'
+//   return ratio.toFixed(4)
+// }
 
 function getUsageBillingPathLabel(
   t: TFunction,
@@ -134,9 +134,16 @@ function BillingBreakdown(props: {
   const isTieredExpr = other.billing_mode === 'tiered_expr'
   const tieredSummary = getTieredBillingSummary(other)
 
+  const userGR = other.user_group_ratio
+  const isUserGR = userGR != null && Number.isFinite(userGR) && userGR !== -1
+  const effectiveGR = isUserGR ? userGR : other.group_ratio
+  const ratioMultiplier =
+    typeof effectiveGR === 'number' && effectiveGR > 0 ? effectiveGR : 1
+
   const rows: Array<{ label: string; value: string }> = []
   const priceOpts = { digitsLarge: 4, digitsSmall: 6, abbreviate: false }
-  const fmtPrice = (usd: number) => formatBillingCurrencyFromUSD(usd, priceOpts)
+  const fmtPrice = (usd: number) =>
+    formatBillingCurrencyFromUSD(usd * ratioMultiplier, priceOpts)
   const baseInputUSD = other.model_ratio != null ? other.model_ratio * 2.0 : 0
 
   if (isTieredExpr) {
@@ -187,15 +194,12 @@ function BillingBreakdown(props: {
     }
   }
 
-  const userGR = other.user_group_ratio
-  const isUserGR = userGR != null && Number.isFinite(userGR) && userGR !== -1
-  const effectiveGR = isUserGR ? userGR : other.group_ratio
-  if (effectiveGR != null && Number.isFinite(effectiveGR)) {
-    rows.push({
-      label: isUserGR ? t('User Exclusive Ratio') : t('Group Ratio'),
-      value: `${formatRatio(effectiveGR)}x`,
-    })
-  }
+  // if (effectiveGR != null && Number.isFinite(effectiveGR)) {
+  //   rows.push({
+  //     label: isUserGR ? t('User Exclusive Ratio') : t('Group Ratio'),
+  //     value: `${formatRatio(effectiveGR)}x`,
+  //   })
+  // }
 
   if (!isTieredExpr && isClaude && hasAnyCacheTokens(other)) {
     if (other.cache_ratio != null && other.cache_ratio !== 1) {
@@ -421,6 +425,11 @@ export function DetailsDialog(props: DetailsDialogProps) {
     !isViolation &&
     other?.billing_mode === 'tiered_expr' &&
     !!other?.expr_b64
+  const userGR = other?.user_group_ratio
+  const isUserGR = userGR != null && Number.isFinite(userGR) && userGR !== -1
+  const effectiveGR = isUserGR ? userGR : other?.group_ratio
+  const ratioMultiplier =
+    typeof effectiveGR === 'number' && effectiveGR > 0 ? effectiveGR : 1
   const pricingData = usePricingData(props.open && isTieredBilling)
   const billingUsageSchema = pricingData.models.find(
     (model) => model.model_name === props.log.model_name
@@ -1088,6 +1097,7 @@ export function DetailsDialog(props: DetailsDialogProps) {
               hideCacheColumns={!hasAnyCacheTokens(other)}
               usageSchema={billingUsageSchema}
               usageFacts={other.usage_facts}
+              groupRatioMultiplier={ratioMultiplier}
             />
           </DetailSection>
         )}
