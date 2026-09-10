@@ -54,10 +54,13 @@ export function CommonLogMobileCard<TData>(props: {
   const model = formatModelName(log)
   const config = getLogTypeConfig(log.type)
   const group = log.group || other?.group || ''
-  const groupRatio =
-    other?.user_group_ratio != null && other.user_group_ratio !== -1
-      ? other.user_group_ratio
-      : other?.group_ratio
+  // [LLM Hub BEGIN: 移动端隐藏冗余分组倍率标签] -- LLM Hub
+  // 原上游代码:
+  // const groupRatio =
+  //   other?.user_group_ratio != null && other.user_group_ratio !== -1
+  //     ? other.user_group_ratio
+  //     : other?.group_ratio
+  // [LLM Hub END: 移动端隐藏冗余分组倍率标签] -- LLM Hub
   const fields: Record<FieldName, LogField> = {
     model: {
       label: t('Model'),
@@ -258,6 +261,8 @@ export function CommonLogMobileCard<TData>(props: {
               </div>
             )
           })}
+          {/* [LLM Hub BEGIN: 移动端隐藏冗余分组倍率标签] -- LLM Hub */}
+          {/* 原上游代码:
           {groupRatio != null &&
             groupRatio !== 1 &&
             Number.isFinite(groupRatio) &&
@@ -265,7 +270,8 @@ export function CommonLogMobileCard<TData>(props: {
               <div className='text-muted-foreground col-span-2 [overflow-wrap:anywhere]'>
                 {t('Group Ratio')}: {groupRatio}×
               </div>
-            )}
+            )} */}
+          {/* [LLM Hub END: 移动端隐藏冗余分组倍率标签] -- LLM Hub */}
         </div>
       )}
       {showTokens && (

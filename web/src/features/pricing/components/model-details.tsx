@@ -74,7 +74,7 @@ import type {
   PricingModel,
   TokenUnit,
 } from '../types'
-import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
+// import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelDetailsApi } from './model-details-api'
 import { ModelDetailsPerformance } from './model-details-performance'
@@ -627,7 +627,7 @@ function ModelHeader(props: { model: PricingModel }) {
 // Base price card (used in the Overview tab)
 // ----------------------------------------------------------------------------
 
-function PriceSection(props: {
+export function PriceSection(props: {
   model: PricingModel
   priceRate: number
   usdExchangeRate: number
@@ -865,32 +865,21 @@ function PriceSection(props: {
 // Auto group chain (used inside group pricing section)
 // ----------------------------------------------------------------------------
 
-function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
-  const { t } = useTranslation()
-  const modelEnableGroups = Array.isArray(props.model.enable_groups)
-    ? props.model.enable_groups
-    : []
-  const autoChain = props.autoGroups.filter((g) =>
-    modelEnableGroups.includes(g)
-  )
-
-  if (autoChain.length === 0) return null
-
-  return (
-    <div className='text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs'>
-      <span className='font-medium'>{t('Auto Group Chain')}</span>
-      <span className='text-muted-foreground/40'>→</span>
-      {autoChain.map((g, idx) => (
-        <span key={g} className='flex items-center gap-1'>
-          <GroupBadge group={g} size='sm' />
-          {idx < autoChain.length - 1 && (
-            <span className='text-muted-foreground/40'>→</span>
-          )}
-        </span>
-      ))}
-    </div>
-  )
+// [LLM Hub BEGIN: 隐藏分组自动降级链路] -- LLM Hub
+function AutoGroupChain(_props: { model: PricingModel; autoGroups: string[] }) {
+  // 原上游代码:
+  // const { t } = useTranslation()
+  // const modelEnableGroups = Array.isArray(props.model.enable_groups)
+  //   ? props.model.enable_groups
+  //   : []
+  // const autoChain = props.autoGroups.filter((g) =>
+  //   modelEnableGroups.includes(g)
+  // )
+  // if (autoChain.length === 0) return null
+  // return ( ... )
+  return null // -- LLM Hub
 }
+// [LLM Hub END: 隐藏分组自动降级链路] -- LLM Hub
 
 type DynamicPriceOptions = Parameters<typeof getDynamicPriceEntries>[1]
 type DynamicPricingTier = ReturnType<typeof getDynamicPricingTiers>[number]
@@ -977,7 +966,7 @@ function GroupPricingSection(props: {
   if (availableGroups.length === 0) {
     return (
       <section>
-        <SectionTitle>{t('Pricing by Group')}</SectionTitle>
+        {/*<SectionTitle>{t('Pricing by Group')}</SectionTitle>*/}
         <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
         <p className='text-muted-foreground text-sm'>
           {t(
@@ -1004,7 +993,7 @@ function GroupPricingSection(props: {
     if (dynamicTiers.length === 0) {
       return (
         <section>
-          <SectionTitle>{t('Pricing by Group')}</SectionTitle>
+          {/*<SectionTitle>{t('Pricing by Group')}</SectionTitle>*/}
           <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
           <div className='rounded-lg border border-amber-200/70 bg-amber-50/70 p-3 dark:border-amber-500/20 dark:bg-amber-500/10'>
             <div className='text-sm font-medium text-amber-800 dark:text-amber-200'>
@@ -1060,7 +1049,7 @@ function GroupPricingSection(props: {
 
     return (
       <section>
-        <SectionTitle>{t('Pricing by Group')}</SectionTitle>
+        {/*<SectionTitle>{t('Pricing by Group')}</SectionTitle>*/}
         <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
         <div className='space-y-3'>
           {availableGroups.map((group) => {
@@ -1198,7 +1187,7 @@ function GroupPricingSection(props: {
   if (isUnconfiguredTaskUsageModel(props.model)) {
     return (
       <section>
-        <SectionTitle>{t('Pricing by Group')}</SectionTitle>
+        {/*<SectionTitle>{t('Pricing by Group')}</SectionTitle>*/}
         <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
         <UnconfiguredTaskPricingNotice model={props.model} />
       </section>
@@ -1228,7 +1217,7 @@ function GroupPricingSection(props: {
 
   return (
     <section>
-      <SectionTitle>{t('Pricing by Group')}</SectionTitle>
+      {/*<SectionTitle>{t('Pricing by Group')}</SectionTitle>*/}
       <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
       <StaticDataTable
         className='-mx-4 rounded-none border-0 sm:mx-0'
@@ -1244,13 +1233,15 @@ function GroupPricingSection(props: {
             cellClassName: 'py-2.5',
             cell: (group) => <GroupBadge group={group} size='sm' />,
           },
-          {
+          // [LLM Hub BEGIN: 隐藏分组倍率列（单价已直接显示折算后数值）] -- LLM Hub
+          /*{
             id: 'ratio',
             header: t('Ratio'),
             className: thClass,
             cellClassName: 'text-muted-foreground py-2.5 font-mono',
             cell: (group) => `${props.groupRatio[group] || 1}x`,
-          },
+          },*/
+          // [LLM Hub END: 隐藏分组倍率列] -- LLM Hub
           ...(isTokenBased
             ? [
                 {
@@ -1325,19 +1316,19 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
   const { t } = useTranslation()
   const showRechargePrice = props.showRechargePrice ?? false
 
-  const isDynamic =
-    props.model.billing_mode === 'tiered_expr' &&
-    Boolean(props.model.billing_expr)
+  // const isDynamic =
+  //   props.model.billing_mode === 'tiered_expr' &&
+  //   Boolean(props.model.billing_expr)
 
-  const simpleTaskPricing = hasSimpleTaskPricing(props.model)
-  const taskTiers = getTaskPricingDisplayTiers(
-    props.model.billing_expr,
-    props.model.billing_usage_schema
-  )
-  const showBasePrices =
-    !props.model.billing_usage_schema ||
-    simpleTaskPricing ||
-    taskTiers.length === 0
+  // const simpleTaskPricing = hasSimpleTaskPricing(props.model)
+  // const taskTiers = getTaskPricingDisplayTiers(
+  //   props.model.billing_expr,
+  //   props.model.billing_usage_schema
+  // )
+  // const showBasePrices =
+  //   !props.model.billing_usage_schema ||
+  //   simpleTaskPricing ||
+  //   taskTiers.length === 0
 
   return (
     <div className='@container/details space-y-4'>
@@ -1365,6 +1356,8 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
 
           <section className='bg-card/60 space-y-5 rounded-xl border p-4 shadow-sm'>
             <SectionTitle>{t('Pricing')}</SectionTitle>
+            {/* [LLM Hub BEGIN: 概览 Tab 仅展示按分组实际结算单价，隐藏基准单价与动态单价原卡片] -- LLM Hub */}
+            {/* 原上游代码:
             {showBasePrices && (
               <PriceSection
                 model={props.model}
@@ -1384,7 +1377,8 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                   usdExchangeRate: props.usdExchangeRate,
                 }}
               />
-            )}
+            )} */}
+            {/* [LLM Hub END: 概览 Tab 仅展示按分组实际结算单价] -- LLM Hub */}
             <GroupPricingSection
               model={props.model}
               groupRatio={props.groupRatio}

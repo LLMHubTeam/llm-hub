@@ -280,6 +280,18 @@ export function evalExprLocally(
       abs: Math.abs,
       ceil: Math.ceil,
       floor: Math.floor,
+      // [LLM Hub BEGIN: 补齐本地表达式求值注入函数，避免跨模式预览时抛出 ReferenceError] -- LLM Hub
+      header: (_key: string) => '',
+      param: (_path: string) => null,
+      u: (_name: string) => 0,
+      has: (source: unknown, substr: string) =>
+        Boolean(source && substr && String(source).includes(String(substr))),
+      hour: () => 0,
+      minute: () => 0,
+      weekday: () => 0,
+      month: () => 1,
+      day: () => 1,
+      // [LLM Hub END: 补齐本地表达式求值注入函数] -- LLM Hub
     }
     for (const field of ESTIMATOR_VARS) {
       env[field.var] = extraTokenValues[field.stateKey] || 0

@@ -63,6 +63,7 @@ type DynamicPricingBreakdownProps = {
    */
   compact?: boolean
   usageSchema?: BillingUsageSchema
+  groupRatioMultiplier?: number // -- LLM Hub
   taskPriceOptions?: Pick<
     DynamicPriceOptions,
     'showRechargePrice' | 'priceRate' | 'usdExchangeRate'
@@ -166,12 +167,20 @@ function formatBreakdownPrice(
   symbol: string,
   rate: number,
   t: (key: string) => string,
-  taskPriceOptions: DynamicPricingBreakdownProps['taskPriceOptions']
+  taskPriceOptions: DynamicPricingBreakdownProps['taskPriceOptions'],
+  groupRatioMultiplier = 1 // -- LLM Hub
 ): string {
+  // [LLM Hub BEGIN: 动态分档价格按生效分组倍率缩放] -- LLM Hub
+  // 原上游代码: formatTaskUsageUnitPrice(value, { tokenUnit: 'M', ...taskPriceOptions }) 与 ${symbol}${(value * rate).toFixed(4)}
   const amount =
     field.labelKind === 'schema' || field.unit === 'request'
-      ? formatTaskUsageUnitPrice(value, { tokenUnit: 'M', ...taskPriceOptions })
-      : `${symbol}${(value * rate).toFixed(4)}`
+      ? formatTaskUsageUnitPrice(value, {
+          tokenUnit: 'M',
+          ...taskPriceOptions,
+          groupRatioMultiplier,
+        })
+      : `${symbol}${(value * rate * groupRatioMultiplier).toFixed(4)}`
+  // [LLM Hub END: 动态分档价格按生效分组倍率缩放] -- LLM Hub
   if (field.unit === 'second') return `${amount}/${t('s')}`
   if (field.unit === 'count') return `${amount}/${t('unit')}`
   if (field.unit === 'credit') return `${amount}/${t('credit')}`
@@ -241,6 +250,7 @@ export function DynamicPricingBreakdown({
   hideCacheColumns = false,
   compact = false,
   usageSchema,
+  groupRatioMultiplier = 1,
   taskPriceOptions,
   usageFacts,
 }: DynamicPricingBreakdownProps) {
@@ -474,7 +484,8 @@ export function DynamicPricingBreakdown({
                                   symbol,
                                   rate,
                                   t,
-                                  taskPriceOptions
+                                  taskPriceOptions,
+                                  groupRatioMultiplier
                                 )
                               : '-'}
                           </div>
@@ -584,7 +595,8 @@ export function DynamicPricingBreakdown({
                         symbol,
                         rate,
                         t,
-                        taskPriceOptions
+                        taskPriceOptions,
+                        groupRatioMultiplier
                       )}
                     </span>
                   ) : (

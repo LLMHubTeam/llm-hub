@@ -299,8 +299,15 @@ var defaultModelPrice = map[string]float64{
 	"gpt-4o-mini-tts":                0.3,
 	"veo-3.0-generate-001":           0.4,
 	"veo-3.0-fast-generate-001":      0.15,
-	"veo-3.1-generate-preview":       0.4,
-	"veo-3.1-fast-generate-preview":  0.15,
+	// [LLM Hub BEGIN: Google Veo 3.1 默认回退价格] -- LLM Hub
+	// 原上游代码: "veo-3.1-generate-preview": 0.4, "veo-3.1-fast-generate-preview": 0.15
+	"veo-3.1-generate-preview":      0.4,
+	"veo-3.1-generate-001":          0.4,
+	"veo-3.1-fast-generate-preview": 0.1,
+	"veo-3.1-fast-generate-001":     0.1,
+	"veo-3.1-lite-generate-preview": 0.05,
+	"veo-3.1-lite-generate-001":     0.05,
+	// [LLM Hub END: Google Veo 3.1 默认回退价格] -- LLM Hub
 }
 
 var defaultAudioRatio = map[string]float64{

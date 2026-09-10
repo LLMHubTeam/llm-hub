@@ -28,7 +28,11 @@ var ModelList = []string{
 	"imagen-4.0-fast-generate-001",
 	// veo models
 	"veo-2.0-generate-001", "veo-3.0-generate-001", "veo-3.0-fast-generate-001",
-	"veo-3.1-generate-preview", "veo-3.1-fast-generate-preview",
+	// [LLM Hub BEGIN: 支持 Google Veo 3.1 视频生成模型] -- LLM Hub
+	// 原上游代码仅有 preview 版本或无 3.1
+	"veo-3.1-generate-preview", "veo-3.1-fast-generate-preview", "veo-3.1-lite-generate-preview",
+	"veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001",
+	// [LLM Hub END: 支持 Google Veo 3.1 视频生成模型] -- LLM Hub
 	// other models
 	"aqa",
 }

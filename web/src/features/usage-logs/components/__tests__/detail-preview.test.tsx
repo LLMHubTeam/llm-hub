@@ -123,7 +123,7 @@ test.each([
   {
     name: 'zero price fallback',
     other: { model_price: 0, group_ratio: 1 },
-    expected: 'Group Ratio 1x',
+    expected: '—', // [LLM Hub: 隐藏详情列中冗余的分组倍率标签后断言兜底符号] -- LLM Hub
   },
   { name: 'missing price fallback', other: {}, expected: '—' },
 ])('$name stays visible without a plugin counter', ({ other, expected }) => {

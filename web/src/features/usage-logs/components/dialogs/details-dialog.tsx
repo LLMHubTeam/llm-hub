@@ -41,6 +41,7 @@ import {
   getResponseTimeColor,
   getReasoningEffortVariant,
   renderAuditContent,
+  getEffectiveGroupRatioMultiplier, // -- LLM Hub
 } from '../../lib/format'
 import { buildQuotaAuditOperation } from '../../lib/quota-audit-operation'
 import {
@@ -71,10 +72,13 @@ function timingTextColorClass(
   return 'text-rose-600'
 }
 
-function formatRatio(ratio: number | undefined): string {
-  if (ratio == null) return '-'
-  return ratio.toFixed(4)
-}
+// [LLM Hub BEGIN: 废弃冗余的比率格式化函数] -- LLM Hub
+// 原上游代码:
+// function formatRatio(ratio: number | undefined): string {
+//   if (ratio == null) return '-'
+//   return ratio.toFixed(4)
+// }
+// [LLM Hub END: 废弃冗余的比率格式化函数] -- LLM Hub
 
 function getUsageBillingPathLabel(
   t: TFunction,
@@ -134,9 +138,15 @@ function BillingBreakdown(props: {
   const isTieredExpr = other.billing_mode === 'tiered_expr'
   const tieredSummary = getTieredBillingSummary(other)
 
+  // [LLM Hub BEGIN: 详情弹窗各分项单价应用生效分组倍率] -- LLM Hub
+  const ratioMultiplier = getEffectiveGroupRatioMultiplier(other)
+
   const rows: Array<{ label: string; value: string }> = []
   const priceOpts = { digitsLarge: 4, digitsSmall: 6, abbreviate: false }
-  const fmtPrice = (usd: number) => formatBillingCurrencyFromUSD(usd, priceOpts)
+  // 原上游代码: const fmtPrice = (usd: number) => formatBillingCurrencyFromUSD(usd, priceOpts)
+  const fmtPrice = (usd: number) =>
+    formatBillingCurrencyFromUSD(usd * ratioMultiplier, priceOpts) // -- LLM Hub
+  // [LLM Hub END: 详情弹窗各分项单价应用生效分组倍率] -- LLM Hub
   const baseInputUSD = other.model_ratio != null ? other.model_ratio * 2.0 : 0
 
   if (isTieredExpr) {
@@ -187,15 +197,15 @@ function BillingBreakdown(props: {
     }
   }
 
-  const userGR = other.user_group_ratio
-  const isUserGR = userGR != null && Number.isFinite(userGR) && userGR !== -1
-  const effectiveGR = isUserGR ? userGR : other.group_ratio
-  if (effectiveGR != null && Number.isFinite(effectiveGR)) {
-    rows.push({
-      label: isUserGR ? t('User Exclusive Ratio') : t('Group Ratio'),
-      value: `${formatRatio(effectiveGR)}x`,
-    })
-  }
+  // [LLM Hub BEGIN: 隐藏弹窗中冗余的分组倍率标签（单价已折算）] -- LLM Hub
+  // 原上游代码:
+  // if (effectiveGR != null && Number.isFinite(effectiveGR)) {
+  //   rows.push({
+  //     label: isUserGR ? t('User Exclusive Ratio') : t('Group Ratio'),
+  //     value: `${formatRatio(effectiveGR)}x`,
+  //   })
+  // }
+  // [LLM Hub END: 隐藏弹窗中冗余的分组倍率标签] -- LLM Hub
 
   if (!isTieredExpr && isClaude && hasAnyCacheTokens(other)) {
     if (other.cache_ratio != null && other.cache_ratio !== 1) {
@@ -421,6 +431,9 @@ export function DetailsDialog(props: DetailsDialogProps) {
     !isViolation &&
     other?.billing_mode === 'tiered_expr' &&
     !!other?.expr_b64
+  // [LLM Hub BEGIN: 动态计费分档价格表格透传倍率乘数] -- LLM Hub
+  const ratioMultiplier = getEffectiveGroupRatioMultiplier(other)
+  // [LLM Hub END: 动态计费分档价格表格透传倍率乘数] -- LLM Hub
   const pricingData = usePricingData(props.open && isTieredBilling)
   const billingUsageSchema = pricingData.models.find(
     (model) => model.model_name === props.log.model_name
@@ -1088,6 +1101,7 @@ export function DetailsDialog(props: DetailsDialogProps) {
               hideCacheColumns={!hasAnyCacheTokens(other)}
               usageSchema={billingUsageSchema}
               usageFacts={other.usage_facts}
+              groupRatioMultiplier={ratioMultiplier} // -- LLM Hub
             />
           </DetailSection>
         )}

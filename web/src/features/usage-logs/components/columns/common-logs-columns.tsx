@@ -3,7 +3,7 @@ import { GitBranch, Sparkles, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { GroupBadge } from '@/components/group-badge'
+// import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -42,6 +42,7 @@ import {
   parseLogOther,
   isViolationFeeLog,
   renderAuditContent,
+  getEffectiveGroupRatioMultiplier, // -- LLM Hub
 } from '../../lib/format'
 import {
   isDisplayableLogType,
@@ -62,30 +63,33 @@ interface DetailSegment {
   danger?: boolean
 }
 
-function formatRatioCompact(ratio: number | undefined): string {
-  if (ratio == null || !Number.isFinite(ratio)) return '-'
-  return ratio % 1 === 0
-    ? String(ratio)
-    : ratio.toFixed(4).replace(/\.?0+$/, '')
-}
-
-function getGroupRatio(other: LogOtherData | null): number | null {
-  const userGroupRatio = other?.user_group_ratio
-  if (
-    userGroupRatio != null &&
-    userGroupRatio !== -1 &&
-    Number.isFinite(userGroupRatio)
-  ) {
-    return userGroupRatio
-  }
-
-  const groupRatio = other?.group_ratio
-  if (groupRatio != null && groupRatio !== 1 && Number.isFinite(groupRatio)) {
-    return groupRatio
-  }
-
-  return null
-}
+// [LLM Hub BEGIN: 废弃冗余的比率格式化函数（各处展示已统一内联折算）] -- LLM Hub
+// 原上游代码:
+// function formatRatioCompact(ratio: number | undefined): string {
+//   if (ratio == null || !Number.isFinite(ratio)) return '-'
+//   return ratio % 1 === 0
+//     ? String(ratio)
+//     : ratio.toFixed(4).replace(/\.?0+$/, '')
+// }
+//
+// function getGroupRatio(other: LogOtherData | null): number | null {
+//   const userGroupRatio = other?.user_group_ratio
+//   if (
+//     userGroupRatio != null &&
+//     userGroupRatio !== -1 &&
+//     Number.isFinite(userGroupRatio)
+//   ) {
+//     return userGroupRatio
+//   }
+//
+//   const groupRatio = other?.group_ratio
+//   if (groupRatio != null && groupRatio !== 1 && Number.isFinite(groupRatio)) {
+//     return groupRatio
+//   }
+//
+//   return null
+// }
+// [LLM Hub END: 废弃冗余的比率格式化函数] -- LLM Hub
 
 function buildDetailSegments(
   log: UsageLog,
@@ -145,11 +149,17 @@ function buildTypeDetailSegments(
 
   const segments: DetailSegment[] = []
 
+  // [LLM Hub BEGIN: 详情列单价应用生效分组倍率] -- LLM Hub
+  const ratioMultiplier = getEffectiveGroupRatioMultiplier(other)
+
   const priceOpts = { digitsLarge: 4, digitsSmall: 6, abbreviate: false }
+  // 原上游代码: const formatPrice = (price: number) => `${formatBillingCurrencyFromUSD(price, priceOpts)}/M`
   const formatPrice = (price: number) =>
-    `${formatBillingCurrencyFromUSD(price, priceOpts)}/M`
+    `${formatBillingCurrencyFromUSD(price * ratioMultiplier, priceOpts)}/M` // -- LLM Hub
+  // 原上游代码: const formatPriceCompact = (price: number) => formatBillingCurrencyFromUSD(price, priceOpts)
   const formatPriceCompact = (price: number) =>
-    formatBillingCurrencyFromUSD(price, priceOpts)
+    formatBillingCurrencyFromUSD(price * ratioMultiplier, priceOpts) // -- LLM Hub
+  // [LLM Hub END: 详情列单价应用生效分组倍率] -- LLM Hub
   const formatPriceList = (prices: string[], showUnit: boolean) => {
     const text = prices.join(' / ')
     return showUnit ? `${text}/M` : text
@@ -172,11 +182,13 @@ function buildTypeDetailSegments(
       const prices = Object.entries(tier.unitPrices).map(([field, price]) => {
         const unit = usageSchema?.[field]?.unit
         const unitKey = getTaskUsagePriceUnitLabelKey(unit)
-        return `${field} ${formatTaskUsageUnitPrice(price, { tokenUnit: 'M' })}/${t(unitKey)}`
+        // 原上游代码: return `${field} ${formatTaskUsageUnitPrice(price, { tokenUnit: 'M' })}/${t(unitKey)}`
+        return `${field} ${formatTaskUsageUnitPrice(price * ratioMultiplier, { tokenUnit: 'M' })}/${t(unitKey)}` // -- LLM Hub
       })
       if (tier.constant > 0) {
         prices.push(
-          `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant, { tokenUnit: 'M' })}/${t('request')}`
+          // 原上游代码: `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant, { tokenUnit: 'M' })}/${t('request')}`
+          `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant * ratioMultiplier, { tokenUnit: 'M' })}/${t('request')}` // -- LLM Hub
         )
       }
       segments.push({
@@ -244,9 +256,12 @@ function buildTypeDetailSegments(
     const modelPrice = other.model_price
     const isPerCall = isPerCallBilling(modelPrice)
     if (isPerCall && modelPrice != null) {
+      // [LLM Hub BEGIN: 按次扣费单价应用生效分组倍率] -- LLM Hub
+      // 原上游代码: text: `${t('Per-call')} · ${formatBillingCurrencyFromUSD(modelPrice, priceOpts)}`,
       segments.push({
-        text: `${t('Per-call')} · ${formatBillingCurrencyFromUSD(modelPrice, priceOpts)}`,
+        text: `${t('Per-call')} · ${formatPriceCompact(modelPrice)}`, // -- LLM Hub
       })
+      // [LLM Hub END: 按次扣费单价应用生效分组倍率] -- LLM Hub
     } else if (other.model_ratio != null) {
       const inputPriceUSD = other.model_ratio * 2.0
       const baseEntries = [formatPriceCompact(inputPriceUSD)]
@@ -281,22 +296,17 @@ function buildTypeDetailSegments(
         }
       }
     } else {
-      const userGroupRatio = other.user_group_ratio
-      const groupRatio = other.group_ratio
-      const isUserGroup =
-        userGroupRatio != null &&
-        Number.isFinite(userGroupRatio) &&
-        userGroupRatio !== -1
-      const effectiveRatio = isUserGroup ? userGroupRatio : groupRatio
-      const ratioLabel = isUserGroup
-        ? t('User Exclusive Ratio')
-        : t('Group Ratio')
-
-      if (effectiveRatio != null && Number.isFinite(effectiveRatio)) {
-        segments.push({
-          text: `${ratioLabel} ${formatRatioCompact(effectiveRatio)}x`,
-        })
-      }
+      // [LLM Hub BEGIN: 隐藏详情列中冗余的分组倍率标签（单价已折算）] -- LLM Hub
+      // 原上游代码:
+      // const ratioLabel = isUserGroup
+      //   ? t('User Exclusive Ratio')
+      //   : t('Group Ratio')
+      // if (effectiveRatio != null && Number.isFinite(effectiveRatio)) {
+      //   segments.push({
+      //     text: `${ratioLabel} ${formatRatioCompact(effectiveRatio)}x`,
+      //   })
+      // }
+      // [LLM Hub END: 隐藏详情列中冗余的分组倍率标签] -- LLM Hub
     }
   }
 
@@ -576,11 +586,14 @@ export function useCommonLogsColumns(
       const tokenName = log.token_name
       if (!tokenName) return null
 
-      const other = parseLogOther(log.other)
+      // [LLM Hub BEGIN: 隐藏桌面端令牌列冗余的分组倍率标签] -- LLM Hub
+      // 原上游代码:
+      // const other = parseLogOther(log.other)
       const displayName = sensitiveVisible ? tokenName : '••••'
-      let group = log.group
-      if (!group) group = other?.group || ''
-      const groupRatio = getGroupRatio(other)
+      // let group = log.group
+      // if (!group) group = other?.group || ''
+      // const groupRatio = getGroupRatio(other)
+      // [LLM Hub END: 隐藏桌面端令牌列冗余的分组倍率标签] -- LLM Hub
 
       return (
         <div className='flex max-w-[200px] flex-col gap-0.5'>
@@ -603,6 +616,8 @@ export function useCommonLogsColumns(
               )}
             </Tooltip>
           </TooltipProvider>
+          {/* [LLM Hub BEGIN: 隐藏桌面端令牌列冗余的分组倍率标签] -- LLM Hub */}
+          {/* 原上游代码:
           {(group || groupRatio != null) && (
             <span className='block max-w-full truncate text-xs leading-none'>
               {group ? (
@@ -621,7 +636,8 @@ export function useCommonLogsColumns(
                 </span>
               ) : null}
             </span>
-          )}
+          )} */}
+          {/* [LLM Hub END: 隐藏桌面端令牌列冗余的分组倍率标签] -- LLM Hub */}
         </div>
       )
     },

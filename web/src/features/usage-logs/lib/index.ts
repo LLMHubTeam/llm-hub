@@ -11,6 +11,7 @@ export {
   getParamOverrideActionLabel,
   parseAuditLine,
   isViolationFeeLog,
+  getEffectiveGroupRatioMultiplier, // -- LLM Hub
 } from './format'
 
 // Filter utilities

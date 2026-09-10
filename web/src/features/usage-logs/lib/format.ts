@@ -524,3 +524,25 @@ export function renderAuditContent(
   const params = { ...op.params }
   return t(template, params)
 }
+
+// [LLM Hub BEGIN: 提取生效分组倍率计算函数] -- LLM Hub
+/**
+ * 获取生效分组倍率乘数（优先使用用户专属倍率，兜底使用分组倍率）
+ * 用于在使用日志中对齐各分项展示单价与最终结算金额 -- LLM Hub
+ */
+export function getEffectiveGroupRatioMultiplier(
+  other?: LogOtherData | null
+): number {
+  if (!other) return 1
+  const userGroupRatio = other.user_group_ratio
+  const groupRatio = other.group_ratio
+  const isUserGroup =
+    userGroupRatio != null &&
+    Number.isFinite(userGroupRatio) &&
+    userGroupRatio !== -1
+  const effectiveRatio = isUserGroup ? userGroupRatio : groupRatio
+  return typeof effectiveRatio === 'number' && effectiveRatio > 0
+    ? effectiveRatio
+    : 1
+}
+// [LLM Hub END: 提取生效分组倍率计算函数] -- LLM Hub
