@@ -10,6 +10,9 @@ import (
 	"github.com/QuantumNous/new-api/model"
 
 	"github.com/gin-gonic/gin"
+	// [LLM Hub BEGIN: 批量重排事务依赖] -- LLM Hub
+	"gorm.io/gorm" // -- LLM Hub
+	// [LLM Hub END: 批量重排事务依赖] -- LLM Hub
 )
 
 // GetAllModelsMeta 获取模型列表（分页）
@@ -139,6 +142,9 @@ func CreateModelMeta(c *gin.Context) {
 // UpdateModelMeta 更新模型
 func UpdateModelMeta(c *gin.Context) {
 	statusOnly := c.Query("status_only") == "true"
+	// [LLM Hub BEGIN: 仅更新排序权重标识] -- LLM Hub
+	sortOrderOnly := c.Query("sort_order_only") == "true" // -- LLM Hub
+	// [LLM Hub END: 仅更新排序权重标识] -- LLM Hub
 
 	var m model.Model
 	if err := c.ShouldBindJSON(&m); err != nil {
@@ -160,6 +166,14 @@ func UpdateModelMeta(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
+		// [LLM Hub BEGIN: 仅更新排序权重分支] -- LLM Hub
+	} else if sortOrderOnly {
+		// 只更新排序权重，防止误清空其他字段
+		if err := model.DB.Model(&model.Model{}).Where("id = ?", m.Id).Update("sort_order", m.SortOrder).Error; err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		// [LLM Hub END: 仅更新排序权重分支] -- LLM Hub
 	} else {
 		if strings.TrimSpace(m.ModelName) == "" {
 			common.ApiErrorMsg(c, "模型名称不能为空")
@@ -335,3 +349,60 @@ func enrichModels(models []*model.Model) error {
 	}
 	return nil
 }
+
+// [LLM Hub BEGIN: 模型排序与批量重排接口] -- LLM Hub
+
+// GetAllModelsForReorder 获取所有模型用于排序（不分页）
+func GetAllModelsForReorder(c *gin.Context) {
+	modelsMeta, err := model.GetAllModels(0, 10000)
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if err := enrichModels(modelsMeta); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	common.ApiSuccess(c, modelsMeta)
+}
+
+// ReorderModels 批量更新模型排序权重（拖拽排序，按新顺序重新编号为 1..N）
+func ReorderModels(c *gin.Context) {
+	var req struct {
+		Items []struct {
+			Id        int `json:"id"`
+			SortOrder int `json:"sort_order"`
+		} `json:"items"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	if len(req.Items) == 0 {
+		common.ApiErrorMsg(c, "排序列表不能为空")
+		return
+	}
+	for _, item := range req.Items {
+		if item.Id <= 0 {
+			common.ApiErrorMsg(c, "无效的模型 ID")
+			return
+		}
+	}
+
+	err := model.DB.Transaction(func(tx *gorm.DB) error {
+		for _, item := range req.Items {
+			if err := tx.Model(&model.Model{}).Where("id = ?", item.Id).Update("sort_order", item.SortOrder).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		common.ApiError(c, err)
+		return
+	}
+	model.RefreshPricing()
+	common.ApiSuccess(c, nil)
+}
+
+// [LLM Hub END: 模型排序与批量重排接口] -- LLM Hub

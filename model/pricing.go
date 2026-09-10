@@ -3,6 +3,10 @@ package model
 import (
 	"fmt"
 	"maps"
+
+	// [LLM Hub BEGIN: 定价排序依赖导入] -- LLM Hub
+	"sort" // -- LLM Hub
+	// [LLM Hub END: 定价排序依赖导入] -- LLM Hub
 	"strings"
 
 	"sync"
@@ -18,11 +22,14 @@ import (
 )
 
 type Pricing struct {
-	ModelName              string                               `json:"model_name"`
-	Description            string                               `json:"description,omitempty"`
-	Icon                   string                               `json:"icon,omitempty"`
-	Tags                   string                               `json:"tags,omitempty"`
-	VendorID               int                                  `json:"vendor_id,omitempty"`
+	ModelName   string `json:"model_name"`
+	Description string `json:"description,omitempty"`
+	Icon        string `json:"icon,omitempty"`
+	Tags        string `json:"tags,omitempty"`
+	VendorID    int    `json:"vendor_id,omitempty"`
+	// [LLM Hub BEGIN: 定价结构体支持模型排序权重] -- LLM Hub
+	SortOrder int `json:"sort_order,omitempty"` // -- LLM Hub
+	// [LLM Hub END: 定价结构体支持模型排序权重] -- LLM Hub
 	QuotaType              int                                  `json:"quota_type"`
 	ModelRatio             float64                              `json:"model_ratio"`
 	ModelPrice             float64                              `json:"model_price"`
@@ -334,6 +341,9 @@ func updatePricing() {
 			pricing.Icon = meta.Icon
 			pricing.Tags = meta.Tags
 			pricing.VendorID = meta.VendorID
+			// [LLM Hub BEGIN: 映射模型元数据排序权重] -- LLM Hub
+			pricing.SortOrder = meta.SortOrder // -- LLM Hub
+			// [LLM Hub END: 映射模型元数据排序权重] -- LLM Hub
 		}
 		modelPrice, findPrice := ratio_setting.GetModelPrice(model, false)
 		if findPrice {
@@ -409,6 +419,26 @@ func updatePricing() {
 		}
 		pricingMap = append(pricingMap, pricing)
 	}
+
+	// [LLM Hub BEGIN: 定价列表按模型权重稳定排序] -- LLM Hub
+	// 按 sort_order 排序：0 视为未设置排末尾；其余升序；同值按名称字母序
+	sort.SliceStable(pricingMap, func(i, j int) bool {
+		si, sj := pricingMap[i].SortOrder, pricingMap[j].SortOrder
+		if si == 0 && sj == 0 {
+			return pricingMap[i].ModelName < pricingMap[j].ModelName
+		}
+		if si == 0 {
+			return false
+		}
+		if sj == 0 {
+			return true
+		}
+		if si == sj {
+			return pricingMap[i].ModelName < pricingMap[j].ModelName
+		}
+		return si < sj
+	})
+	// [LLM Hub END: 定价列表按模型权重稳定排序] -- LLM Hub
 
 	// 防止大更新后数据不通用
 	if len(pricingMap) > 0 {

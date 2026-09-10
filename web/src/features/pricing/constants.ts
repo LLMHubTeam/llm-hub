@@ -8,6 +8,9 @@ import type { TokenUnit } from './types'
 
 /** Sort options for pricing models */
 export const SORT_OPTIONS = {
+  // [LLM Hub BEGIN: 默认排序选项] -- LLM Hub
+  DEFAULT: 'default', // -- LLM Hub
+  // [LLM Hub END: 默认排序选项] -- LLM Hub
   NAME: 'name',
   PRICE_LOW: 'price-low',
   PRICE_HIGH: 'price-high',
@@ -17,6 +20,9 @@ export type SortOption = (typeof SORT_OPTIONS)[keyof typeof SORT_OPTIONS]
 
 export function getSortLabels(t: TFunction): Record<SortOption, string> {
   return {
+    // [LLM Hub BEGIN: 默认排序文案] -- LLM Hub
+    [SORT_OPTIONS.DEFAULT]: t('Default order'), // -- LLM Hub
+    // [LLM Hub END: 默认排序文案] -- LLM Hub
     [SORT_OPTIONS.NAME]: t('Name'),
     [SORT_OPTIONS.PRICE_LOW]: t('Price: Low to High'),
     [SORT_OPTIONS.PRICE_HIGH]: t('Price: High to Low'),

@@ -52,7 +52,10 @@ export function useFilters(models: PricingModel[]) {
 
   const searchInput = filterState.search || ''
   const debouncedSearchInput = useDebounce(searchInput, 200)
-  const sortBy = filterState.sort || SORT_OPTIONS.NAME
+  // [LLM Hub BEGIN: 默认排序使用 DEFAULT] -- LLM Hub
+  // 原上游代码: const sortBy = filterState.sort || SORT_OPTIONS.NAME
+  const sortBy = filterState.sort || SORT_OPTIONS.DEFAULT // -- LLM Hub
+  // [LLM Hub END: 默认排序使用 DEFAULT] -- LLM Hub
   const vendorFilter = filterState.vendor || FILTER_ALL
   const groupFilter = filterState.group || FILTER_ALL
   const quotaTypeFilter = filterState.quotaType || QUOTA_TYPES.ALL
@@ -81,7 +84,10 @@ export function useFilters(models: PricingModel[]) {
   )
   const setSortBy = useCallback(
     (v: string) =>
-      updateFilters({ sort: v === SORT_OPTIONS.NAME ? undefined : v }),
+      // [LLM Hub BEGIN: 排序过滤器重置判断] -- LLM Hub
+      // 原上游代码: updateFilters({ sort: v === SORT_OPTIONS.NAME ? undefined : v }),
+      updateFilters({ sort: v === SORT_OPTIONS.DEFAULT ? undefined : v }), // -- LLM Hub
+      // [LLM Hub END: 排序过滤器重置判断] -- LLM Hub
     [updateFilters]
   )
   const setVendorFilter = useCallback(

@@ -51,6 +51,9 @@ type Model struct {
 	EnableGroups  []string       `json:"enable_groups,omitempty" gorm:"-"`
 	QuotaTypes    []int          `json:"quota_types,omitempty" gorm:"-"`
 	NameRule      int            `json:"name_rule" gorm:"default:0"`
+	// [LLM Hub BEGIN: 模型排序权重字段] -- LLM Hub
+	SortOrder int `json:"sort_order" gorm:"default:0"` // -- LLM Hub
+	// [LLM Hub END: 模型排序权重字段] -- LLM Hub
 
 	MatchedModels []string `json:"matched_models,omitempty" gorm:"-"`
 	MatchedCount  int      `json:"matched_count,omitempty" gorm:"-"`
@@ -244,8 +247,10 @@ func (mi *Model) Insert() error {
 		if err := tx.Create(mi).Error; err != nil {
 			return err
 		}
-		mi.Status, mi.SyncOfficial = status, syncOfficial
-		return tx.Model(&Model{}).Where("id = ?", mi.Id).Updates(map[string]any{"status": status, "sync_official": syncOfficial}).Error
+		// [LLM Hub BEGIN: 模型排序权重持久化] -- LLM Hub
+		// 原上游代码: return tx.Model(&Model{}).Where("id = ?", mi.Id).Updates(map[string]any{"status": status, "sync_official": syncOfficial}).Error
+		return tx.Model(&Model{}).Where("id = ?", mi.Id).Updates(map[string]any{"status": status, "sync_official": syncOfficial, "sort_order": mi.SortOrder}).Error // -- LLM Hub
+		// [LLM Hub END: 模型排序权重持久化] -- LLM Hub
 	})
 }
 
@@ -264,6 +269,11 @@ func (mi *Model) Update() error {
 			return err
 		}
 		mi.UpdatedTime = common.GetTimestamp()
+		// [LLM Hub BEGIN: 排序权重保护说明] -- LLM Hub
+		// 使用 Select 强制更新所有字段，包括零值。
+		// sort_order 不在此列：排序值只能通过专用接口修改，
+		// 防止普通编辑（表单不含 sort_order）将已有排序值覆写为 0。 -- LLM Hub
+		// [LLM Hub END: 排序权重保护说明] -- LLM Hub
 		return tx.Model(&Model{}).Where("id = ?", mi.Id).
 			Select("model_name", "description", "icon", "tags", "vendor_id", "endpoints", "status", "sync_official", "name_rule", "updated_time").Updates(mi).Error
 	})

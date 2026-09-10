@@ -1,10 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
-import { useMemo } from 'react'
+// [LLM Hub BEGIN: 拖拽重排模式依赖导入] -- LLM Hub
+import { ArrowUpDown } from 'lucide-react'         // -- LLM Hub
+import { useMemo, useState } from 'react'          // -- LLM Hub
+// 原上游代码: import { useMemo } from 'react'
+// [LLM Hub END: 拖拽重排模式依赖导入] -- LLM Hub
 import { useTranslation } from 'react-i18next'
 
 import { DataTablePage, useDataTable } from '@/components/data-table'
 import { ErrorState } from '@/components/error-state'
+// [LLM Hub BEGIN: 拖拽重排按钮组件导入] -- LLM Hub
+import { Button } from '@/components/ui/button'    // -- LLM Hub
+// [LLM Hub END: 拖拽重排按钮组件导入] -- LLM Hub
 import { useModelPricing } from '@/features/model-pricing/api'
 import { useMediaQuery } from '@/hooks'
 import { useTableUrlState } from '@/hooks/use-table-url-state'
@@ -16,6 +23,9 @@ import type { ModelSquareState } from '../types'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { useModelsColumns } from './models-columns'
 import { useModels } from './models-provider'
+// [LLM Hub BEGIN: 拖拽重排视图组件导入] -- LLM Hub
+import { ModelsReorderView } from './models-reorder-view' // -- LLM Hub
+// [LLM Hub END: 拖拽重排视图组件导入] -- LLM Hub
 
 const route = getRouteApi('/_authenticated/models/$section')
 
@@ -23,6 +33,9 @@ export function ModelsTable() {
   const { t } = useTranslation()
   const { selectedVendor } = useModels()
   const isMobile = useMediaQuery('(max-width: 640px)')
+  // [LLM Hub BEGIN: 拖拽重排模式状态] -- LLM Hub
+  const [reorderMode, setReorderMode] = useState(false) // -- LLM Hub
+  // [LLM Hub END: 拖拽重排模式状态] -- LLM Hub
 
   // URL state management
   const {
@@ -206,6 +219,29 @@ export function ModelsTable() {
     )
   }
 
+  // [LLM Hub BEGIN: 拖拽重排模式按钮与视图切换] -- LLM Hub
+  const reorderButton = (
+    <Button
+      variant='outline'
+      size='sm'
+      onClick={() => setReorderMode(true)}
+      disabled={models.length === 0}
+    >
+      <ArrowUpDown className='size-4' />
+      {t('Reorder Mode')}
+    </Button>
+  )
+
+  if (reorderMode) {
+    return (
+      <ModelsReorderView
+        vendors={vendors}
+        onExit={() => setReorderMode(false)}
+      />
+    )
+  }
+  // [LLM Hub END: 拖拽重排模式按钮与视图切换] -- LLM Hub
+
   return (
     <DataTablePage
       showMobileBulkActions
@@ -266,6 +302,9 @@ export function ModelsTable() {
             singleSelect: true,
           },
         ],
+        // [LLM Hub BEGIN: 工具栏拖拽重排入口] -- LLM Hub
+        additionalSearch: reorderButton, // -- LLM Hub
+        // [LLM Hub END: 工具栏拖拽重排入口] -- LLM Hub
       }}
       bulkActions={<DataTableBulkActions table={table} />}
     />

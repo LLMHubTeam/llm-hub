@@ -393,6 +393,10 @@ func SetApiRouter(router *gin.Engine) {
 			modelsRoute.POST("/", controller.CreateModelMeta)
 			modelsRoute.PUT("/", controller.UpdateModelMeta)
 			modelsRoute.DELETE("/:id", controller.DeleteModelMeta)
+			// [LLM Hub BEGIN: 模型排序与批量重排路由] -- LLM Hub
+			modelsRoute.GET("/all_for_reorder", controller.GetAllModelsForReorder) // -- LLM Hub
+			modelsRoute.PUT("/reorder", controller.ReorderModels)                  // -- LLM Hub
+			// [LLM Hub END: 模型排序与批量重排路由] -- LLM Hub
 		}
 
 		// Deployments (model deployment management)

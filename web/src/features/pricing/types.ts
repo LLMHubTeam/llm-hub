@@ -59,6 +59,10 @@ export type PricingModel = {
   billing_usage_examples?: BillingUsageExample[]
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
+  // [LLM Hub BEGIN: 模型排序权重字段] -- LLM Hub
+  /** Admin-configured display order (0 = unset, floats to end) */
+  sort_order?: number // -- LLM Hub
+  // [LLM Hub END: 模型排序权重字段] -- LLM Hub
   /**
    * Optional model metadata fields reserved for backend-provided catalog data.
    * Keep them data-driven; do not synthesize display values on the client.

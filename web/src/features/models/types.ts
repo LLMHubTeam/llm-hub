@@ -34,6 +34,9 @@ export interface Model {
   created_time: number
   updated_time: number
   name_rule: number
+  // [LLM Hub BEGIN: 模型排序权重类型定义] -- LLM Hub
+  sort_order?: number // -- LLM Hub
+  // [LLM Hub END: 模型排序权重类型定义] -- LLM Hub
   // Runtime fields
   bound_channels?: BoundChannel[]
   enable_groups?: string[]
@@ -122,6 +125,17 @@ export interface GetModelResponse {
   message?: string
   data?: Model
 }
+
+// [LLM Hub BEGIN: 获取全部模型排序响应类型] -- LLM Hub
+/**
+ * Get all models (unpaginated) response — used by the drag-to-reorder view
+ */
+export interface GetAllModelsForReorderResponse {
+  success: boolean
+  message?: string
+  data?: Model[]
+}
+// [LLM Hub END: 获取全部模型排序响应类型] -- LLM Hub
 
 /**
  * Get vendors response

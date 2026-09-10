@@ -4,6 +4,9 @@ import type {
   GetModelsParams,
   GetModelsResponse,
   GetModelResponse,
+  // [LLM Hub BEGIN: 批量重排模型响应类型导入] -- LLM Hub
+  GetAllModelsForReorderResponse, // -- LLM Hub
+  // [LLM Hub END: 批量重排模型响应类型导入] -- LLM Hub
   GetVendorsResponse,
   GetVendorResponse,
   Model,
@@ -88,6 +91,28 @@ export async function updateModelStatus(
   const res = await api.put('/api/models/?status_only=true', { id, status })
   return res.data
 }
+
+// [LLM Hub BEGIN: 批量重排模型接口定义] -- LLM Hub
+/**
+ * Get all models unpaginated — used by the drag-to-reorder view so rank
+ * numbers (1..N) are globally unique instead of colliding across pages.
+ */
+export async function getAllModelsForReorder(): Promise<GetAllModelsForReorderResponse> {
+  const res = await api.get('/api/models/all_for_reorder')
+  return res.data
+}
+
+/**
+ * Batch update sort order for the full reordered list (drag-to-reorder).
+ * Each item's sort_order is its 1-based rank in the new order.
+ */
+export async function reorderModels(
+  items: Array<{ id: number; sort_order: number }>
+): Promise<{ success: boolean; message?: string }> {
+  const res = await api.put('/api/models/reorder', { items })
+  return res.data
+}
+// [LLM Hub END: 批量重排模型接口定义] -- LLM Hub
 
 /**
  * Delete model
