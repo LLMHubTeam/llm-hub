@@ -1,4 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
+// 原上游代码: import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react' // -- LLM Hub
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -102,6 +103,8 @@ export function useOAuthLogin(
     }
   }
 
+  // [LLM Hub BEGIN: 优化 OIDC 登出 401 容错与回调返回] -- LLM Hub
+  /* 原上游代码:
   const handleOIDCLogin = async () => {
     if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
 
@@ -123,6 +126,40 @@ export function useOAuthLogin(
       setIsLoading(false)
     }
   }
+  */
+  const handleOIDCLogin = useCallback(async (): Promise<boolean> => {
+    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id)
+      return false
+
+    setIsLoading(true)
+    try {
+      // Best-effort session reset: clear local tokens regardless of server response
+      // so unauthenticated users (auto-redirect path) are not blocked by 401
+      try {
+        await logout()
+      } catch {
+        // ignore
+      }
+      clearAuthentication()
+
+      const state = await createOAuthFlow('oidc', 'login')
+      rememberOAuthLoginRedirect(state, redirectTo)
+
+      const url = buildOIDCOAuthUrl(
+        status.oidc_authorization_endpoint,
+        status.oidc_client_id,
+        state
+      )
+      window.open(url, '_self')
+      return true
+    } catch {
+      toast.error(t('Failed to start OIDC login'))
+      return false
+    } finally {
+      setIsLoading(false)
+    }
+  }, [status, redirectTo, t])
+  // [LLM Hub END: 优化 OIDC 登出 401 容错与回调返回] -- LLM Hub
 
   const handleLinuxDOLogin = async () => {
     if (!status?.linuxdo_client_id) return

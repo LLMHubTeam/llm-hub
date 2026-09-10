@@ -24,11 +24,15 @@ interface FooterProps {
   className?: string
 }
 
+// [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub
+/* 原上游代码:
 const NEW_API_FOOTER_ATTRIBUTION_KEY = [
   'footer',
   'new' + 'api',
   'projectAttributionSuffix',
 ].join('.')
+*/
+// [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub
 
 function FooterLinkItem(props: { link: FooterLink }) {
   const { t } = useTranslation()
@@ -103,6 +107,8 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
   )
 }
 
+// [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub
+/* 原上游代码:
 // inline=true returns just the inner span for composition in a parent flex
 // row. inline=false wraps in a centered/right-aligned div (default).
 function ProjectAttribution(props: { currentYear: number; inline?: boolean }) {
@@ -130,6 +136,8 @@ function ProjectAttribution(props: { currentYear: number; inline?: boolean }) {
     </div>
   )
 }
+*/
+// [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub
 
 export function Footer(props: FooterProps) {
   const { t } = useTranslation()
@@ -220,7 +228,9 @@ export function Footer(props: FooterProps) {
             />
             <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
               <LegalLinks />
-              <ProjectAttribution currentYear={currentYear} inline />
+              {/* [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+              {/* 原上游代码: <ProjectAttribution currentYear={currentYear} inline /> */}
+              {/* [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub */}
             </div>
           </div>
         </div>
@@ -282,7 +292,9 @@ export function Footer(props: FooterProps) {
             </span>
             <LegalLinks leadingSeparator />
           </div>
-          <ProjectAttribution currentYear={currentYear} />
+          {/* [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+          {/* 原上游代码: <ProjectAttribution currentYear={currentYear} /> */}
+          {/* [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub */}
         </div>
       </div>
     </footer>

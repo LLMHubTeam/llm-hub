@@ -60,7 +60,9 @@ export function LegalConsent({
               {t('User Agreement')}
             </a>
           )}
-          {hasUserAgreement && hasPrivacyPolicy && ' and the '}
+          {/* 原上游代码: {hasUserAgreement && hasPrivacyPolicy && ' and the '} */}
+          {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `}{' '}
+          {/* -- LLM Hub */}
           {hasPrivacyPolicy && (
             <a
               href='/privacy-policy'

@@ -75,6 +75,12 @@
   }
   html {
     @apply overflow-x-hidden font-sans;
+    /* [LLM Hub BEGIN: 稳定滚动条槽位防止页面宽度抖动] -- LLM Hub */
+    /* Reserve the scrollbar gutter so centered (mx-auto) containers keep
+     * symmetric left/right margins whether or not the scrollbar is present,
+     * and content doesn't shift horizontally when it appears. */
+    scrollbar-gutter: stable;
+    /* [LLM Hub END: 稳定滚动条槽位防止页面宽度抖动] -- LLM Hub */
   }
   body {
     @apply bg-background text-foreground has-[div[data-variant='inset']]:bg-sidebar min-h-svh w-full;

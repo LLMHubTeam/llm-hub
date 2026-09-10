@@ -16,10 +16,15 @@ export function TermsFooter({
   status,
 }: TermsFooterProps) {
   const { t } = useTranslation()
+  // 原上游代码:
+  // const text =
+  //   variant === 'sign-in'
+  //     ? 'By clicking sign in, you agree to our'
+  //     : 'By creating an account, you agree to our'
   const text =
     variant === 'sign-in'
-      ? 'By clicking sign in, you agree to our'
-      : 'By creating an account, you agree to our'
+      ? t('By clicking sign in, you agree to our')
+      : t('By creating an account, you agree to our') // -- LLM Hub
 
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
@@ -29,11 +34,13 @@ export function TermsFooter({
   }
 
   const agreementLink = {
-    label: 'User Agreement',
+    // 原上游代码: label: 'User Agreement',
+    label: t('User Agreement'), // -- LLM Hub
     href: '/user-agreement',
   }
   const privacyLink = {
-    label: 'Privacy Policy',
+    // 原上游代码: label: 'Privacy Policy',
+    label: t('Privacy Policy'), // -- LLM Hub
     href: '/privacy-policy',
   }
 
