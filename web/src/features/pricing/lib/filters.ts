@@ -109,8 +109,9 @@ export function sortModels(
       sorted.sort((a, b) => {
         const sa = a.sort_order ?? 0
         const sb = b.sort_order ?? 0
-        if (sa === 0 && sb === 0)
+        if (sa === 0 && sb === 0) {
           return (a.model_name || '').localeCompare(b.model_name || '')
+        }
         if (sa === 0) return 1
         if (sb === 0) return -1
         if (sa !== sb) return sa - sb
@@ -186,7 +187,7 @@ export function extractAllTags(models: PricingModel[]): string[] {
     }
   })
 
-  return Array.from(tagSet).sort((a, b) => a.localeCompare(b))
+  return [...tagSet].sort((a, b) => a.localeCompare(b))
 }
 
 /**

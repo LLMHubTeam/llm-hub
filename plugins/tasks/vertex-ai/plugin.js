@@ -123,6 +123,7 @@ function aspect(size) {
 function duration(req) {
   let n = Number(req.duration);
   if (!Number.isFinite(n) || n <= 0) n = 8;
+  if (n > 3600) n = 3600;
   return n;
 }
 function region(ctx, model) {

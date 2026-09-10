@@ -128,8 +128,9 @@ export function useOAuthLogin(
   }
   */
   const handleOIDCLogin = useCallback(async (): Promise<boolean> => {
-    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id)
+    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) {
       return false
+    }
 
     setIsLoading(true)
     try {

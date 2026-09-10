@@ -1,9 +1,8 @@
 import type { ColumnDef } from '@tanstack/react-table'
-// [LLM Hub BEGIN: 排序单元格依赖导入] -- LLM Hub
-import { useMutation, useQueryClient } from '@tanstack/react-query' // -- LLM Hub
-import { useMemo, useRef, useState } from 'react'                  // -- LLM Hub
+// [LLM Hub BEGIN: 排序单元格列定义导入] -- LLM Hub
 // 原上游代码: import { useMemo } from 'react'
-// [LLM Hub END: 排序单元格依赖导入] -- LLM Hub
+import { useMemo } from 'react' // -- LLM Hub (useRef/useState/useMutation/useQueryClient moved to sort-order-cell.tsx)
+// [LLM Hub END: 排序单元格列定义导入] -- LLM Hub
 import { useTranslation } from 'react-i18next'
 
 import { CopyButton } from '@/components/copy-button'
@@ -33,52 +32,7 @@ import { DataTableRowActions } from './data-table-row-actions'
 import { DescriptionCell } from './description-cell'
 import { ModelSquareStatus } from './model-square-status'
 import { useModels } from './models-provider'
-// [LLM Hub BEGIN: 模型排序单元格组件与列定义] -- LLM Hub
-import { modelsQueryKeys } from '../lib/query-keys' // -- LLM Hub
-import { api } from '@/lib/api'                     // -- LLM Hub
-
-function SortOrderCell({ id, sortOrder }: { id: number; sortOrder: number }) {
-  const queryClient = useQueryClient()
-  const [value, setValue] = useState(sortOrder)
-  const savedRef = useRef(sortOrder)
-
-  const mutation = useMutation({
-    mutationFn: (newOrder: number) =>
-      api.put('/api/models/?sort_order_only=true', { id, sort_order: newOrder }),
-    onSuccess: (_data, newOrder) => {
-      savedRef.current = newOrder
-      queryClient.invalidateQueries({ queryKey: modelsQueryKeys.lists() })
-    },
-    onError: () => {
-      setValue(savedRef.current)
-    },
-  })
-
-  function commit() {
-    if (value !== savedRef.current) {
-      mutation.mutate(value)
-    }
-  }
-
-  return (
-    <input
-      type='number'
-      min={0}
-      step={10}
-      value={value}
-      onChange={(e) => setValue(Number(e.target.value))}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.currentTarget.blur()
-        }
-      }}
-      className='w-16 rounded border border-transparent bg-transparent px-1.5 py-0.5 text-right font-mono text-xs tabular-nums outline-none transition-colors hover:border-border focus:border-ring focus:bg-background'
-      aria-label='Sort order'
-    />
-  )
-}
-// [LLM Hub END: 模型排序单元格组件与列定义] -- LLM Hub
+import { SortOrderCell } from './sort-order-cell' // -- LLM Hub
 
 export function useModelsColumns(
   vendors: Vendor[] = [],
@@ -131,12 +85,7 @@ export function useModelsColumns(
       enableSorting: false,
       cell: ({ row }) => {
         const model = row.original
-        return (
-          <SortOrderCell
-            id={model.id}
-            sortOrder={model.sort_order ?? 0}
-          />
-        )
+        return <SortOrderCell id={model.id} sortOrder={model.sort_order ?? 0} />
       },
       size: 90,
     },

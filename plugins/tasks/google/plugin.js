@@ -200,6 +200,7 @@ export function extractUsage(ctx) {
   const metadata = req.metadata || {};
   let seconds = Number(req.duration);
   if (!Number.isFinite(seconds) || seconds <= 0) seconds = 8;
+  if (seconds > 3600) seconds = 3600;
   const resolution = String(metadata.resolution || resolutionForSize(req.size) || "720p").toLowerCase();
   return { seconds: seconds, resolution: resolution };
 }
