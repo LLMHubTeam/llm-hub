@@ -42,6 +42,9 @@ import { useAuthStore } from '@/stores/auth-store'
 import {
   useApiInfo,
   useDashboardContentVisibility,
+  // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+  useServerAddress,
+  // [LLM Hub END: API 网关域名解耦] -- LLM Hub
 } from '../../hooks/use-status-data'
 import { AnnouncementsPanel } from './announcements-panel'
 import { ApiInfoPanel } from './api-info-panel'
@@ -125,8 +128,12 @@ function getCurrentOrigin(): string {
   return window.location.origin
 }
 
-function normalizeEndpoint(sourceUrl?: string): string {
-  const fallback = `${getCurrentOrigin()}/v1/chat/completions`
+// [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+// 原上游代码: function normalizeEndpoint(sourceUrl?: string): string {
+// 原上游代码:   const fallback = `${getCurrentOrigin()}/v1/chat/completions`
+function normalizeEndpoint(sourceUrl?: string, fallbackOrigin?: string): string {
+  const fallback = `${fallbackOrigin ?? getCurrentOrigin()}/v1/chat/completions`
+// [LLM Hub END: API 网关域名解耦] -- LLM Hub
   const trimmed = sourceUrl?.trim()
   if (!trimmed) return fallback
 
@@ -444,6 +451,9 @@ export function OverviewDashboard() {
   const setupGuideToggleRef = useRef<HTMLButtonElement>(null)
   const user = useAuthStore((state) => state.auth.user)
   const { items: apiInfoItems } = useApiInfo()
+  // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+  const serverAddress = useServerAddress()
+  // [LLM Hub END: API 网关域名解耦] -- LLM Hub
   const {
     apiInfo: showApiInfoPanel,
     announcements: showAnnouncementsPanel,
@@ -570,7 +580,10 @@ export function OverviewDashboard() {
   )
 
   const requestExample = useMemo<RequestExample>(() => {
-    const endpoint = normalizeEndpoint(apiInfoItems[0]?.url)
+    // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+    // 原上游代码: const endpoint = normalizeEndpoint(apiInfoItems[0]?.url)
+    const endpoint = normalizeEndpoint(apiInfoItems[0]?.url, serverAddress)
+    // [LLM Hub END: API 网关域名解耦] -- LLM Hub
     const model = modelsQuery.data?.[0] ?? 'gpt-4o-mini'
     const keyName = preferredKey?.name ?? t('No API key yet')
     const ready = Boolean(preferredKey?.id && model)
@@ -585,7 +598,10 @@ export function OverviewDashboard() {
         : 'sk-...',
       ready,
     }
-  }, [apiInfoItems, modelsQuery.data, preferredKey, t])
+    // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+    // 原上游代码: }, [apiInfoItems, modelsQuery.data, preferredKey, t])
+  }, [apiInfoItems, modelsQuery.data, preferredKey, serverAddress, t])
+  // [LLM Hub END: API 网关域名解耦] -- LLM Hub
 
   const completedStepCount = startSteps.filter((step) => step.completed).length
   const setupComplete = completedStepCount === startSteps.length

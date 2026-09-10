@@ -8,7 +8,10 @@ import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+// [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub
+// 原上游代码: import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+import { CTA, Features, Hero, HowItWorks, ModelMarketplace, Pricing, Stats } from './components'
+// [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub
 import { useHomePageContent } from './hooks'
 
 export function Home() {
@@ -106,8 +109,14 @@ export function Home() {
     <PublicLayout showMainContainer={false}>
       <Hero isAuthenticated={isAuthenticated} />
       <Stats />
+      {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
+      <ModelMarketplace />
+      {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
       <Features />
       <HowItWorks />
+      {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
+      <Pricing />
+      {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
       <CTA isAuthenticated={isAuthenticated} />
       <Footer />
     </PublicLayout>

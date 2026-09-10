@@ -31,6 +31,9 @@ import { isValidTaskPublicAddress } from './task-public-address'
 const _systemInfoSchema = z.object({
   SystemName: z.string().min(1),
   ServerAddress: z.string().optional(),
+  // [LLM Hub BEGIN: API 网关域名配置] -- LLM Hub
+  ApiServerAddress: z.string().optional(),
+  // [LLM Hub END: API 网关域名配置] -- LLM Hub
   TaskPublicAddress: z.string().refine(isValidTaskPublicAddress),
   Logo: z.string().url().optional().or(z.literal('')),
   Footer: z.string().optional(),
@@ -60,6 +63,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
   const normalizedDefaults: SystemInfoFormValues = {
     SystemName: normalizeValue(defaultValues.SystemName),
     ServerAddress: normalizeValue(defaultValues.ServerAddress),
+    // [LLM Hub BEGIN: API 网关域名配置] -- LLM Hub
+    ApiServerAddress: normalizeValue(defaultValues.ApiServerAddress),
+    // [LLM Hub END: API 网关域名配置] -- LLM Hub
     TaskPublicAddress: normalizeValue(defaultValues.TaskPublicAddress),
     Logo: normalizeValue(defaultValues.Logo),
     Footer: normalizeValue(defaultValues.Footer),
@@ -76,6 +82,9 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       error: () => t('System name is required'),
     }),
     ServerAddress: z.string().optional(),
+    // [LLM Hub BEGIN: API 网关域名配置] -- LLM Hub
+    ApiServerAddress: z.string().optional(),
+    // [LLM Hub END: API 网关域名配置] -- LLM Hub
     TaskPublicAddress: z.string().refine(isValidTaskPublicAddress, {
       error: () =>
         t(
@@ -103,7 +112,10 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
       onSubmit: async (_data, changedFields) => {
         for (const [key, value] of Object.entries(changedFields)) {
           let v = normalizeValue(value)
-          if (key === 'ServerAddress' || key === 'TaskPublicAddress') {
+          // [LLM Hub BEGIN: API 网关域名配置] -- LLM Hub
+          // 原上游代码: if (key === 'ServerAddress' || key === 'TaskPublicAddress') {
+          if (key === 'ServerAddress' || key === 'ApiServerAddress' || key === 'TaskPublicAddress') {
+          // [LLM Hub END: API 网关域名配置] -- LLM Hub
             v = v.replace(/\/+$/, '')
           }
           await updateOption.mutateAsync({
@@ -164,6 +176,27 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                   </FormItem>
                 )}
               />
+
+              {/* [LLM Hub BEGIN: API 网关域名配置] -- LLM Hub */}
+              <FormField
+                control={form.control}
+                name='ApiServerAddress'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('API Server Address')}</FormLabel>
+                    <FormControl>
+                      <Input placeholder='https://api.yourdomain.com' {...field} />
+                    </FormControl>
+                    <FormDescription>
+                      {t(
+                        'The public URL used in API code examples. Leave empty to use the Server Address.'
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {/* [LLM Hub END: API 网关域名配置] -- LLM Hub */}
 
               <FormField
                 control={form.control}

@@ -40,6 +40,9 @@ function getServerAddress(): string {
     const raw = localStorage.getItem('status')
     if (raw) {
       const status = JSON.parse(raw)
+      // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+      if (status.api_server_address) return status.api_server_address
+      // [LLM Hub END: API 网关域名解耦] -- LLM Hub
       if (status.server_address) return status.server_address
     }
   } catch {

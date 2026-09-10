@@ -35,18 +35,33 @@ export function CTA(props: CTAProps) {
         className='mx-auto max-w-2xl text-center'
         animation='scale-in'
       >
+        {/* [LLM Hub BEGIN: 官网首页改版 CTA 文案更新] -- LLM Hub */}
+        {/* 原上游代码: */}
+        {/* <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-4xl'> */}
+        {/*   {t('Ready to simplify')} */}
+        {/*   <br /> */}
+        {/*   <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'> */}
+        {/*     {t('your AI integration?')} */}
+        {/*   </span> */}
+        {/* </h2> */}
+        {/* <p className='text-muted-foreground/80 mx-auto mt-5 max-w-md text-sm leading-relaxed md:text-base'> */}
+        {/*   {t( */}
+        {/*     'Deploy your own gateway and start routing requests through your configured upstream services.' */}
+        {/*   )} */}
+        {/* </p> */}
         <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-4xl'>
-          {t('Ready to simplify')}
+          {t('Start building with')}
           <br />
           <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>
-            {t('your AI integration?')}
+            {t('every AI model today')}
           </span>
         </h2>
         <p className='text-muted-foreground/80 mx-auto mt-5 max-w-md text-sm leading-relaxed md:text-base'>
           {t(
-            'Deploy your own gateway and start routing requests through your configured upstream services.'
+            'Sign up, top up, and get one API key that calls every model instantly.'
           )}
         </p>
+        {/* [LLM Hub END: 官网首页改版 CTA 文案更新] -- LLM Hub */}
         <div className='mt-8 flex items-center justify-center gap-3'>
           <Button className='group rounded-lg' render={<Link to='/sign-up' />}>
             {t('Get Started')}

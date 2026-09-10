@@ -76,6 +76,10 @@ export interface SystemStatus {
     version?: string
     system_name?: string
     logo?: string
+    // [LLM Hub BEGIN: API 网关域名解耦类型] -- LLM Hub
+    server_address?: string
+    api_server_address?: string
+    // [LLM Hub END: API 网关域名解耦类型] -- LLM Hub
     github_oauth?: boolean
     github_client_id?: string
     discord_oauth?: boolean
@@ -123,6 +127,10 @@ export interface SystemStatus {
   version?: string
   system_name?: string
   logo?: string
+  // [LLM Hub BEGIN: API 网关域名解耦类型] -- LLM Hub
+  server_address?: string
+  api_server_address?: string
+  // [LLM Hub END: API 网关域名解耦类型] -- LLM Hub
   github_oauth?: boolean
   github_client_id?: string
   discord_oauth?: boolean

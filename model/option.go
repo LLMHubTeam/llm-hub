@@ -81,6 +81,9 @@ func InitOptionMap() {
 	common.OptionMap["SystemName"] = common.SystemName
 	common.OptionMap["Logo"] = common.Logo
 	common.OptionMap["ServerAddress"] = ""
+	// [LLM Hub BEGIN: 注册 API 网关地址 Option] -- LLM Hub
+	common.OptionMap["ApiServerAddress"] = ""
+	// [LLM Hub END: 注册 API 网关地址 Option] -- LLM Hub
 	common.OptionMap["TaskPublicAddress"] = system_setting.TaskPublicAddress
 	common.OptionMap["WorkerUrl"] = system_setting.WorkerUrl
 	common.OptionMap["WorkerValidKey"] = system_setting.WorkerValidKey
@@ -426,6 +429,10 @@ func updateOptionMap(key string, value string) (err error) {
 		common.SMTPToken = value
 	case "ServerAddress":
 		system_setting.ServerAddress = value
+	// [LLM Hub BEGIN: 注册 API 网关地址 Option] -- LLM Hub
+	case "ApiServerAddress":
+		system_setting.ApiServerAddress = value
+	// [LLM Hub END: 注册 API 网关地址 Option] -- LLM Hub
 	case "TaskPublicAddress":
 		system_setting.TaskPublicAddress = value
 	case "WorkerUrl":
