@@ -1,6 +1,14 @@
 package common
 
-import "github.com/QuantumNous/new-api/constant"
+// [LLM Hub BEGIN: 字符串处理导入] -- LLM Hub
+import (
+	"strings"
+
+	"github.com/QuantumNous/new-api/constant"
+)
+
+// 原上游代码: import "github.com/QuantumNous/new-api/constant"
+// [LLM Hub END: 字符串处理导入] -- LLM Hub
 
 // GetEndpointTypesByChannelType 获取渠道最优先端点类型（所有的渠道都支持 OpenAI 端点）
 func GetEndpointTypesByChannelType(channelType int, modelName string) []constant.EndpointType {
@@ -21,7 +29,14 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 	case constant.ChannelTypeAnthropic:
 		endpointTypes = []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}
 	case constant.ChannelTypeVertexAi:
-		fallthrough
+		// [LLM Hub BEGIN: Vertex AI Claude 模型识别 Anthropic 端点] -- LLM Hub
+		if strings.HasPrefix(strings.ToLower(modelName), "claude-") {
+			endpointTypes = []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}
+			break
+		}
+		// 原上游代码: fallthrough
+		// [LLM Hub END: Vertex AI Claude 模型识别 Anthropic 端点] -- LLM Hub
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}
 	case constant.ChannelTypeGemini:
 		endpointTypes = []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}
 	case constant.ChannelTypeOpenRouter: // OpenRouter 只支持 OpenAI 端点

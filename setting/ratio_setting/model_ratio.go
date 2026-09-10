@@ -27,134 +27,165 @@ const (
 
 var defaultModelRatio = map[string]float64{
 	//"midjourney":                50,
-	"gpt-4-gizmo-*":                            15,
-	"gpt-4o-gizmo-*":                           2.5,
-	"gpt-4-all":                                15,
-	"gpt-4o-all":                               15,
-	"gpt-4":                                    15,
-	"gpt-4-0613":                               15,
-	"gpt-4-32k":                                30,
-	"gpt-4-32k-0613":                           30,
-	"gpt-4-1106-preview":                       5,    // $10 / 1M tokens
-	"gpt-4-0125-preview":                       5,    // $10 / 1M tokens
-	"gpt-4-turbo-preview":                      5,    // $10 / 1M tokens
-	"gpt-4-vision-preview":                     5,    // $10 / 1M tokens
-	"gpt-4-1106-vision-preview":                5,    // $10 / 1M tokens
-	"chatgpt-4o-latest":                        2.5,  // $5 / 1M tokens
-	"gpt-4o":                                   1.25, // $2.5 / 1M tokens
-	"gpt-4o-audio-preview":                     1.25, // $2.5 / 1M tokens
-	"gpt-4o-audio-preview-2024-10-01":          1.25, // $2.5 / 1M tokens
-	"gpt-4o-2024-05-13":                        2.5,  // $5 / 1M tokens
-	"gpt-4o-2024-08-06":                        1.25, // $2.5 / 1M tokens
-	"gpt-4o-2024-11-20":                        1.25, // $2.5 / 1M tokens
-	"gpt-4o-realtime-preview":                  2.5,
-	"gpt-4o-realtime-preview-2024-10-01":       2.5,
-	"gpt-4o-realtime-preview-2024-12-17":       2.5,
-	"gpt-4o-mini-realtime-preview":             0.3,
-	"gpt-4o-mini-realtime-preview-2024-12-17":  0.3,
-	"gpt-4.1":                                  1.0,  // $2 / 1M tokens
-	"gpt-4.1-2025-04-14":                       1.0,  // $2 / 1M tokens
-	"gpt-4.1-mini":                             0.2,  // $0.4 / 1M tokens
-	"gpt-4.1-mini-2025-04-14":                  0.2,  // $0.4 / 1M tokens
-	"gpt-4.1-nano":                             0.05, // $0.1 / 1M tokens
-	"gpt-4.1-nano-2025-04-14":                  0.05, // $0.1 / 1M tokens
-	"gpt-image-1":                              2.5,  // $5 / 1M tokens
-	"o1":                                       7.5,  // $15 / 1M tokens
-	"o1-2024-12-17":                            7.5,  // $15 / 1M tokens
-	"o1-preview":                               7.5,  // $15 / 1M tokens
-	"o1-preview-2024-09-12":                    7.5,  // $15 / 1M tokens
-	"o1-mini":                                  0.55, // $1.1 / 1M tokens
-	"o1-mini-2024-09-12":                       0.55, // $1.1 / 1M tokens
-	"o1-pro":                                   75.0, // $150 / 1M tokens
-	"o1-pro-2025-03-19":                        75.0, // $150 / 1M tokens
-	"o3-mini":                                  0.55,
-	"o3-mini-2025-01-31":                       0.55,
-	"o3-mini-high":                             0.55,
-	"o3-mini-2025-01-31-high":                  0.55,
-	"o3-mini-low":                              0.55,
-	"o3-mini-2025-01-31-low":                   0.55,
-	"o3-mini-medium":                           0.55,
-	"o3-mini-2025-01-31-medium":                0.55,
-	"o3":                                       1.0,  // $2 / 1M tokens
-	"o3-2025-04-16":                            1.0,  // $2 / 1M tokens
-	"o3-pro":                                   10.0, // $20 / 1M tokens
-	"o3-pro-2025-06-10":                        10.0, // $20 / 1M tokens
-	"o3-deep-research":                         5.0,  // $10 / 1M tokens
-	"o3-deep-research-2025-06-26":              5.0,  // $10 / 1M tokens
-	"o4-mini":                                  0.55, // $1.1 / 1M tokens
-	"o4-mini-2025-04-16":                       0.55, // $1.1 / 1M tokens
-	"o4-mini-deep-research":                    1.0,  // $2 / 1M tokens
-	"o4-mini-deep-research-2025-06-26":         1.0,  // $2 / 1M tokens
-	"gpt-4o-mini":                              0.075,
-	"gpt-4o-mini-2024-07-18":                   0.075,
-	"gpt-4-turbo":                              5, // $0.01 / 1K tokens
-	"gpt-4-turbo-2024-04-09":                   5, // $0.01 / 1K tokens
-	"gpt-4.5-preview":                          37.5,
-	"gpt-4.5-preview-2025-02-27":               37.5,
-	"gpt-5":                                    0.625,
-	"gpt-5-2025-08-07":                         0.625,
-	"gpt-5-chat-latest":                        0.625,
-	"gpt-5-mini":                               0.125,
-	"gpt-5-mini-2025-08-07":                    0.125,
-	"gpt-5-nano":                               0.025,
-	"gpt-5-nano-2025-08-07":                    0.025,
-	"gpt-5.5":                                  2.5, // $5 / 1M tokens
-	"gpt-5.6-sol":                              2.5,
-	"gpt-5.6-terra":                            1.25,
-	"gpt-5.6-luna":                             0.5,
-	"gpt-3.5-turbo":                            0.25,
-	"gpt-3.5-turbo-0613":                       0.75,
-	"gpt-3.5-turbo-16k":                        1.5, // $0.003 / 1K tokens
-	"gpt-3.5-turbo-16k-0613":                   1.5,
-	"gpt-3.5-turbo-instruct":                   0.75, // $0.0015 / 1K tokens
-	"gpt-3.5-turbo-1106":                       0.5,  // $0.001 / 1K tokens
-	"gpt-3.5-turbo-0125":                       0.25,
-	"text-ada-001":                             0.2,
-	"text-babbage-001":                         0.25,
-	"text-curie-001":                           1,
-	"text-davinci-edit-001":                    10,
-	"code-davinci-edit-001":                    10,
-	"whisper-1":                                15,  // $0.006 / minute -> $0.006 / 150 words -> $0.006 / 200 tokens -> $0.03 / 1k tokens
-	"tts-1":                                    7.5, // 1k characters -> $0.015
-	"tts-1-1106":                               7.5, // 1k characters -> $0.015
-	"tts-1-hd":                                 15,  // 1k characters -> $0.03
-	"tts-1-hd-1106":                            15,  // 1k characters -> $0.03
-	"davinci":                                  10,
-	"curie":                                    10,
-	"text-embedding-3-small":                   0.01,
-	"text-embedding-3-large":                   0.065,
-	"text-embedding-ada-002":                   0.05,
-	"text-search-ada-doc-001":                  10,
-	"text-moderation-stable":                   0.1,
-	"text-moderation-latest":                   0.1,
-	"claude-3-haiku-20240307":                  0.125, // $0.25 / 1M tokens
-	"claude-3-5-haiku-20241022":                0.5,   // $1 / 1M tokens
-	"claude-haiku-4-5-20251001":                0.5,   // $1 / 1M tokens
-	"claude-3-sonnet-20240229":                 1.5,   // $3 / 1M tokens
-	"claude-3-5-sonnet-20240620":               1.5,
-	"claude-3-5-sonnet-20241022":               1.5,
-	"claude-3-7-sonnet-20250219":               1.5,
-	"claude-3-7-sonnet-20250219-thinking":      1.5,
-	"claude-sonnet-4-20250514":                 1.5,
-	"claude-sonnet-4-5-20250929":               1.5,
-	"claude-opus-4-5-20251101":                 2.5,
-	"claude-opus-4-6":                          2.5,
-	"claude-opus-4-6-max":                      2.5,
-	"claude-opus-4-6-high":                     2.5,
-	"claude-opus-4-6-medium":                   2.5,
-	"claude-opus-4-6-low":                      2.5,
-	"claude-opus-4-7":                          2.5,
-	"claude-opus-4-7-max":                      2.5,
-	"claude-opus-4-7-xhigh":                    2.5,
-	"claude-opus-4-7-high":                     2.5,
-	"claude-opus-4-7-medium":                   2.5,
-	"claude-opus-4-7-low":                      2.5,
-	"claude-opus-4-8":                          2.5,
-	"claude-opus-4-8-max":                      2.5,
-	"claude-opus-4-8-xhigh":                    2.5,
-	"claude-opus-4-8-high":                     2.5,
-	"claude-opus-4-8-medium":                   2.5,
-	"claude-opus-4-8-low":                      2.5,
+	"gpt-4-gizmo-*":                           15,
+	"gpt-4o-gizmo-*":                          2.5,
+	"gpt-4-all":                               15,
+	"gpt-4o-all":                              15,
+	"gpt-4":                                   15,
+	"gpt-4-0613":                              15,
+	"gpt-4-32k":                               30,
+	"gpt-4-32k-0613":                          30,
+	"gpt-4-1106-preview":                      5,    // $10 / 1M tokens
+	"gpt-4-0125-preview":                      5,    // $10 / 1M tokens
+	"gpt-4-turbo-preview":                     5,    // $10 / 1M tokens
+	"gpt-4-vision-preview":                    5,    // $10 / 1M tokens
+	"gpt-4-1106-vision-preview":               5,    // $10 / 1M tokens
+	"chatgpt-4o-latest":                       2.5,  // $5 / 1M tokens
+	"gpt-4o":                                  1.25, // $2.5 / 1M tokens
+	"gpt-4o-audio-preview":                    1.25, // $2.5 / 1M tokens
+	"gpt-4o-audio-preview-2024-10-01":         1.25, // $2.5 / 1M tokens
+	"gpt-4o-2024-05-13":                       2.5,  // $5 / 1M tokens
+	"gpt-4o-2024-08-06":                       1.25, // $2.5 / 1M tokens
+	"gpt-4o-2024-11-20":                       1.25, // $2.5 / 1M tokens
+	"gpt-4o-realtime-preview":                 2.5,
+	"gpt-4o-realtime-preview-2024-10-01":      2.5,
+	"gpt-4o-realtime-preview-2024-12-17":      2.5,
+	"gpt-4o-mini-realtime-preview":            0.3,
+	"gpt-4o-mini-realtime-preview-2024-12-17": 0.3,
+	"gpt-4.1":                                 1.0,  // $2 / 1M tokens
+	"gpt-4.1-2025-04-14":                      1.0,  // $2 / 1M tokens
+	"gpt-4.1-mini":                            0.2,  // $0.4 / 1M tokens
+	"gpt-4.1-mini-2025-04-14":                 0.2,  // $0.4 / 1M tokens
+	"gpt-4.1-nano":                            0.05, // $0.1 / 1M tokens
+	"gpt-4.1-nano-2025-04-14":                 0.05, // $0.1 / 1M tokens
+	"gpt-image-1":                             2.5,  // $5 / 1M tokens
+	"o1":                                      7.5,  // $15 / 1M tokens
+	"o1-2024-12-17":                           7.5,  // $15 / 1M tokens
+	"o1-preview":                              7.5,  // $15 / 1M tokens
+	"o1-preview-2024-09-12":                   7.5,  // $15 / 1M tokens
+	"o1-mini":                                 0.55, // $1.1 / 1M tokens
+	"o1-mini-2024-09-12":                      0.55, // $1.1 / 1M tokens
+	"o1-pro":                                  75.0, // $150 / 1M tokens
+	"o1-pro-2025-03-19":                       75.0, // $150 / 1M tokens
+	"o3-mini":                                 0.55,
+	"o3-mini-2025-01-31":                      0.55,
+	"o3-mini-high":                            0.55,
+	"o3-mini-2025-01-31-high":                 0.55,
+	"o3-mini-low":                             0.55,
+	"o3-mini-2025-01-31-low":                  0.55,
+	"o3-mini-medium":                          0.55,
+	"o3-mini-2025-01-31-medium":               0.55,
+	"o3":                                      1.0,  // $2 / 1M tokens
+	"o3-2025-04-16":                           1.0,  // $2 / 1M tokens
+	"o3-pro":                                  10.0, // $20 / 1M tokens
+	"o3-pro-2025-06-10":                       10.0, // $20 / 1M tokens
+	"o3-deep-research":                        5.0,  // $10 / 1M tokens
+	"o3-deep-research-2025-06-26":             5.0,  // $10 / 1M tokens
+	"o4-mini":                                 0.55, // $1.1 / 1M tokens
+	"o4-mini-2025-04-16":                      0.55, // $1.1 / 1M tokens
+	"o4-mini-deep-research":                   1.0,  // $2 / 1M tokens
+	"o4-mini-deep-research-2025-06-26":        1.0,  // $2 / 1M tokens
+	"gpt-4o-mini":                             0.075,
+	"gpt-4o-mini-2024-07-18":                  0.075,
+	"gpt-4-turbo":                             5, // $0.01 / 1K tokens
+	"gpt-4-turbo-2024-04-09":                  5, // $0.01 / 1K tokens
+	"gpt-4.5-preview":                         37.5,
+	"gpt-4.5-preview-2025-02-27":              37.5,
+	"gpt-5":                                   0.625,
+	"gpt-5-2025-08-07":                        0.625,
+	"gpt-5-chat-latest":                       0.625,
+	"gpt-5-mini":                              0.125,
+	"gpt-5-mini-2025-08-07":                   0.125,
+	"gpt-5-nano":                              0.025,
+	"gpt-5-nano-2025-08-07":                   0.025,
+	"gpt-5.5":                                 2.5, // $5 / 1M tokens
+	"gpt-5.6-sol":                             2.5,
+	"gpt-5.6-terra":                           1.25,
+	"gpt-5.6-luna":                            0.5,
+	"gpt-3.5-turbo":                           0.25,
+	"gpt-3.5-turbo-0613":                      0.75,
+	"gpt-3.5-turbo-16k":                       1.5, // $0.003 / 1K tokens
+	"gpt-3.5-turbo-16k-0613":                  1.5,
+	"gpt-3.5-turbo-instruct":                  0.75, // $0.0015 / 1K tokens
+	"gpt-3.5-turbo-1106":                      0.5,  // $0.001 / 1K tokens
+	"gpt-3.5-turbo-0125":                      0.25,
+	"text-ada-001":                            0.2,
+	"text-babbage-001":                        0.25,
+	"text-curie-001":                          1,
+	"text-davinci-edit-001":                   10,
+	"code-davinci-edit-001":                   10,
+	"whisper-1":                               15,  // $0.006 / minute -> $0.006 / 150 words -> $0.006 / 200 tokens -> $0.03 / 1k tokens
+	"tts-1":                                   7.5, // 1k characters -> $0.015
+	"tts-1-1106":                              7.5, // 1k characters -> $0.015
+	"tts-1-hd":                                15,  // 1k characters -> $0.03
+	"tts-1-hd-1106":                           15,  // 1k characters -> $0.03
+	"davinci":                                 10,
+	"curie":                                   10,
+	"text-embedding-3-small":                  0.01,
+	"text-embedding-3-large":                  0.065,
+	"text-embedding-ada-002":                  0.05,
+	"text-search-ada-doc-001":                 10,
+	"text-moderation-stable":                  0.1,
+	"text-moderation-latest":                  0.1,
+	"claude-3-haiku-20240307":                 0.125, // $0.25 / 1M tokens
+	"claude-3-5-haiku-20241022":               0.5,   // $1 / 1M tokens
+	"claude-haiku-4-5-20251001":               0.5,   // $1 / 1M tokens
+	"claude-3-sonnet-20240229":                1.5,   // $3 / 1M tokens
+	"claude-3-5-sonnet-20240620":              1.5,
+	"claude-3-5-sonnet-20241022":              1.5,
+	"claude-3-7-sonnet-20250219":              1.5,
+	"claude-3-7-sonnet-20250219-thinking":     1.5,
+	"claude-sonnet-4-20250514":                1.5,
+	"claude-sonnet-4-5-20250929":              1.5,
+	"claude-opus-4-5-20251101":                2.5,
+	"claude-opus-4-6":                         2.5,
+	"claude-opus-4-6-max":                     2.5,
+	"claude-opus-4-6-high":                    2.5,
+	"claude-opus-4-6-medium":                  2.5,
+	"claude-opus-4-6-low":                     2.5,
+	"claude-opus-4-7":                         2.5,
+	"claude-opus-4-7-max":                     2.5,
+	"claude-opus-4-7-xhigh":                   2.5,
+	"claude-opus-4-7-high":                    2.5,
+	"claude-opus-4-7-medium":                  2.5,
+	"claude-opus-4-7-low":                     2.5,
+	"claude-opus-4-8":                         2.5,
+	"claude-opus-4-8-max":                     2.5,
+	"claude-opus-4-8-xhigh":                   2.5,
+	"claude-opus-4-8-high":                    2.5,
+	"claude-opus-4-8-medium":                  2.5,
+	"claude-opus-4-8-low":                     2.5,
+	"claude-opus-4-8-thinking":                2.5,
+	// [LLM Hub BEGIN: Claude 5 与 5.1 默认模型倍率] -- LLM Hub
+	"claude-sonnet-5":           1.0, // $2 / 1M tokens
+	"claude-sonnet-5-max":       1.0,
+	"claude-sonnet-5-xhigh":     1.0,
+	"claude-sonnet-5-high":      1.0,
+	"claude-sonnet-5-medium":    1.0,
+	"claude-sonnet-5-low":       1.0,
+	"claude-sonnet-5-thinking":  1.0,
+	"claude-opus-5":             2.5, // $5 / 1M tokens
+	"claude-opus-5-max":         2.5,
+	"claude-opus-5-xhigh":       2.5,
+	"claude-opus-5-high":        2.5,
+	"claude-opus-5-medium":      2.5,
+	"claude-opus-5-low":         2.5,
+	"claude-opus-5-thinking":    2.5,
+	"claude-fable-5":            5.0, // $10 / 1M tokens
+	"claude-fable-5-max":        5.0,
+	"claude-fable-5-xhigh":      5.0,
+	"claude-fable-5-high":       5.0,
+	"claude-fable-5-medium":     5.0,
+	"claude-fable-5-low":        5.0,
+	"claude-fable-5-thinking":   5.0,
+	"claude-fable-5-1":          5.0, // $10 / 1M tokens
+	"claude-fable-5-1-max":      5.0,
+	"claude-fable-5-1-xhigh":    5.0,
+	"claude-fable-5-1-high":     5.0,
+	"claude-fable-5-1-medium":   5.0,
+	"claude-fable-5-1-low":      5.0,
+	"claude-fable-5-1-thinking": 5.0,
+	// [LLM Hub END: Claude 5 与 5.1 默认模型倍率] -- LLM Hub
 	"claude-3-opus-20240229":                   7.5, // $15 / 1M tokens
 	"claude-opus-4-20250514":                   7.5,
 	"claude-opus-4-1-20250805":                 7.5,
@@ -548,6 +579,10 @@ func getHardcodedCompletionModelRatio(name string) (float64, bool) {
 		return 5, true
 	} else if strings.Contains(name, "claude-sonnet-4") || strings.Contains(name, "claude-opus-4") || strings.Contains(name, "claude-haiku-4") {
 		return 5, true
+		// [LLM Hub BEGIN: Claude 5 补全倍率映射] -- LLM Hub
+	} else if strings.Contains(name, "claude-fable-5") || strings.Contains(name, "claude-opus-5") || strings.Contains(name, "claude-sonnet-5") || strings.Contains(name, "claude-haiku-5") {
+		return 5, true
+		// [LLM Hub END: Claude 5 补全倍率映射] -- LLM Hub
 	}
 
 	if strings.HasPrefix(name, "gpt-3.5") {

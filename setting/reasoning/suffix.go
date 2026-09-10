@@ -17,6 +17,9 @@ var (
 )
 
 var (
+	// [LLM Hub BEGIN: 推理 Effort 后缀导出] -- LLM Hub
+	TrimEffortSuffix = kitreasoning.TrimEffortSuffix
+	// [LLM Hub END: 推理 Effort 后缀导出] -- LLM Hub
 	TrimEffortSuffixWithSuffixes  = kitreasoning.TrimEffortSuffixWithSuffixes
 	ParseDeepSeekV4ThinkingSuffix = kitreasoning.ParseDeepSeekV4ThinkingSuffix
 	TrimGeminiThinkingSuffix      = kitreasoning.TrimGeminiThinkingSuffix

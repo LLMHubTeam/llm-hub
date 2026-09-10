@@ -23,4 +23,12 @@ var builtinBillingExpr = map[string]string{
 	"veo-3.1-lite-generate-001":     `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.05)`,
 	"veo-3.1-lite-generate-preview": `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.05)`,
 	// [LLM Hub END: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
+	// https://docs.anthropic.com/en/docs/about-claude/models
+	"claude-sonnet-5":  `p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4`,
+	"claude-opus-5":    `p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10`,
+	"claude-fable-5":   `p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20`,
+	"claude-fable-5-1": `p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20`,
+	// [LLM Hub END: Claude 5 系列官方定价表达式] -- LLM Hub
 }

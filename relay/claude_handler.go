@@ -13,6 +13,11 @@ import (
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	// [LLM Hub BEGIN: Claude 5 思考与推理导入] -- LLM Hub
+	"encoding/json"
+
+	"github.com/QuantumNous/new-api/setting/reasoning"
+	// [LLM Hub END: Claude 5 思考与推理导入] -- LLM Hub
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/model_setting"
 
@@ -47,6 +52,96 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		return types.NewError(fmt.Errorf("invalid api type: %d", info.ApiType), types.ErrorCodeInvalidApiType, types.ErrOptionWithSkipRetry())
 	}
 	adaptor.Init(info)
+
+	// [LLM Hub BEGIN: Claude 5 与自适应思考与参数清理] -- LLM Hub
+	if request.MaxTokens == nil || *request.MaxTokens == 0 {
+		defaultMaxTokens := uint(model_setting.GetClaudeSettings().GetDefaultMaxTokens(request.Model))
+		request.MaxTokens = &defaultMaxTokens
+	}
+
+	if baseModel, effortLevel, ok := reasoning.TrimEffortSuffix(request.Model); ok && effortLevel != "" &&
+		(strings.HasPrefix(request.Model, "claude-opus-4-6") ||
+			strings.HasPrefix(request.Model, "claude-opus-4-7") ||
+			strings.HasPrefix(request.Model, "claude-opus-4-8") ||
+			strings.HasPrefix(request.Model, "claude-fable-5") ||
+			strings.HasPrefix(request.Model, "claude-opus-5") ||
+			strings.HasPrefix(request.Model, "claude-sonnet-5")) {
+		request.Model = baseModel
+		request.Thinking = &dto.Thinking{
+			Type: "adaptive",
+		}
+		request.OutputConfig = json.RawMessage(fmt.Sprintf(`{"effort":"%s"}`, effortLevel))
+		if strings.HasPrefix(request.Model, "claude-opus-4-7") ||
+			strings.HasPrefix(request.Model, "claude-opus-4-8") ||
+			strings.HasPrefix(request.Model, "claude-fable-5") ||
+			strings.HasPrefix(request.Model, "claude-opus-5") ||
+			strings.HasPrefix(request.Model, "claude-sonnet-5") {
+			// Opus 4.7/4.8 and Claude 5 (fable/opus/sonnet) reject non-default
+			// temperature/top_p/top_k with 400 and defaults display to "omitted";
+			// restore the 4.6 visible summary.
+			request.Thinking.Display = "summarized"
+			request.Temperature = nil
+			request.TopP = nil
+			request.TopK = nil
+		} else {
+			request.Temperature = common.GetPointer[float64](1.0)
+		}
+		info.UpstreamModelName = request.Model
+	} else if model_setting.GetClaudeSettings().ThinkingAdapterEnabled &&
+		strings.HasSuffix(request.Model, "-thinking") {
+		if request.Thinking == nil {
+			baseModel := strings.TrimSuffix(request.Model, "-thinking")
+			if strings.HasPrefix(baseModel, "claude-opus-4-7") ||
+				strings.HasPrefix(baseModel, "claude-opus-4-8") ||
+				strings.HasPrefix(baseModel, "claude-fable-5") ||
+				strings.HasPrefix(baseModel, "claude-opus-5") ||
+				strings.HasPrefix(baseModel, "claude-sonnet-5") {
+				// Opus 4.7/4.8 and Claude 5 reject thinking.type="enabled"; use adaptive at high effort.
+				request.Thinking = &dto.Thinking{Type: "adaptive", Display: "summarized"}
+				request.OutputConfig = json.RawMessage(`{"effort":"high"}`)
+				request.Temperature = nil
+				request.TopP = nil
+				request.TopK = nil
+			} else {
+				if request.MaxTokens == nil || *request.MaxTokens < 1280 {
+					request.MaxTokens = common.GetPointer[uint](1280)
+				}
+
+				// BudgetTokens 为 max_tokens 的 80%
+				request.Thinking = &dto.Thinking{
+					Type:         "enabled",
+					BudgetTokens: common.GetPointer[int](int(float64(*request.MaxTokens) * model_setting.GetClaudeSettings().ThinkingAdapterBudgetTokensPercentage)),
+				}
+				request.Temperature = common.GetPointer[float64](1.0)
+			}
+		}
+		if !model_setting.ShouldPreserveThinkingSuffix(info.OriginModelName) {
+			request.Model = strings.TrimSuffix(request.Model, "-thinking")
+		}
+		info.UpstreamModelName = request.Model
+	}
+
+	// 针对已显式指定 Thinking 的 Claude 4.7/4.8/5 请求，统一清除非默认采样参数，防止 Anthropic 报错 400
+	if request.Thinking != nil &&
+		(strings.HasPrefix(request.Model, "claude-opus-4-7") ||
+			strings.HasPrefix(request.Model, "claude-opus-4-8") ||
+			strings.HasPrefix(request.Model, "claude-fable-5") ||
+			strings.HasPrefix(request.Model, "claude-opus-5") ||
+			strings.HasPrefix(request.Model, "claude-sonnet-5")) {
+		if request.Thinking.Display == "" {
+			request.Thinking.Display = "summarized"
+		}
+		request.Temperature = nil
+		request.TopP = nil
+		request.TopK = nil
+	}
+
+	if !model_setting.GetGlobalSettings().PassThroughRequestEnabled && !info.ChannelSetting.PassThroughBodyEnabled {
+		if effort := request.GetEfforts(); effort != "" {
+			info.SetReasoningEffort(effort)
+		}
+	}
+	// [LLM Hub END: Claude 5 与自适应思考与参数清理] -- LLM Hub
 
 	if info.ChannelSetting.SystemPrompt != "" {
 		if request.System == nil {

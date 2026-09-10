@@ -45,6 +45,12 @@ var claudeModelMap = map[string]string{
 	"claude-opus-4-6":            "claude-opus-4-6",
 	"claude-opus-4-7":            "claude-opus-4-7",
 	"claude-opus-4-8":            "claude-opus-4-8",
+	// [LLM Hub BEGIN: Claude 5 与 5.1 Vertex 模型映射] -- LLM Hub
+	"claude-fable-5":   "claude-fable-5",
+	"claude-fable-5-1": "claude-fable-5-1",
+	"claude-opus-5":    "claude-opus-5",
+	"claude-sonnet-5":  "claude-sonnet-5",
+	// [LLM Hub END: Claude 5 与 5.1 Vertex 模型映射] -- LLM Hub
 }
 
 const anthropicVersion = "vertex-2023-10-16"

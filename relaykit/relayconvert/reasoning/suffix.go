@@ -111,6 +111,14 @@ func ParseThinkingModifier(raw string) (Intent, bool) {
 	return Intent{}, false
 }
 
+// [LLM Hub BEGIN: 推理 Effort 后缀修剪辅助函数] -- LLM Hub
+// TrimEffortSuffix -> modelName level(low) exists
+func TrimEffortSuffix(modelName string) (string, string, bool) {
+	return TrimEffortSuffixWithSuffixes(modelName, EffortSuffixes)
+}
+
+// [LLM Hub END: 推理 Effort 后缀修剪辅助函数] -- LLM Hub
+
 func TrimEffortSuffixWithSuffixes(modelName string, suffixes []string) (string, string, bool) {
 	suffix, found := lo.Find(suffixes, func(s string) bool {
 		return strings.HasSuffix(modelName, s)

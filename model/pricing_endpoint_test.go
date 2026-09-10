@@ -179,15 +179,24 @@ func TestPricingNativeChannelEndpointTypesUnchanged(t *testing.T) {
 	insertPricingEndpointChannel(t, 201, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
 	insertPricingEndpointChannel(t, 202, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
 	insertPricingEndpointChannel(t, 203, constant.ChannelTypeAnthropic, dto.ChannelOtherSettings{})
+	// [LLM Hub BEGIN: Vertex AI Claude 端点识别测试] -- LLM Hub
+	insertPricingEndpointChannel(t, 204, constant.ChannelTypeVertexAi, dto.ChannelOtherSettings{})
+	// [LLM Hub END: Vertex AI Claude 端点识别测试] -- LLM Hub
 	insertPricingEndpointAbility(t, 201, "gpt-4o")
 	insertPricingEndpointAbility(t, 202, "gemini-2.5-flash")
 	insertPricingEndpointAbility(t, 203, "claude-3-5-sonnet")
+	// [LLM Hub BEGIN: Vertex AI Claude 能力项与端点断言] -- LLM Hub
+	insertPricingEndpointAbility(t, 204, "claude-opus-5")
+	// [LLM Hub END: Vertex AI Claude 能力项与端点断言] -- LLM Hub
 
 	byModel := pricingEndpointTypesByModel(t)
 
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gpt-4o"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}, byModel["gemini-2.5-flash"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}, byModel["claude-3-5-sonnet"])
+	// [LLM Hub BEGIN: Vertex AI Claude 端点类型验证断言] -- LLM Hub
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}, byModel["claude-opus-5"])
+	// [LLM Hub END: Vertex AI Claude 端点类型验证断言] -- LLM Hub
 }
 
 func TestInitChannelCacheInvalidatesPricingCache(t *testing.T) {
