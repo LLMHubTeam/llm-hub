@@ -247,6 +247,7 @@ func (mi *Model) Insert() error {
 		if err := tx.Create(mi).Error; err != nil {
 			return err
 		}
+		mi.Status, mi.SyncOfficial = status, syncOfficial
 		// [LLM Hub BEGIN: 模型排序权重持久化] -- LLM Hub
 		// 原上游代码: return tx.Model(&Model{}).Where("id = ?", mi.Id).Updates(map[string]any{"status": status, "sync_official": syncOfficial}).Error
 		return tx.Model(&Model{}).Where("id = ?", mi.Id).Updates(map[string]any{"status": status, "sync_official": syncOfficial, "sort_order": mi.SortOrder}).Error // -- LLM Hub
