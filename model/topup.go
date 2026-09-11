@@ -13,12 +13,12 @@ import (
 )
 
 type TopUp struct {
-	Id              int     `json:"id"`
-	UserId          int     `json:"user_id" gorm:"index"`
+	Id     int `json:"id"`
+	UserId int `json:"user_id" gorm:"index"`
 	// [LLM Hub BEGIN: 充值记录金额浮点支持] -- LLM Hub
 	// 原上游代码:
 	// 	Amount          int64   `json:"amount"`
-	Amount          float64 `json:"amount" gorm:"type:decimal(12,2)"`
+	Amount float64 `json:"amount" gorm:"type:decimal(12,2)"`
 	// [LLM Hub END: 充值记录金额浮点支持] -- LLM Hub
 	Money           float64 `json:"money"`
 	TradeNo         string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`
@@ -576,11 +576,14 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 		}
 
 		// [LLM Hub BEGIN: Creem 充值额度浮点换算] -- LLM Hub
-		// 原上游代码:
-		// // Creem 直接使用 Amount 作为充值额度（整数）
-		// quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromInt(topUp.Amount))
-		// Creem 直接使用 Amount 作为充值额度（支持小数）
-		quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Amount))
+		// 历史订单如果存的是原始点数（>100000），直接使用；新订单按标准金额乘 QuotaPerUnit 换算
+		if topUp.Amount > 100000 {
+			quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Amount))
+		} else {
+			quota, err = common.WalletQuotaFromDecimalStrict(
+				decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+			)
+		}
 		// [LLM Hub END: Creem 充值额度浮点换算] -- LLM Hub
 		if err != nil || quota <= 0 {
 			return ErrInvalidTopUpQuota

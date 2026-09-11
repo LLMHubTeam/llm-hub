@@ -9,13 +9,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"time"
+
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
-	"io"
-	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -114,12 +115,17 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
 	// 先创建订单记录，使用产品配置的金额和充值额度
+	creemAmount := float64(selectedProduct.Quota) / common.QuotaPerUnit
+	if creemAmount >= 10000000000.0 { // decimal(12,2) 上限 9999999999.99
+		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值配额超出单笔上限"})
+		return
+	}
 	topUp := &model.TopUp{
-		UserId:          id,
+		UserId: id,
 		// [LLM Hub BEGIN: 订单额度浮点类型转换] -- LLM Hub
 		// 原上游代码:
 		// Amount:          selectedProduct.Quota, // 充值额度
-		Amount:          float64(selectedProduct.Quota), // 充值额度
+		Amount: creemAmount, // 转换为统一的标准金额单位（USD），避免直接存配额点数导致 decimal(12,2) 溢出
 		// [LLM Hub END: 订单额度浮点类型转换] -- LLM Hub
 		Money:           selectedProduct.Price, // 支付金额
 		TradeNo:         referenceId,

@@ -5,7 +5,9 @@ import (
 	"maps"
 
 	// [LLM Hub BEGIN: 定价排序依赖导入] -- LLM Hub
+	"slices"
 	"sort" // -- LLM Hub
+
 	// [LLM Hub END: 定价排序依赖导入] -- LLM Hub
 	"strings"
 
@@ -450,14 +452,29 @@ func updatePricing() {
 				pricing.BillingUsageSchema[key] = field
 			}
 			if pluginOK && plugin != nil && len(plugin.Meta.UsageExamples) > 0 {
-				pricing.BillingUsageExamples = make([]jsplugin.UsageExample, len(plugin.Meta.UsageExamples))
-				for index, example := range plugin.Meta.UsageExamples {
+				examples := make([]jsplugin.UsageExample, 0, len(plugin.Meta.UsageExamples))
+				for _, example := range plugin.Meta.UsageExamples {
+					valid := true
+					for key, val := range example.Facts {
+						if field, ok := effectiveSchema[key]; ok && len(field.Enum) > 0 {
+							if !slices.Contains(field.Enum, fmt.Sprint(val)) {
+								valid = false
+								break
+							}
+						}
+					}
+					if !valid {
+						continue
+					}
 					facts := make(map[string]any, len(example.Facts))
 					maps.Copy(facts, example.Facts)
-					pricing.BillingUsageExamples[index] = jsplugin.UsageExample{
+					examples = append(examples, jsplugin.UsageExample{
 						Label: example.Label,
 						Facts: facts,
-					}
+					})
+				}
+				if len(examples) > 0 {
+					pricing.BillingUsageExamples = examples
 				}
 			}
 		}
@@ -466,7 +483,7 @@ func updatePricing() {
 	}
 
 	// [LLM Hub BEGIN: 定价列表按模型权重稳定排序] -- LLM Hub
-	// 按 sort_order 排序：0 视为未设置排末尾；其余升序；同值按名称字母序
+	// 按 sort_order 排序：有效排序序号从 1 开始；0 视为未设置排末尾；同值按名称字母序升序
 	sort.SliceStable(pricingMap, func(i, j int) bool {
 		si, sj := pricingMap[i].SortOrder, pricingMap[j].SortOrder
 		if si == 0 && sj == 0 {

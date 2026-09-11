@@ -39,10 +39,15 @@ import { useStatus } from '@/hooks/use-status'
 import { getServerErrorMessageKey } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
+interface SignUpFormProps extends React.HTMLAttributes<HTMLFormElement> {
+  redirectTo?: string
+}
+
 export function SignUpForm({
   className,
+  redirectTo,
   ...props
-}: React.HTMLAttributes<HTMLFormElement>) {
+}: SignUpFormProps) {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   // [LLM Hub BEGIN: OIDC 自动拉起状态与计时器] -- LLM Hub
@@ -62,7 +67,7 @@ export function SignUpForm({
 
   const { status } = useStatus()
   // [LLM Hub BEGIN: 获取 OIDC 登录跳转方法] -- LLM Hub
-  const { handleOIDCLogin } = useOAuthLogin(status)
+  const { handleOIDCLogin } = useOAuthLogin(status, redirectTo)
   // [LLM Hub END: 获取 OIDC 登录跳转方法] -- LLM Hub
   const {
     isTurnstileEnabled,
@@ -140,23 +145,15 @@ export function SignUpForm({
     if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
 
     const params = new URLSearchParams(window.location.search)
-    const forceRedirect =
-      params.get('auto_oidc') === 'true' ||
-      localStorage.getItem('auto_oidc_redirect') === 'true'
+    // 注册页只在 URL 显式包含 auto_oidc=true 时才拉起自动跳转，避免无条件劫持普通注册表单
+    const forceRedirect = params.get('auto_oidc') === 'true'
+    if (!forceRedirect) return
 
-    const otherOAuthEnabled =
-      status?.github_oauth ||
-      status?.discord_oauth ||
-      status?.wechat_login ||
-      status?.linuxdo_oauth ||
-      status?.telegram_oauth
-
-    if (!forceRedirect && otherOAuthEnabled) return
-
-    autoRedirectTriggered.current = true
     setIsOidcRedirecting(true)
 
     oidcRedirectTimerRef.current = setTimeout(() => {
+      oidcRedirectTimerRef.current = null
+      autoRedirectTriggered.current = true
       handleOIDCLogin()
         .then((redirected) => {
           if (!redirected) {
@@ -174,8 +171,6 @@ export function SignUpForm({
       if (oidcRedirectTimerRef.current) {
         clearTimeout(oidcRedirectTimerRef.current)
         oidcRedirectTimerRef.current = null
-        setIsOidcRedirecting(false)
-        autoRedirectTriggered.current = false
       }
     }
   }, [status, handleOIDCLogin])

@@ -396,7 +396,12 @@ protocols.openai_video = {
     const providedResolution = req.resolution !== undefined ? req.resolution : req.metadata && req.metadata.resolution;
     if (providedResolution !== undefined && providedResolution !== "") {
       const resolution = String(providedResolution).toLowerCase();
-      if (resolution !== "720p" && resolution !== "1080p" && resolution !== "4k") throw new Error("resolution must be one of 720p, 1080p, or 4k");
+      const isLite = typeof ctx.model === "string" && ctx.model.includes("lite");
+      if (isLite) {
+        if (resolution !== "720p" && resolution !== "1080p") throw new Error("resolution must be one of 720p or 1080p");
+      } else {
+        if (resolution !== "720p" && resolution !== "1080p" && resolution !== "4k") throw new Error("resolution must be one of 720p, 1080p, or 4k");
+      }
     }
     if (hasInputReferenceFile) {
       req.images = [{ __fileRef: "request_file:input_reference", encoding: "base64", maxBytes: 20971520 }];

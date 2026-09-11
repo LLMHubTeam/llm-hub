@@ -1147,6 +1147,20 @@ func TestModelUsageSchemaOverrides(t *testing.T) {
 			},`,
 			errMsg: `enum must contain at least one value`,
 		},
+		{
+			name: "cannot change base field type",
+			overrides: `modelUsageSchemaOverrides: {
+				"model-lite": {seconds: {type: "boolean"}}
+			},`,
+			errMsg: `type "boolean" does not match base type "number"`,
+		},
+		{
+			name: "cannot change base field unit",
+			overrides: `modelUsageSchemaOverrides: {
+				"model-lite": {seconds: {type: "number", unit: "count"}}
+			},`,
+			errMsg: `unit "count" does not match base unit "second"`,
+		},
 	}
 
 	for _, tc := range invalidCases {
@@ -1154,7 +1168,7 @@ func TestModelUsageSchemaOverrides(t *testing.T) {
 			src := fmt.Sprintf(`export const meta = {
 				apiVersion: 1, key: "override-err", name: "Err", version: "1.0.0", author: {name: "Test"},
 				models: ["model-lite"], fetchMode: "per_task",
-				usageSchema: {resolution: {enum: ["720p", "1080p"]}},
+				usageSchema: {resolution: {enum: ["720p", "1080p"]}, seconds: {type: "number", unit: "second"}},
 				%s
 			};
 			export function buildSubmitRequest() { return {}; }

@@ -145,10 +145,11 @@ export function UserAuthForm({
 
     if (!forceRedirect && otherOAuthEnabled) return
 
-    autoRedirectTriggered.current = true
     setIsOidcRedirecting(true)
 
     oidcRedirectTimerRef.current = setTimeout(() => {
+      oidcRedirectTimerRef.current = null
+      autoRedirectTriggered.current = true
       handleOIDCLogin()
         .then((redirected) => {
           if (!redirected) {
@@ -166,8 +167,6 @@ export function UserAuthForm({
       if (oidcRedirectTimerRef.current) {
         clearTimeout(oidcRedirectTimerRef.current)
         oidcRedirectTimerRef.current = null
-        setIsOidcRedirecting(false)
-        autoRedirectTriggered.current = false
       }
     }
   }, [status, handleOIDCLogin])

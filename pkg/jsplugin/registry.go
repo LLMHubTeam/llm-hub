@@ -1418,6 +1418,12 @@ func normalizeV1Meta(meta *Meta) error {
 			} else if len(field.Enum) > 0 {
 				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q cannot declare enum for non-enum base field", model, name)
 			}
+			if field.Type != "" && field.Type != baseField.Type {
+				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q type %q does not match base type %q", model, name, field.Type, baseField.Type)
+			}
+			if field.Unit != "" && field.Unit != baseField.Unit {
+				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q unit %q does not match base unit %q", model, name, field.Unit, baseField.Unit)
+			}
 			if err := validateUsageFieldSchema(name, field); err != nil {
 				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q: %w", model, err)
 			}

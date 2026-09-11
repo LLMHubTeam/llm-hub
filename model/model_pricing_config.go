@@ -174,10 +174,10 @@ func GetModelPricingSnapshot(names []string) (*ModelPricingSnapshot, error) {
 		configured := modelPricingValues(values, name)
 		entry := ModelPricingEntry{ModelName: name, Version: ModelPricingVersion(configured), Configured: configured, Effective: effectiveModelPricing(values, name)}
 		if plugin, ok := generation.GetByModel(name); ok {
-			entry.UsageSchema = plugin.Meta.UsageSchema
+			entry.UsageSchema = plugin.Meta.EffectiveUsageSchema(name)
 		} else if target, ok := ResolveTaskModelAlias(generation, name); ok {
 			if plugin, ok := generation.Get(target.PluginKey); ok {
-				entry.UsageSchema = plugin.Meta.UsageSchema
+				entry.UsageSchema = plugin.Meta.EffectiveUsageSchema(target.Declared)
 			}
 		}
 		result.Entries = append(result.Entries, entry)

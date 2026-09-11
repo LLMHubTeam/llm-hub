@@ -26,9 +26,9 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
 	// https://docs.anthropic.com/en/docs/about-claude/models
-	"claude-sonnet-5":  `p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4`,
-	"claude-opus-5":    `p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10`,
-	"claude-fable-5":   `p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20`,
-	"claude-fable-5-1": `p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20`,
+	"claude-sonnet-5":  `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
+	"claude-opus-5":    `tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)`,
+	"claude-fable-5":   `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
+	"claude-fable-5-1": `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
 	// [LLM Hub END: Claude 5 系列官方定价表达式] -- LLM Hub
 }

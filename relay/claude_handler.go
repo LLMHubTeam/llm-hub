@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+
 	// [LLM Hub BEGIN: Claude 5 思考与推理导入] -- LLM Hub
 	"encoding/json"
 
@@ -107,10 +108,22 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 					request.MaxTokens = common.GetPointer[uint](1280)
 				}
 
-				// BudgetTokens 为 max_tokens 的 80%
+				percentage := model_setting.GetClaudeSettings().ThinkingAdapterBudgetTokensPercentage
+				if percentage <= 0 || percentage > 1.0 {
+					percentage = 0.8
+				}
+				budgetTokens := common.QuotaFromFloat(float64(*request.MaxTokens) * percentage)
+				if budgetTokens < 1024 {
+					budgetTokens = 1024
+				}
+				if maxT := int(*request.MaxTokens); budgetTokens >= maxT && maxT > 1024 {
+					budgetTokens = maxT - 1
+				}
+
+				// BudgetTokens 为 max_tokens 的 80%（通过安全转换与边界保护）
 				request.Thinking = &dto.Thinking{
 					Type:         "enabled",
-					BudgetTokens: common.GetPointer[int](int(float64(*request.MaxTokens) * model_setting.GetClaudeSettings().ThinkingAdapterBudgetTokensPercentage)),
+					BudgetTokens: common.GetPointer[int](budgetTokens),
 				}
 				request.Temperature = common.GetPointer[float64](1.0)
 			}

@@ -10,6 +10,11 @@ import { SignUpForm } from './components/sign-up-form'
 export function SignUp() {
   const { t } = useTranslation()
   const { status } = useStatus()
+  const search =
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search)
+      : null
+  const redirect = search?.get('redirect') ?? undefined
 
   return (
     <AuthLayout>
@@ -30,7 +35,7 @@ export function SignUp() {
           </p>
         </div>
 
-        <SignUpForm />
+        <SignUpForm redirectTo={redirect} />
 
         <TermsFooter
           variant='sign-up'

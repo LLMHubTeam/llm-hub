@@ -1,12 +1,14 @@
 package controller
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 
 	"github.com/gin-gonic/gin"
@@ -352,12 +354,17 @@ func enrichModels(models []*model.Model) error {
 
 // [LLM Hub BEGIN: 模型排序与批量重排接口] -- LLM Hub
 
+const maxReorderModelsLimit = 10000
+
 // GetAllModelsForReorder 获取所有模型用于排序（不分页）
 func GetAllModelsForReorder(c *gin.Context) {
-	modelsMeta, err := model.GetAllModels(0, 10000)
+	modelsMeta, err := model.GetAllModels(0, maxReorderModelsLimit)
 	if err != nil {
 		common.ApiError(c, err)
 		return
+	}
+	if len(modelsMeta) >= maxReorderModelsLimit {
+		logger.LogWarn(c.Request.Context(), fmt.Sprintf("GetAllModelsForReorder: model count reached limit %d, please check if pagination is needed", maxReorderModelsLimit))
 	}
 	if err := enrichModels(modelsMeta); err != nil {
 		common.ApiError(c, err)
@@ -402,6 +409,7 @@ func ReorderModels(c *gin.Context) {
 		return
 	}
 	model.RefreshPricing()
+	recordManageAudit(c, "model.reorder", map[string]any{"count": len(req.Items)})
 	common.ApiSuccess(c, nil)
 }
 
