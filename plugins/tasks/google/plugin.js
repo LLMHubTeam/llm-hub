@@ -207,6 +207,17 @@ export function parseSubmitResponse(ctx, resp) {
   if (!String(body.name || "").trim()) throw new Error("missing operation name");
   const result = { taskId: utils.base64URL(body.name), taskData: body };
   if (body.done && !(body.error && body.error.message)) {
+    // [LLM Hub BEGIN: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
+    const submitResp = body.response || {};
+    if (submitResp.raiMediaFilteredCount > 0) {
+      const submitReason =
+        Array.isArray(submitResp.raiMediaFilteredReasons) && submitResp.raiMediaFilteredReasons.length > 0
+          ? submitResp.raiMediaFilteredReasons[0]
+          : "videos were filtered out due to Google's Responsible AI practices";
+      result.immediate = { taskId: result.taskId, status: "FAILURE", progress: "100%", reason: submitReason };
+      return result;
+    }
+    // [LLM Hub END: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
     const videos = ((body.response || {}).generateVideoResponse || {}).generatedVideos || [];
     const uri = videos.length && videos[0].video ? videos[0].video.uri || "" : "";
     result.immediate = { taskId: result.taskId, status: "SUCCESS", progress: "100%", remoteUrl: uri };
@@ -243,6 +254,16 @@ export function parseTaskResult(ctx, body) {
   // unrecognized.
   if (!body || typeof body !== "object" || !String(body.name || "").trim()) return { status: "UNKNOWN", reason: "unrecognized operation state" };
   if (body.done !== true) return { status: "IN_PROGRESS", progress: "50%" };
+  // [LLM Hub BEGIN: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
+  const resp = body.response || {};
+  if (resp.raiMediaFilteredCount > 0) {
+    const reason =
+      Array.isArray(resp.raiMediaFilteredReasons) && resp.raiMediaFilteredReasons.length > 0
+        ? resp.raiMediaFilteredReasons[0]
+        : "videos were filtered out due to Google's Responsible AI practices";
+    return { status: "FAILURE", progress: "100%", reason: reason };
+  }
+  // [LLM Hub END: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
   const videos = ((body.response || {}).generateVideoResponse || {}).generatedVideos || [];
   const uri = videos.length && videos[0].video ? videos[0].video.uri || "" : "";
   return { taskId: utils.base64URL(body.name || ""), status: "SUCCESS", progress: "100%", remoteUrl: uri };

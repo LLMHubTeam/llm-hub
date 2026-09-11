@@ -241,6 +241,16 @@ export function parseTaskResult(ctx, body) {
   // unrecognized.
   if (!body || typeof body !== "object" || !String(body.name || "").trim()) return { status: "UNKNOWN", reason: "unrecognized operation state" };
   if (body.done !== true) return { status: "IN_PROGRESS", progress: "50%" };
+  // [LLM Hub BEGIN: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
+  const resp = body.response || {};
+  if (resp.raiMediaFilteredCount > 0) {
+    const reason =
+      Array.isArray(resp.raiMediaFilteredReasons) && resp.raiMediaFilteredReasons.length > 0
+        ? resp.raiMediaFilteredReasons[0]
+        : "videos were filtered out due to Google's Responsible AI practices";
+    return { status: "FAILURE", progress: "100%", reason: reason };
+  }
+  // [LLM Hub END: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
   const url = dataVideo(body.response || {});
   return { status: "SUCCESS", progress: "100%", url: url, remoteUrl: url };
 }
