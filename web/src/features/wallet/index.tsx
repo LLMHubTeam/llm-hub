@@ -125,12 +125,20 @@ export function Wallet(props: WalletProps) {
       topupAmountInitializedRef.current = true
       const minTopup = getMinTopupAmount(topupInfo)
       setTopupAmount(minTopup)
+      // [LLM Hub BEGIN: 初始加载高亮匹配最小充值预设卡片] -- LLM Hub
+      const matchingPreset = presetAmounts.find(
+        (p) => Math.abs(p.value - minTopup) < 1e-4
+      )
+      if (matchingPreset) {
+        setSelectedPreset(matchingPreset.value)
+      }
+      // [LLM Hub END: 初始加载高亮匹配最小充值预设卡片] -- LLM Hub
 
       // Calculate initial payment amount with default payment type
       const defaultPaymentType = getDefaultPaymentType(topupInfo)
       calculatePaymentAmount(minTopup, defaultPaymentType)
     }
-  }, [topupInfo, calculatePaymentAmount])
+  }, [topupInfo, calculatePaymentAmount, presetAmounts])
 
   // Get current payment type (selected or default)
   const getCurrentPaymentType = useCallback(() => {
@@ -147,7 +155,14 @@ export function Wallet(props: WalletProps) {
   // Handle topup amount change
   const handleTopupAmountChange = (amount: number) => {
     setTopupAmount(amount)
-    setSelectedPreset(null)
+    // [LLM Hub BEGIN: 充值金额变更智能匹配预设卡片] -- LLM Hub
+    // 原上游代码:
+    // setSelectedPreset(null)
+    const matchingPreset = presetAmounts.find(
+      (p) => Math.abs(p.value - amount) < 1e-4
+    )
+    setSelectedPreset(matchingPreset ? matchingPreset.value : null)
+    // [LLM Hub END: 充值金额变更智能匹配预设卡片] -- LLM Hub
     calculatePaymentAmount(amount, getCurrentPaymentType())
   }
 
