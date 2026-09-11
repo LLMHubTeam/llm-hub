@@ -416,6 +416,23 @@ func (g *RoutingGeneration) GetByModel(model string) (*LoadedPlugin, bool) {
 	return plugin, ok
 }
 
+// [LLM Hub BEGIN: 路由生成代支持按模型查询有效用量架构] -- LLM Hub
+// GetUsageSchemaForModel returns the effective usage schema for model by
+// delegating to the owning plugin's EffectiveUsageSchema. If model is not found,
+// nil is returned.
+func (g *RoutingGeneration) GetUsageSchemaForModel(model string) map[string]UsageFieldSchema {
+	if g == nil || model == "" {
+		return nil
+	}
+	plugin, ok := g.GetByModel(model)
+	if !ok {
+		return nil
+	}
+	return plugin.Meta.EffectiveUsageSchema(model)
+}
+
+// [LLM Hub END: 路由生成代支持按模型查询有效用量架构] -- LLM Hub
+
 // CanonicalModel returns the declared spelling for model. An exact byModel
 // hit wins and returns the input unchanged; otherwise the ASCII-folded
 // index is consulted. Miss and nil-receiver return ("", false).

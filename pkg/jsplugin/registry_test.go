@@ -1058,3 +1058,114 @@ func TestPluginDisplayMetadata(t *testing.T) {
 		})
 	}
 }
+
+// [LLM Hub BEGIN: 插件模型级用量架构覆盖测试] -- LLM Hub
+func TestModelUsageSchemaOverrides(t *testing.T) {
+	validSource := `export const meta = {
+		apiVersion: 1,
+		key: "override-test",
+		name: "Override Test",
+		version: "1.0.0",
+		author: {name: "Test"},
+		models: ["model-full", "model-lite"],
+		fetchMode: "per_task",
+		usageSchema: {
+			seconds: {type: "number", unit: "second", description: {en: "Seconds"}},
+			resolution: {
+				enum: ["720p", "1080p", "4k"],
+				enumLabels: {"720p": {en: "720p"}, "1080p": {en: "1080p"}, "4k": {en: "4k"}},
+				description: {en: "Resolution"}
+			}
+		},
+		modelUsageSchemaOverrides: {
+			"model-lite": {
+				resolution: {enum: ["720p", "1080p"]}
+			}
+		}
+	};
+	export function buildSubmitRequest() { return {}; }
+	export function parseSubmitResponse() { return {}; }
+	export function buildQueryRequest() { return {}; }
+	export function parseTaskResult() { return {}; }
+	`
+
+	loaded, err := CompilePlugin(validSource, Options{})
+	require.NoError(t, err)
+
+	// Full model sees base schema with 4k
+	fullSchema := loaded.Meta.EffectiveUsageSchema("model-full")
+	require.NotNil(t, fullSchema)
+	require.Equal(t, []string{"720p", "1080p", "4k"}, fullSchema["resolution"].Enum)
+	assert.Equal(t, "Resolution", fullSchema["resolution"].Description["en"])
+	assert.Equal(t, "4k", fullSchema["resolution"].EnumLabels["4k"]["en"])
+
+	// Lite model sees overridden schema with inherited description and labels
+	liteSchema := loaded.Meta.EffectiveUsageSchema("model-lite")
+	require.NotNil(t, liteSchema)
+	assert.Equal(t, []string{"720p", "1080p"}, liteSchema["resolution"].Enum)
+	assert.Equal(t, "Resolution", liteSchema["resolution"].Description["en"])
+	assert.Equal(t, "1080p", liteSchema["resolution"].EnumLabels["1080p"]["en"])
+	assert.NotContains(t, liteSchema["resolution"].Enum, "4k")
+
+	// Cloned meta preserves overrides independently
+	cloned := cloneMeta(loaded.Meta)
+	require.Contains(t, cloned.ModelUsageSchemaOverrides, "model-lite")
+	delete(cloned.ModelUsageSchemaOverrides, "model-lite")
+	assert.Contains(t, loaded.Meta.ModelUsageSchemaOverrides, "model-lite")
+
+	// Invalid cases
+	invalidCases := []struct {
+		name      string
+		overrides string
+		errMsg    string
+	}{
+		{
+			name: "undeclared model",
+			overrides: `modelUsageSchemaOverrides: {
+				"unknown-model": {resolution: {enum: ["720p"]}}
+			},`,
+			errMsg: `model "unknown-model" is not declared in plugin meta models`,
+		},
+		{
+			name: "undeclared field",
+			overrides: `modelUsageSchemaOverrides: {
+				"model-lite": {unknownField: {type: "number", unit: "second"}}
+			},`,
+			errMsg: `field "unknownField" is not declared in plugin meta usageSchema`,
+		},
+		{
+			name: "enum value outside base enum",
+			overrides: `modelUsageSchemaOverrides: {
+				"model-lite": {resolution: {enum: ["720p", "8k"]}}
+			},`,
+			errMsg: `enum value "8k" is not declared in base enum`,
+		},
+		{
+			name: "empty enum for enum base field",
+			overrides: `modelUsageSchemaOverrides: {
+				"model-lite": {resolution: {enum: []}}
+			},`,
+			errMsg: `enum must contain at least one value`,
+		},
+	}
+
+	for _, tc := range invalidCases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := fmt.Sprintf(`export const meta = {
+				apiVersion: 1, key: "override-err", name: "Err", version: "1.0.0", author: {name: "Test"},
+				models: ["model-lite"], fetchMode: "per_task",
+				usageSchema: {resolution: {enum: ["720p", "1080p"]}},
+				%s
+			};
+			export function buildSubmitRequest() { return {}; }
+			export function parseSubmitResponse() { return {}; }
+			export function buildQueryRequest() { return {}; }
+			export function parseTaskResult() { return {}; }`, tc.overrides)
+			_, err := CompilePlugin(src, Options{})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.errMsg)
+		})
+	}
+}
+
+// [LLM Hub END: 插件模型级用量架构覆盖测试] -- LLM Hub

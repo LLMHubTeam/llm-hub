@@ -979,6 +979,73 @@ export function extractUsage(ctx) {
 	assert.Equal(t, map[string]float64{"legacy_multiplier": 2}, ratios)
 }
 
+// [LLM Hub BEGIN: 任务适配器模型级用量架构覆盖测试] -- LLM Hub
+func TestTaskAdaptorEnforcesModelUsageSchemaOverrides(t *testing.T) {
+	source := `
+export const meta = {
+  apiVersion: 1, key: "adaptor-override", name: "Adaptor Override", version: "1.0.0",
+  author: {name: "Test"}, models: ["model-full", "model-lite"], fetchMode: "per_task",
+  usageSchema: {
+    seconds: {type: "number", unit: "second"},
+    resolution: {enum: ["720p", "1080p", "4k"]}
+  },
+  modelUsageSchemaOverrides: {
+    "model-lite": {
+      resolution: {enum: ["720p", "1080p"]}
+    }
+  }
+};
+export function buildSubmitRequest(ctx) { return {url: ctx.baseUrl + "/submit"}; }
+export function parseSubmitResponse() { return {taskId: "task"}; }
+export function buildQueryRequest(ctx) { return {url: ctx.baseUrl + "/query"}; }
+export function parseTaskResult() { return {status: "SUCCESS"}; }
+export function extractUsage(ctx) {
+  return {seconds: 8, resolution: ctx.requestBody.resolution};
+}
+`
+	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
+	require.NoError(t, err)
+	adaptor := New(plugin)
+
+	makeContext := func(model, resolution string) (*gin.Context, *relaycommon.RelayInfo) {
+		info := &relaycommon.RelayInfo{
+			OriginModelName: model,
+			ChannelMeta: &relaycommon.ChannelMeta{
+				ChannelBaseUrl:    "https://provider.example",
+				UpstreamModelName: model,
+			},
+			TaskRelayInfo: &relaycommon.TaskRelayInfo{},
+		}
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/submit", nil)
+		c.Set("task_request", map[string]any{"model": model, "resolution": resolution})
+		return c, info
+	}
+
+	// 1. Full model accepts 4k
+	c1, info1 := makeContext("model-full", "4k")
+	require.Nil(t, adaptor.ValidateRequestAndSetAction(c1, info1))
+	facts1, err := adaptor.ExtractUsageFactsValidated(c1, info1)
+	require.NoError(t, err)
+	assert.Equal(t, "4k", facts1["resolution"])
+
+	// 2. Lite model rejects 4k
+	c2, info2 := makeContext("model-lite", "4k")
+	require.Nil(t, adaptor.ValidateRequestAndSetAction(c2, info2))
+	_, err = adaptor.ExtractUsageFactsValidated(c2, info2)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "plugin usage enum is not an allowed value")
+
+	// 3. Lite model accepts 1080p
+	c3, info3 := makeContext("model-lite", "1080p")
+	require.Nil(t, adaptor.ValidateRequestAndSetAction(c3, info3))
+	facts3, err := adaptor.ExtractUsageFactsValidated(c3, info3)
+	require.NoError(t, err)
+	assert.Equal(t, "1080p", facts3["resolution"])
+}
+
+// [LLM Hub END: 任务适配器模型级用量架构覆盖测试] -- LLM Hub
+
 func TestTaskAdaptorAcceptsNormalizedLegacyTokenCounters(t *testing.T) {
 	source := `
 export const meta = {apiVersion:1,key:"normalized-tokens",name:"Normalized Tokens",version:"1.0.0",author:{name:"Test"},models:["m"],fetchMode:"per_task"};

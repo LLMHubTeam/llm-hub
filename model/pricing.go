@@ -385,15 +385,59 @@ func updatePricing() {
 				}
 			}
 		}
-		plugin, ok := pluginGeneration.GetByModel(model)
-		if !ok {
+		// [LLM Hub BEGIN: 任务模型用量架构解析支持模型级覆盖与别名继承] -- LLM Hub
+		// 原上游代码:
+		// plugin, ok := pluginGeneration.GetByModel(model)
+		// if !ok {
+		// 	if target, resolved := ResolveTaskModelAlias(pluginGeneration, model); resolved {
+		// 		plugin, ok = pluginGeneration.Get(target.PluginKey)
+		// 	}
+		// }
+		// if ok && plugin != nil && len(plugin.Meta.UsageSchema) > 0 {
+		// 	pricing.BillingUsageSchema = make(map[string]jsplugin.UsageFieldSchema, len(plugin.Meta.UsageSchema))
+		// 	for key, field := range plugin.Meta.UsageSchema {
+		// 		field.Enum = append([]string(nil), field.Enum...)
+		// 		field.Description = maps.Clone(field.Description)
+		// 		if field.EnumLabels != nil {
+		// 			labels := make(map[string]jsplugin.LocalizedText, len(field.EnumLabels))
+		// 			for value, label := range field.EnumLabels {
+		// 				labels[value] = maps.Clone(label)
+		// 			}
+		// 			field.EnumLabels = labels
+		// 		}
+		// 		pricing.BillingUsageSchema[key] = field
+		// 	}
+		// 	if len(plugin.Meta.UsageExamples) > 0 {
+		// 		pricing.BillingUsageExamples = make([]jsplugin.UsageExample, len(plugin.Meta.UsageExamples))
+		// 		for index, example := range plugin.Meta.UsageExamples {
+		// 			facts := make(map[string]any, len(example.Facts))
+		// 			maps.Copy(facts, example.Facts)
+		// 			pricing.BillingUsageExamples[index] = jsplugin.UsageExample{
+		// 				Label: example.Label,
+		// 				Facts: facts,
+		// 			}
+		// 		}
+		// 	}
+		// }
+		plugin, pluginOK := pluginGeneration.GetByModel(model)
+		effectiveSchema := pluginGeneration.GetUsageSchemaForModel(model)
+		if effectiveSchema == nil {
 			if target, resolved := ResolveTaskModelAlias(pluginGeneration, model); resolved {
-				plugin, ok = pluginGeneration.Get(target.PluginKey)
+				effectiveSchema = pluginGeneration.GetUsageSchemaForModel(target.Declared)
+				if aliasPlugin, aliasOK := pluginGeneration.Get(target.PluginKey); aliasOK && aliasPlugin != nil {
+					if effectiveSchema == nil {
+						effectiveSchema = aliasPlugin.Meta.EffectiveUsageSchema(target.Declared)
+					}
+					if !pluginOK {
+						plugin = aliasPlugin
+						pluginOK = true
+					}
+				}
 			}
 		}
-		if ok && plugin != nil && len(plugin.Meta.UsageSchema) > 0 {
-			pricing.BillingUsageSchema = make(map[string]jsplugin.UsageFieldSchema, len(plugin.Meta.UsageSchema))
-			for key, field := range plugin.Meta.UsageSchema {
+		if len(effectiveSchema) > 0 {
+			pricing.BillingUsageSchema = make(map[string]jsplugin.UsageFieldSchema, len(effectiveSchema))
+			for key, field := range effectiveSchema {
 				field.Enum = append([]string(nil), field.Enum...)
 				field.Description = maps.Clone(field.Description)
 				if field.EnumLabels != nil {
@@ -405,7 +449,7 @@ func updatePricing() {
 				}
 				pricing.BillingUsageSchema[key] = field
 			}
-			if len(plugin.Meta.UsageExamples) > 0 {
+			if pluginOK && plugin != nil && len(plugin.Meta.UsageExamples) > 0 {
 				pricing.BillingUsageExamples = make([]jsplugin.UsageExample, len(plugin.Meta.UsageExamples))
 				for index, example := range plugin.Meta.UsageExamples {
 					facts := make(map[string]any, len(example.Facts))
@@ -417,6 +461,7 @@ func updatePricing() {
 				}
 			}
 		}
+		// [LLM Hub END: 任务模型用量架构解析支持模型级覆盖与别名继承] -- LLM Hub
 		pricingMap = append(pricingMap, pricing)
 	}
 

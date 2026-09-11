@@ -44,6 +44,25 @@ export const meta = {
     { label: "8s × 4k", facts: { seconds: 8, resolution: "4k" } },
     { label: "4s × 720p", facts: { seconds: 4, resolution: "720p" } },
   ],
+  // [LLM Hub BEGIN: 谷歌任务插件 veo-3.1-lite 模型用量架构覆盖] -- LLM Hub
+  // Lite models only support 720p and 1080p output; 4k is not available.
+  modelUsageSchemaOverrides: {
+    "veo-3.1-lite-generate-001": {
+      resolution: {
+        enum: ["720p", "1080p"],
+        enumLabels: { "720p": { en: "720p", zh: "720p" }, "1080p": { en: "1080p", zh: "1080p" } },
+        description: { en: "Output video resolution", zh: "输出视频分辨率" },
+      },
+    },
+    "veo-3.1-lite-generate-preview": {
+      resolution: {
+        enum: ["720p", "1080p"],
+        enumLabels: { "720p": { en: "720p", zh: "720p" }, "1080p": { en: "1080p", zh: "1080p" } },
+        description: { en: "Output video resolution", zh: "输出视频分辨率" },
+      },
+    },
+  },
+  // [LLM Hub END: 谷歌任务插件 veo-3.1-lite 模型用量架构覆盖] -- LLM Hub
   protocols: [{ name: "openai_responses", supports: ["stream", "sync", "background"] }, "openai_video"],
 };
 

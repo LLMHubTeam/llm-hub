@@ -362,17 +362,37 @@ func UpdateOption(c *gin.Context) {
 		generation := jsplugin.DefaultRegistry.Generation()
 		for _, modelName := range models {
 			expression := expressions[modelName]
-			if plugin, ok := generation.GetByModel(modelName); ok {
-				err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+			// [LLM Hub BEGIN: 任务模型表达式冒烟测试支持模型级架构覆盖] -- LLM Hub
+			// 原上游代码:
+			// if plugin, ok := generation.GetByModel(modelName); ok {
+			// 	err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+			// } else if target, resolved := model.ResolveTaskModelAlias(generation, modelName); resolved {
+			// 	if plugin, ok := generation.Get(target.PluginKey); ok {
+			// 		err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+			// 	} else {
+			// 		err = billing_setting.SmokeTestExpr(expression)
+			// 	}
+			// } else {
+			// 	err = billing_setting.SmokeTestExpr(expression)
+			// }
+			if schema := generation.GetUsageSchemaForModel(modelName); schema != nil {
+				err = billing_setting.SmokeTestTaskExpr(expression, schema)
 			} else if target, resolved := model.ResolveTaskModelAlias(generation, modelName); resolved {
-				if plugin, ok := generation.Get(target.PluginKey); ok {
-					err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+				aliasSchema := generation.GetUsageSchemaForModel(target.Declared)
+				if aliasSchema == nil {
+					if plugin, ok := generation.Get(target.PluginKey); ok {
+						aliasSchema = plugin.Meta.EffectiveUsageSchema(target.Declared)
+					}
+				}
+				if aliasSchema != nil {
+					err = billing_setting.SmokeTestTaskExpr(expression, aliasSchema)
 				} else {
 					err = billing_setting.SmokeTestExpr(expression)
 				}
 			} else {
 				err = billing_setting.SmokeTestExpr(expression)
 			}
+			// [LLM Hub END: 任务模型表达式冒烟测试支持模型级架构覆盖] -- LLM Hub
 			if err != nil {
 				common.ApiErrorMsg(c, fmt.Sprintf("模型 %s 的计费表达式无效: %v", modelName, err))
 				return

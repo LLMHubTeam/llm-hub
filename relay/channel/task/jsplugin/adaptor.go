@@ -172,7 +172,11 @@ func (a *TaskAdaptor) ExtractUsageFactsValidated(c *gin.Context, info *relaycomm
 	if !ok {
 		return nil, fmt.Errorf("plugin usage hook must return an object")
 	}
-	if _, err = a.validatedUsageRatios(facts); err != nil {
+	// [LLM Hub BEGIN: 用量事实校验传入中继信息以匹配模型级架构] -- LLM Hub
+	// 原上游代码:
+	// if _, err = a.validatedUsageRatios(facts); err != nil {
+	if _, err = a.validatedUsageRatios(facts, info); err != nil {
+		// [LLM Hub END: 用量事实校验传入中继信息以匹配模型级架构] -- LLM Hub
 		return nil, err
 	}
 	return facts, nil
@@ -1312,7 +1316,11 @@ func (a *TaskAdaptor) usageRatios(ctx context.Context, hook string, args ...any)
 		logger.LogDebug(ctx, "task_plugin subsystem=adaptor event=usage_hook_failed plugin=%q hook=%q reason=result_not_object elapsed_ms=%d", a.plugin.Meta.Key, hook, time.Since(started).Milliseconds())
 		return nil, fmt.Errorf("plugin usage hook must return an object")
 	}
-	ratios, err := a.validatedUsageRatios(facts)
+	// [LLM Hub BEGIN: 异步用量钩子校验传入中继信息以匹配模型级架构] -- LLM Hub
+	// 原上游代码:
+	// ratios, err := a.validatedUsageRatios(facts)
+	ratios, err := a.validatedUsageRatios(facts, a.info)
+	// [LLM Hub END: 异步用量钩子校验传入中继信息以匹配模型级架构] -- LLM Hub
 	if err != nil {
 		logger.LogDebug(ctx, "task_plugin subsystem=adaptor event=usage_hook_failed plugin=%q hook=%q reason=invalid_usage elapsed_ms=%d", a.plugin.Meta.Key, hook, time.Since(started).Milliseconds())
 		return nil, err
@@ -1329,15 +1337,72 @@ func (a *TaskAdaptor) usageRatios(ctx context.Context, hook string, args ...any)
 	return ratios, nil
 }
 
+// [LLM Hub BEGIN: 任务适配器支持模型级有效用量架构解析与请求递归校验] -- LLM Hub
+// 原上游代码:
+//
+//	func (a *TaskAdaptor) validateResolvedUsageRequest(request any) error {
+//		return a.validateResolvedUsageValue(jsonValue(request))
+//	}
+//
+//	func (a *TaskAdaptor) validateResolvedUsageValue(value any) error {
+//		switch typed := value.(type) {
+//		case map[string]any:
+//			for key, item := range typed {
+//				if schema, declared := a.plugin.Meta.UsageSchema[key]; declared {
+//					if _, err := validateUsageValue(item, schema, true); err != nil {
+//						return err
+//					}
+//				} else if limit, canonical := canonicalUsageLimit(key); canonical {
+//					if err := validateUsageLimit(item, limit, true); err != nil {
+//						return err
+//					}
+//				}
+//				if err := a.validateResolvedUsageValue(item); err != nil {
+//					return err
+//				}
+//			}
+//		case []any:
+//			for _, item := range typed {
+//				if err := a.validateResolvedUsageValue(item); err != nil {
+//					return err
+//				}
+//			}
+//		}
+//		return nil
+//	}
+func (a *TaskAdaptor) effectiveUsageSchema(info *relaycommon.RelayInfo) map[string]pluginruntime.UsageFieldSchema {
+	if a.plugin == nil {
+		return nil
+	}
+	model := ""
+	if info != nil {
+		model = info.GetUpstreamModelName()
+		if model == "" {
+			model = info.OriginModelName
+		}
+	}
+	if model == "" && a.info != nil {
+		model = a.info.GetUpstreamModelName()
+		if model == "" {
+			model = a.info.OriginModelName
+		}
+	}
+	return a.plugin.Meta.EffectiveUsageSchema(model)
+}
+
 func (a *TaskAdaptor) validateResolvedUsageRequest(request any) error {
 	return a.validateResolvedUsageValue(jsonValue(request))
 }
 
 func (a *TaskAdaptor) validateResolvedUsageValue(value any) error {
+	return a.validateResolvedUsageValueWithSchema(value, a.effectiveUsageSchema(a.info))
+}
+
+func (a *TaskAdaptor) validateResolvedUsageValueWithSchema(value any, schemaMap map[string]pluginruntime.UsageFieldSchema) error {
 	switch typed := value.(type) {
 	case map[string]any:
 		for key, item := range typed {
-			if schema, declared := a.plugin.Meta.UsageSchema[key]; declared {
+			if schema, declared := schemaMap[key]; declared {
 				if _, err := validateUsageValue(item, schema, true); err != nil {
 					return err
 				}
@@ -1346,13 +1411,13 @@ func (a *TaskAdaptor) validateResolvedUsageValue(value any) error {
 					return err
 				}
 			}
-			if err := a.validateResolvedUsageValue(item); err != nil {
+			if err := a.validateResolvedUsageValueWithSchema(item, schemaMap); err != nil {
 				return err
 			}
 		}
 	case []any:
 		for _, item := range typed {
-			if err := a.validateResolvedUsageValue(item); err != nil {
+			if err := a.validateResolvedUsageValueWithSchema(item, schemaMap); err != nil {
 				return err
 			}
 		}
@@ -1360,10 +1425,21 @@ func (a *TaskAdaptor) validateResolvedUsageValue(value any) error {
 	return nil
 }
 
-func (a *TaskAdaptor) validatedUsageRatios(facts map[string]any) (map[string]float64, error) {
+// [LLM Hub END: 任务适配器支持模型级有效用量架构解析与请求递归校验] -- LLM Hub
+
+// [LLM Hub BEGIN: 任务适配器用量比率校验基于有效架构] -- LLM Hub
+// 原上游代码:
+//
+//	func (a *TaskAdaptor) validatedUsageRatios(facts map[string]any) (map[string]float64, error) {
+//		ratios := make(map[string]float64)
+//		for key, value := range facts {
+//			if schema, declared := a.plugin.Meta.UsageSchema[key]; declared {
+func (a *TaskAdaptor) validatedUsageRatios(facts map[string]any, info *relaycommon.RelayInfo) (map[string]float64, error) {
 	ratios := make(map[string]float64)
+	schemaMap := a.effectiveUsageSchema(info)
 	for key, value := range facts {
-		if schema, declared := a.plugin.Meta.UsageSchema[key]; declared {
+		if schema, declared := schemaMap[key]; declared {
+			// [LLM Hub END: 任务适配器用量比率校验基于有效架构] -- LLM Hub
 			number, err := validateUsageValue(value, schema, false)
 			if err != nil {
 				return nil, err
@@ -1405,10 +1481,18 @@ func (a *TaskAdaptor) validatedCompletionUsageFacts(facts any) (map[string]any, 
 	if !ok {
 		return nil, fmt.Errorf("plugin usage hook must return an object")
 	}
+	// [LLM Hub BEGIN: 任务完成用量事实校验基于有效架构] -- LLM Hub
+	// 原上游代码:
+	// validated := make(map[string]any, len(values))
+	// for key, value := range values {
+	// 	validated[key] = value
+	// 	if schema, declared := a.plugin.Meta.UsageSchema[key]; declared {
+	schemaMap := a.effectiveUsageSchema(a.info)
 	validated := make(map[string]any, len(values))
 	for key, value := range values {
 		validated[key] = value
-		if schema, declared := a.plugin.Meta.UsageSchema[key]; declared {
+		if schema, declared := schemaMap[key]; declared {
+			// [LLM Hub END: 任务完成用量事实校验基于有效架构] -- LLM Hub
 			number, err := validateUsageValue(value, schema, false)
 			if err != nil {
 				return nil, err

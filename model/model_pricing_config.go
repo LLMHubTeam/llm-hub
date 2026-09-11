@@ -227,17 +227,37 @@ func ValidateModelPricing(name string, values PricingValues) error {
 			}
 			generation := jsplugin.DefaultRegistry.Generation()
 			var err error
-			if plugin, ok := generation.GetByModel(name); ok {
-				err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+			// [LLM Hub BEGIN: 模型计费配置验证支持模型级架构覆盖] -- LLM Hub
+			// 原上游代码:
+			// if plugin, ok := generation.GetByModel(name); ok {
+			// 	err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+			// } else if target, resolved := ResolveTaskModelAlias(generation, name); resolved {
+			// 	if plugin, ok := generation.Get(target.PluginKey); ok {
+			// 		err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+			// 	} else {
+			// 		err = billing_setting.SmokeTestExpr(expression)
+			// 	}
+			// } else {
+			// 	err = billing_setting.SmokeTestExpr(expression)
+			// }
+			if schema := generation.GetUsageSchemaForModel(name); schema != nil {
+				err = billing_setting.SmokeTestTaskExpr(expression, schema)
 			} else if target, resolved := ResolveTaskModelAlias(generation, name); resolved {
-				if plugin, ok := generation.Get(target.PluginKey); ok {
-					err = billing_setting.SmokeTestTaskExpr(expression, plugin.Meta.UsageSchema)
+				aliasSchema := generation.GetUsageSchemaForModel(target.Declared)
+				if aliasSchema == nil {
+					if plugin, ok := generation.Get(target.PluginKey); ok {
+						aliasSchema = plugin.Meta.EffectiveUsageSchema(target.Declared)
+					}
+				}
+				if aliasSchema != nil {
+					err = billing_setting.SmokeTestTaskExpr(expression, aliasSchema)
 				} else {
 					err = billing_setting.SmokeTestExpr(expression)
 				}
 			} else {
 				err = billing_setting.SmokeTestExpr(expression)
 			}
+			// [LLM Hub END: 模型计费配置验证支持模型级架构覆盖] -- LLM Hub
 			if err != nil {
 				return fmt.Errorf("model %s: %w", name, err)
 			}

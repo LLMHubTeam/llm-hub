@@ -78,27 +78,54 @@ func (t *LocalizedText) UnmarshalJSON(data []byte) error {
 	}
 }
 
+// [LLM Hub BEGIN: 插件元数据支持模型级用量架构覆盖] -- LLM Hub
+// 原上游代码:
+//
+//	type Meta struct {
+//		SortPriority  int                         `json:"sortPriority,omitempty"`
+//		Website       string                      `json:"website,omitempty"`
+//		APIVersion    int                         `json:"apiVersion"`
+//		Key           string                      `json:"key"`
+//		Name          string                      `json:"name"`
+//		Icon          string                      `json:"icon,omitempty"`
+//		Description   LocalizedText               `json:"description,omitempty"`
+//		Version       string                      `json:"version"`
+//		Author        AuthorMeta                  `json:"author"`
+//		BaseURL       string                      `json:"baseUrl,omitempty"`
+//		ChannelTypes  []int                       `json:"channelTypes,omitempty"`
+//		Models        []string                    `json:"models"`
+//		FetchMode     string                      `json:"fetchMode"`
+//		AllowedHosts  []string                    `json:"allowedHosts"`
+//		Routes        []Route                     `json:"routes"`
+//		Protocols     []ProtocolClaim             `json:"protocols"`
+//		UsageSchema   map[string]UsageFieldSchema `json:"usageSchema,omitempty"`
+//		UsageExamples []UsageExample              `json:"usageExamples,omitempty"`
+//		Auth          AuthMeta                    `json:"auth"`
+//	}
 type Meta struct {
-	SortPriority  int                         `json:"sortPriority,omitempty"`
-	Website       string                      `json:"website,omitempty"`
-	APIVersion    int                         `json:"apiVersion"`
-	Key           string                      `json:"key"`
-	Name          string                      `json:"name"`
-	Icon          string                      `json:"icon,omitempty"`
-	Description   LocalizedText               `json:"description,omitempty"`
-	Version       string                      `json:"version"`
-	Author        AuthorMeta                  `json:"author"`
-	BaseURL       string                      `json:"baseUrl,omitempty"`
-	ChannelTypes  []int                       `json:"channelTypes,omitempty"`
-	Models        []string                    `json:"models"`
-	FetchMode     string                      `json:"fetchMode"`
-	AllowedHosts  []string                    `json:"allowedHosts"`
-	Routes        []Route                     `json:"routes"`
-	Protocols     []ProtocolClaim             `json:"protocols"`
-	UsageSchema   map[string]UsageFieldSchema `json:"usageSchema,omitempty"`
-	UsageExamples []UsageExample              `json:"usageExamples,omitempty"`
-	Auth          AuthMeta                    `json:"auth"`
+	SortPriority              int                                    `json:"sortPriority,omitempty"`
+	Website                   string                                 `json:"website,omitempty"`
+	APIVersion                int                                    `json:"apiVersion"`
+	Key                       string                                 `json:"key"`
+	Name                      string                                 `json:"name"`
+	Icon                      string                                 `json:"icon,omitempty"`
+	Description               LocalizedText                          `json:"description,omitempty"`
+	Version                   string                                 `json:"version"`
+	Author                    AuthorMeta                             `json:"author"`
+	BaseURL                   string                                 `json:"baseUrl,omitempty"`
+	ChannelTypes              []int                                  `json:"channelTypes,omitempty"`
+	Models                    []string                               `json:"models"`
+	FetchMode                 string                                 `json:"fetchMode"`
+	AllowedHosts              []string                               `json:"allowedHosts"`
+	Routes                    []Route                                `json:"routes"`
+	Protocols                 []ProtocolClaim                        `json:"protocols"`
+	UsageSchema               map[string]UsageFieldSchema            `json:"usageSchema,omitempty"`
+	ModelUsageSchemaOverrides map[string]map[string]UsageFieldSchema `json:"modelUsageSchemaOverrides,omitempty"`
+	UsageExamples             []UsageExample                         `json:"usageExamples,omitempty"`
+	Auth                      AuthMeta                               `json:"auth"`
 }
+
+// [LLM Hub END: 插件元数据支持模型级用量架构覆盖] -- LLM Hub
 
 // ProtocolSupports reports whether the named protocol claim includes mode.
 func (m Meta) ProtocolSupports(protocol, mode string) bool {
@@ -109,6 +136,50 @@ func (m Meta) ProtocolSupports(protocol, mode string) bool {
 	}
 	return false
 }
+
+// [LLM Hub BEGIN: 插件模型级用量架构合并解析] -- LLM Hub
+// EffectiveUsageSchema returns the effective usage schema for model by
+// merging the plugin's base UsageSchema with any per-model field overrides
+// declared in ModelUsageSchemaOverrides. If model has no override or the
+// override map is empty, UsageSchema is returned directly.
+func (m Meta) EffectiveUsageSchema(model string) map[string]UsageFieldSchema {
+	if len(m.UsageSchema) == 0 {
+		return nil
+	}
+	override, hasOverride := m.ModelUsageSchemaOverrides[model]
+	if !hasOverride || len(override) == 0 {
+		return m.UsageSchema
+	}
+	merged := make(map[string]UsageFieldSchema, len(m.UsageSchema))
+	maps.Copy(merged, m.UsageSchema)
+	for key, field := range override {
+		base, exists := merged[key]
+		if exists {
+			if field.Type == "" && base.Type != "" {
+				field.Type = base.Type
+			}
+			if field.Unit == "" && base.Unit != "" {
+				field.Unit = base.Unit
+			}
+			if field.Description == nil && base.Description != nil {
+				field.Description = maps.Clone(base.Description)
+			}
+			if len(field.Enum) > 0 && len(field.EnumLabels) == 0 && len(base.EnumLabels) > 0 {
+				labels := make(map[string]LocalizedText, len(field.Enum))
+				for _, val := range field.Enum {
+					if l, ok := base.EnumLabels[val]; ok {
+						labels[val] = maps.Clone(l)
+					}
+				}
+				field.EnumLabels = labels
+			}
+		}
+		merged[key] = field
+	}
+	return merged
+}
+
+// [LLM Hub END: 插件模型级用量架构合并解析] -- LLM Hub
 
 // UsageExample is a display-only pricing sample: a labeled complete vector
 // over usageSchema. It never participates in billing.
@@ -806,29 +877,65 @@ func cloneMeta(meta Meta) Meta {
 	if meta.Description != nil {
 		meta.Description = maps.Clone(meta.Description)
 	}
+	// [LLM Hub BEGIN: 插件用量架构克隆辅助方法抽取与覆盖克隆] -- LLM Hub
+	// 原上游代码:
+	// if meta.UsageSchema != nil {
+	// 	usageSchema := make(map[string]UsageFieldSchema, len(meta.UsageSchema))
+	// 	for key, field := range meta.UsageSchema {
+	// 		if field.Enum != nil {
+	// 			field.Enum = append([]string{}, field.Enum...)
+	// 		}
+	// 		if field.Description != nil {
+	// 			field.Description = maps.Clone(field.Description)
+	// 		}
+	// 		if field.EnumLabels != nil {
+	// 			labels := make(map[string]LocalizedText, len(field.EnumLabels))
+	// 			for value, label := range field.EnumLabels {
+	// 				labels[value] = maps.Clone(label)
+	// 			}
+	// 			field.EnumLabels = labels
+	// 		}
+	// 		usageSchema[key] = field
+	// 	}
+	// 	meta.UsageSchema = usageSchema
+	// }
+	// meta.UsageExamples = cloneUsageExamples(meta.UsageExamples)
 	if meta.UsageSchema != nil {
-		usageSchema := make(map[string]UsageFieldSchema, len(meta.UsageSchema))
-		for key, field := range meta.UsageSchema {
-			if field.Enum != nil {
-				field.Enum = append([]string{}, field.Enum...)
-			}
-			if field.Description != nil {
-				field.Description = maps.Clone(field.Description)
-			}
-			if field.EnumLabels != nil {
-				labels := make(map[string]LocalizedText, len(field.EnumLabels))
-				for value, label := range field.EnumLabels {
-					labels[value] = maps.Clone(label)
-				}
-				field.EnumLabels = labels
-			}
-			usageSchema[key] = field
-		}
-		meta.UsageSchema = usageSchema
+		meta.UsageSchema = cloneUsageSchemaMap(meta.UsageSchema)
 	}
 	meta.UsageExamples = cloneUsageExamples(meta.UsageExamples)
+	if meta.ModelUsageSchemaOverrides != nil {
+		overrides := make(map[string]map[string]UsageFieldSchema, len(meta.ModelUsageSchemaOverrides))
+		for model, schema := range meta.ModelUsageSchemaOverrides {
+			overrides[model] = cloneUsageSchemaMap(schema)
+		}
+		meta.ModelUsageSchemaOverrides = overrides
+	}
 	return meta
 }
+
+func cloneUsageSchemaMap(schema map[string]UsageFieldSchema) map[string]UsageFieldSchema {
+	cloned := make(map[string]UsageFieldSchema, len(schema))
+	for key, field := range schema {
+		if field.Enum != nil {
+			field.Enum = append([]string{}, field.Enum...)
+		}
+		if field.Description != nil {
+			field.Description = maps.Clone(field.Description)
+		}
+		if field.EnumLabels != nil {
+			labels := make(map[string]LocalizedText, len(field.EnumLabels))
+			for value, label := range field.EnumLabels {
+				labels[value] = maps.Clone(label)
+			}
+			field.EnumLabels = labels
+		}
+		cloned[key] = field
+	}
+	return cloned
+}
+
+// [LLM Hub END: 插件用量架构克隆辅助方法抽取与覆盖克隆] -- LLM Hub
 
 func cloneUsageExamples(examples []UsageExample) []UsageExample {
 	if examples == nil {
@@ -911,7 +1018,11 @@ func decodeMeta(value any) (Meta, error) {
 	}
 	for field := range object {
 		switch field {
-		case "sortPriority", "website", "apiVersion", "key", "name", "icon", "description", "version", "author", "baseUrl", "channelTypes", "channelType", "compatibleChannelTypes", "models", "fetchMode", "allowedHosts", "routes", "protocols", "usageSchema", "usageExamples", "auth", "endpoints", "submitPaths", "actions":
+		// [LLM Hub BEGIN: 插件元数据模型级用量架构覆盖字段支持] -- LLM Hub
+		// 原上游代码:
+		// case "sortPriority", "website", "apiVersion", "key", "name", "icon", "description", "version", "author", "baseUrl", "channelTypes", "channelType", "compatibleChannelTypes", "models", "fetchMode", "allowedHosts", "routes", "protocols", "usageSchema", "usageExamples", "auth", "endpoints", "submitPaths", "actions":
+		case "sortPriority", "website", "apiVersion", "key", "name", "icon", "description", "version", "author", "baseUrl", "channelTypes", "channelType", "compatibleChannelTypes", "models", "fetchMode", "allowedHosts", "routes", "protocols", "usageSchema", "modelUsageSchemaOverrides", "usageExamples", "auth", "endpoints", "submitPaths", "actions":
+		// [LLM Hub END: 插件元数据模型级用量架构覆盖字段支持] -- LLM Hub
 		default:
 			return Meta{}, fmt.Errorf("plugin meta has unknown field %q", field)
 		}
@@ -1003,6 +1114,22 @@ func decodeMeta(value any) (Meta, error) {
 			return Meta{}, err
 		}
 	}
+	// [LLM Hub BEGIN: 插件元数据模型级用量架构覆盖解析] -- LLM Hub
+	if raw, exists := object["modelUsageSchemaOverrides"]; exists {
+		overridesMap, ok := raw.(map[string]any)
+		if !ok {
+			return Meta{}, fmt.Errorf("plugin meta modelUsageSchemaOverrides must be an object")
+		}
+		meta.ModelUsageSchemaOverrides = make(map[string]map[string]UsageFieldSchema, len(overridesMap))
+		for model, schemaRaw := range overridesMap {
+			schema, schemaErr := decodeUsageSchema(schemaRaw)
+			if schemaErr != nil {
+				return Meta{}, fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q: %w", model, schemaErr)
+			}
+			meta.ModelUsageSchemaOverrides[model] = schema
+		}
+	}
+	// [LLM Hub END: 插件元数据模型级用量架构覆盖解析] -- LLM Hub
 	if usageExamples, exists := object["usageExamples"]; exists {
 		meta.UsageExamples, err = decodeUsageExamples(usageExamples)
 		if err != nil {
@@ -1266,6 +1393,37 @@ func normalizeV1Meta(meta *Meta) error {
 			return err
 		}
 	}
+	// [LLM Hub BEGIN: 插件元数据模型级用量架构覆盖校验] -- LLM Hub
+	for model, override := range meta.ModelUsageSchemaOverrides {
+		if _, exists := models[model]; !exists {
+			return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q is not declared in plugin meta models", model)
+		}
+		for name, field := range override {
+			if strings.TrimSpace(name) == "" || strings.TrimSpace(name) != name {
+				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field keys must be non-empty canonical names", model)
+			}
+			baseField, declared := meta.UsageSchema[name]
+			if !declared {
+				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q is not declared in plugin meta usageSchema", model, name)
+			}
+			if len(baseField.Enum) > 0 {
+				if len(field.Enum) == 0 {
+					return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q must declare enum values matching base field", model, name)
+				}
+				for _, val := range field.Enum {
+					if !slices.Contains(baseField.Enum, val) {
+						return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q enum value %q is not declared in base enum", model, name, val)
+					}
+				}
+			} else if len(field.Enum) > 0 {
+				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q field %q cannot declare enum for non-enum base field", model, name)
+			}
+			if err := validateUsageFieldSchema(name, field); err != nil {
+				return fmt.Errorf("plugin meta modelUsageSchemaOverrides model %q: %w", model, err)
+			}
+		}
+	}
+	// [LLM Hub END: 插件元数据模型级用量架构覆盖校验] -- LLM Hub
 	if err := validateUsageExamples(meta.UsageSchema, meta.UsageExamples); err != nil {
 		return err
 	}

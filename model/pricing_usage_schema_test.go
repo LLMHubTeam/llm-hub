@@ -132,6 +132,72 @@ func TestPricingAliasCarriesPluginUsageSchemaAndTailExpr(t *testing.T) {
 	assert.Equal(t, "second", refreshed["alias-own-expr"].BillingUsageSchema["seconds"].Unit)
 }
 
+// [LLM Hub BEGIN: 模型级用量架构覆盖与别名继承测试] -- LLM Hub
+func TestPricingAppliesModelUsageSchemaOverridesForDeclaredAndAliasModels(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+	const pluginKey = "pricing-override-probe"
+	pluginSource := `
+export const meta = {
+  apiVersion: 1, key: "pricing-override-probe", name: "Pricing Override Probe", version: "1.0.0", author: {name: "Test"},
+  models: ["model-full", "model-lite"], fetchMode: "per_task",
+  usageSchema: {
+    seconds: {type: "number", unit: "second", description: "Duration"},
+    resolution: {
+      enum: ["720p", "1080p", "4k"],
+      enumLabels: {"720p": {en: "720p"}, "1080p": {en: "1080p"}, "4k": {en: "4k"}},
+      description: "Resolution"
+    }
+  },
+  modelUsageSchemaOverrides: {
+    "model-lite": {
+      resolution: {enum: ["720p", "1080p"]}
+    }
+  }
+};
+export function buildSubmitRequest() { return {}; }
+export function parseSubmitResponse() { return {}; }
+export function buildQueryRequest() { return {}; }
+export function parseTaskResult() { return {}; }
+`
+	_, err := jsplugin.DefaultRegistry.Register(pluginSource, jsplugin.Options{})
+	require.NoError(t, err)
+	t.Cleanup(func() { jsplugin.DefaultRegistry.Unregister(pluginKey) })
+
+	mapping := `{"alias-lite":"model-lite"}`
+	channel := &Channel{
+		Id:           920,
+		Type:         constant.ChannelTypeTaskPlugin,
+		Key:          "key-920",
+		Status:       1,
+		Name:         "channel-920",
+		Models:       "model-full,model-lite,alias-lite",
+		ModelMapping: &mapping,
+	}
+	require.NoError(t, DB.Create(channel).Error)
+	insertPricingEndpointAbility(t, 920, "model-full")
+	insertPricingEndpointAbility(t, 920, "model-lite")
+	insertPricingEndpointAbility(t, 920, "alias-lite")
+
+	InitChannelCache()
+	InvalidatePricingCache()
+
+	pricings := pricingByModel(GetPricing())
+	require.Contains(t, pricings, "model-full")
+	require.Contains(t, pricings, "model-lite")
+	require.Contains(t, pricings, "alias-lite")
+
+	// Full model has 4k in resolution enum
+	assert.Equal(t, []string{"720p", "1080p", "4k"}, pricings["model-full"].BillingUsageSchema["resolution"].Enum)
+
+	// Lite model override excludes 4k
+	assert.Equal(t, []string{"720p", "1080p"}, pricings["model-lite"].BillingUsageSchema["resolution"].Enum)
+
+	// Alias mapped to lite model also excludes 4k
+	assert.Equal(t, []string{"720p", "1080p"}, pricings["alias-lite"].BillingUsageSchema["resolution"].Enum)
+}
+
+// [LLM Hub END: 模型级用量架构覆盖与别名继承测试] -- LLM Hub
+
 func pricingByModel(pricings []Pricing) map[string]Pricing {
 	result := make(map[string]Pricing, len(pricings))
 	for _, pricing := range pricings {
