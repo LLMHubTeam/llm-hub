@@ -1241,7 +1241,7 @@ function GroupPricingSection(props: {
             cellClassName: 'text-muted-foreground py-2.5 font-mono',
             cell: (group) => `${props.groupRatio[group] || 1}x`,
           },*/
-          // [LLM Hub END: 隐藏分组倍率列] -- LLM Hub
+          // [LLM Hub END: 隐藏分组倍率列（单价已直接显示折算后数值）] -- LLM Hub
           ...(isTokenBased
             ? [
                 {
@@ -1378,7 +1378,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                 }}
               />
             )} */}
-            {/* [LLM Hub END: 概览 Tab 仅展示按分组实际结算单价] -- LLM Hub */}
+            {/* [LLM Hub END: 概览 Tab 仅展示按分组实际结算单价，隐藏基准单价与动态单价原卡片] -- LLM Hub */}
             <GroupPricingSection
               model={props.model}
               groupRatio={props.groupRatio}

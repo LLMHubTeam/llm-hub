@@ -291,7 +291,7 @@ export function evalExprLocally(
       weekday: () => 0,
       month: () => 1,
       day: () => 1,
-      // [LLM Hub END: 补齐本地表达式求值注入函数] -- LLM Hub
+      // [LLM Hub END: 补齐本地表达式求值注入函数，避免跨模式预览时抛出 ReferenceError] -- LLM Hub
     }
     for (const field of ESTIMATOR_VARS) {
       env[field.var] = extraTokenValues[field.stateKey] || 0

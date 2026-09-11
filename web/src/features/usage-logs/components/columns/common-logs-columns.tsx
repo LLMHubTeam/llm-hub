@@ -89,7 +89,7 @@ interface DetailSegment {
 //
 //   return null
 // }
-// [LLM Hub END: 废弃冗余的比率格式化函数] -- LLM Hub
+// [LLM Hub END: 废弃冗余的比率格式化函数（各处展示已统一内联折算）] -- LLM Hub
 
 function buildDetailSegments(
   log: UsageLog,
@@ -306,7 +306,7 @@ function buildTypeDetailSegments(
       //     text: `${ratioLabel} ${formatRatioCompact(effectiveRatio)}x`,
       //   })
       // }
-      // [LLM Hub END: 隐藏详情列中冗余的分组倍率标签] -- LLM Hub
+      // [LLM Hub END: 隐藏详情列中冗余的分组倍率标签（单价已折算）] -- LLM Hub
     }
   }
 

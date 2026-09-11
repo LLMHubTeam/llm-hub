@@ -74,7 +74,7 @@ it('shows one standard task price and a localized group price without duplicate 
   expect(
     screen.getAllByText('Song generation unit price', { exact: false })
   ).toHaveLength(1)
-  // [LLM Hub END: 概览 Tab 隐藏冗余的基础价格卡片] -- LLM Hub
+  // [LLM Hub END: 概览 Tab 隐藏冗余的基础价格卡片后，单项价格出现次数相应由 2 次变为 1 次] -- LLM Hub
   expect(screen.queryByText('Tiered price table')).not.toBeInTheDocument()
   expect(screen.queryByText('Dynamic Pricing')).not.toBeInTheDocument()
   expect(screen.queryByText('music')).not.toBeInTheDocument()

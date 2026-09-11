@@ -205,7 +205,7 @@ function BillingBreakdown(props: {
   //     value: `${formatRatio(effectiveGR)}x`,
   //   })
   // }
-  // [LLM Hub END: 隐藏弹窗中冗余的分组倍率标签] -- LLM Hub
+  // [LLM Hub END: 隐藏弹窗中冗余的分组倍率标签（单价已折算）] -- LLM Hub
 
   if (!isTieredExpr && isClaude && hasAnyCacheTokens(other)) {
     if (other.cache_ratio != null && other.cache_ratio !== 1) {
