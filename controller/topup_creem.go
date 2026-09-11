@@ -116,7 +116,11 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 	// 先创建订单记录，使用产品配置的金额和充值额度
 	topUp := &model.TopUp{
 		UserId:          id,
-		Amount:          selectedProduct.Quota, // 充值额度
+		// [LLM Hub BEGIN: 订单额度浮点类型转换] -- LLM Hub
+		// 原上游代码:
+		// Amount:          selectedProduct.Quota, // 充值额度
+		Amount:          float64(selectedProduct.Quota), // 充值额度
+		// [LLM Hub END: 订单额度浮点类型转换] -- LLM Hub
 		Money:           selectedProduct.Price, // 支付金额
 		TradeNo:         referenceId,
 		PaymentMethod:   model.PaymentMethodCreem,
@@ -363,7 +367,11 @@ func handleCheckoutCompleted(c *gin.Context, event *CreemWebhookEvent) {
 		return
 	}
 
-	logger.LogInfo(c.Request.Context(), fmt.Sprintf("Creem 充值成功 trade_no=%s creem_order_id=%s quota=%d money=%.2f client_ip=%s", referenceId, event.Object.Order.Id, topUp.Amount, topUp.Money, c.ClientIP()))
+	// [LLM Hub BEGIN: Creem 充值成功日志浮点格式化] -- LLM Hub
+	// 原上游代码:
+	// logger.LogInfo(c.Request.Context(), fmt.Sprintf("Creem 充值成功 trade_no=%s creem_order_id=%s quota=%d money=%.2f client_ip=%s", referenceId, event.Object.Order.Id, topUp.Amount, topUp.Money, c.ClientIP()))
+	logger.LogInfo(c.Request.Context(), fmt.Sprintf("Creem 充值成功 trade_no=%s creem_order_id=%s quota=%v money=%.2f client_ip=%s", referenceId, event.Object.Order.Id, topUp.Amount, topUp.Money, c.ClientIP()))
+	// [LLM Hub END: Creem 充值成功日志浮点格式化] -- LLM Hub
 	c.Status(http.StatusOK)
 }
 

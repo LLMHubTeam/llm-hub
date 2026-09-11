@@ -2,6 +2,9 @@ package controller
 
 import (
 	"maps"
+	// [LLM Hub BEGIN: Waffo Pancake 测试引入 strconv 依赖] -- LLM Hub
+	"strconv"
+	// [LLM Hub END: Waffo Pancake 测试引入 strconv 依赖] -- LLM Hub
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
@@ -31,7 +34,11 @@ func TestFormatWaffoPancakeAmount_UsesDisplayPriceString(t *testing.T) {
 func TestGetWaffoPancakePayMoney(t *testing.T) {
 	originalUnitPrice := setting.WaffoPancakeUnitPrice
 	originalQuotaDisplayType := operation_setting.GetGeneralSetting().QuotaDisplayType
-	originalDiscounts := make(map[int]float64, len(operation_setting.GetPaymentSetting().AmountDiscount))
+	// [LLM Hub BEGIN: Waffo Pancake 测试折扣数据结构字符串键适配] -- LLM Hub
+	// 原上游代码:
+	// originalDiscounts := make(map[int]float64, len(operation_setting.GetPaymentSetting().AmountDiscount))
+	originalDiscounts := make(map[string]float64, len(operation_setting.GetPaymentSetting().AmountDiscount))
+	// [LLM Hub END: Waffo Pancake 测试折扣数据结构字符串键适配] -- LLM Hub
 	maps.Copy(originalDiscounts, operation_setting.GetPaymentSetting().AmountDiscount)
 	originalTopupGroupRatio := common.TopupGroupRatio2JSONString()
 
@@ -43,11 +50,19 @@ func TestGetWaffoPancakePayMoney(t *testing.T) {
 	})
 
 	setting.WaffoPancakeUnitPrice = 2.5
-	operation_setting.GetPaymentSetting().AmountDiscount = map[int]float64{
-		10:                           0.8,
-		int(common.QuotaPerUnit * 3): 0.5,
-		20:                           0,
+	// [LLM Hub BEGIN: Waffo Pancake 测试折扣字典初始化字符串键适配] -- LLM Hub
+	// 原上游代码:
+	// operation_setting.GetPaymentSetting().AmountDiscount = map[int]float64{
+	// 	10:                           0.8,
+	// 	int(common.QuotaPerUnit * 3): 0.5,
+	// 	20:                           0,
+	// }
+	operation_setting.GetPaymentSetting().AmountDiscount = map[string]float64{
+		"10": 0.8,
+		strconv.FormatInt(int64(common.QuotaPerUnit*3), 10): 0.5,
+		"20": 0,
 	}
+	// [LLM Hub END: Waffo Pancake 测试折扣字典初始化字符串键适配] -- LLM Hub
 	require.NoError(t, common.UpdateTopupGroupRatioByJSONString(`{"default":1,"vip":1.2}`))
 
 	testCases := []struct {

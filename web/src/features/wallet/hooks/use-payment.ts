@@ -94,7 +94,11 @@ export function usePayment() {
         setProcessing(true)
 
         const isStripe = isStripePayment(paymentType)
-        const amount = Math.floor(topupAmount)
+        // [LLM Hub BEGIN: 充值金额发起支付保留浮点数] -- LLM Hub
+        // 原上游代码:
+        // const amount = Math.floor(topupAmount)
+        const amount = topupAmount
+        // [LLM Hub END: 充值金额发起支付保留浮点数] -- LLM Hub
 
         const response = isStripe
           ? await requestStripePayment({

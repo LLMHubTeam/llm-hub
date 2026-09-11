@@ -30,7 +30,11 @@ func TestTopUpQuotaValidation(t *testing.T) {
 	testCases := []struct {
 		name        string
 		displayType string
-		amount      int64
+		// [LLM Hub BEGIN: 充值额度测试浮点参数适配] -- LLM Hub
+		// 原上游代码:
+		// amount      int64
+		amount      float64
+		// [LLM Hub END: 充值额度测试浮点参数适配] -- LLM Hub
 		wantQuota   int
 		wantErr     bool
 	}{
@@ -84,14 +88,25 @@ func TestValidateTopUpQuotaReturnsMaximumAmount(t *testing.T) {
 		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplayType
 	})
 
+	// [LLM Hub BEGIN: 最大充值金额测试浮点计算与断言适配] -- LLM Hub
+	// 原上游代码:
+	// maxAmount := decimal.NewFromInt(common.MaxWalletQuota).
+	// 	Div(decimal.NewFromFloat(common.QuotaPerUnit)).
+	// 	Floor().IntPart()
+	// 
+	// _, err := validateTopUpQuota(maxAmount)
+	// require.NoError(t, err)
+	// _, err = validateTopUpQuota(maxAmount + 1)
+	// require.EqualError(t, err, fmt.Sprintf("单笔充值数量不能大于 %d", maxAmount))
 	maxAmount := decimal.NewFromInt(common.MaxWalletQuota).
 		Div(decimal.NewFromFloat(common.QuotaPerUnit)).
-		Floor().IntPart()
+		Floor().InexactFloat64()
 
 	_, err := validateTopUpQuota(maxAmount)
 	require.NoError(t, err)
 	_, err = validateTopUpQuota(maxAmount + 1)
-	require.EqualError(t, err, fmt.Sprintf("单笔充值数量不能大于 %d", maxAmount))
+	require.EqualError(t, err, fmt.Sprintf("单笔充值数量不能大于 %v", maxAmount))
+	// [LLM Hub END: 最大充值金额测试浮点计算与断言适配] -- LLM Hub
 }
 
 func TestRequestAmountRejectsTopUpThatCannotBeSettled(t *testing.T) {
@@ -107,20 +122,37 @@ func TestRequestAmountRejectsTopUpThatCannotBeSettled(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()
 	ctx, _ := gin.CreateTestContext(recorder)
+	// [LLM Hub BEGIN: 充值上限拒绝测试浮点计算与断言适配] -- LLM Hub
+	// 原上游代码:
+	// maxAmount := decimal.NewFromInt(common.MaxWalletQuota).
+	// 	Div(decimal.NewFromFloat(common.QuotaPerUnit)).
+	// 	Floor().IntPart()
+	// ctx.Request = httptest.NewRequest(
+	// 	http.MethodPost,
+	// 	"/api/user/amount",
+	// 	strings.NewReader(fmt.Sprintf(`{"amount":%d}`, maxAmount+1)),
+	// )
+	// ctx.Request.Header.Set("Content-Type", "application/json")
+	// 
+	// RequestAmount(ctx)
+	// 
+	// assert.Equal(t, http.StatusOK, recorder.Code)
+	// assert.JSONEq(t, fmt.Sprintf(`{"message":"error","data":"单笔充值数量不能大于 %d"}`, maxAmount), recorder.Body.String())
 	maxAmount := decimal.NewFromInt(common.MaxWalletQuota).
 		Div(decimal.NewFromFloat(common.QuotaPerUnit)).
-		Floor().IntPart()
+		Floor().InexactFloat64()
 	ctx.Request = httptest.NewRequest(
 		http.MethodPost,
 		"/api/user/amount",
-		strings.NewReader(fmt.Sprintf(`{"amount":%d}`, maxAmount+1)),
+		strings.NewReader(fmt.Sprintf(`{"amount":%v}`, maxAmount+1)),
 	)
 	ctx.Request.Header.Set("Content-Type", "application/json")
 
 	RequestAmount(ctx)
 
 	assert.Equal(t, http.StatusOK, recorder.Code)
-	assert.JSONEq(t, fmt.Sprintf(`{"message":"error","data":"单笔充值数量不能大于 %d"}`, maxAmount), recorder.Body.String())
+	assert.JSONEq(t, fmt.Sprintf(`{"message":"error","data":"单笔充值数量不能大于 %v"}`, maxAmount), recorder.Body.String())
+	// [LLM Hub END: 充值上限拒绝测试浮点计算与断言适配] -- LLM Hub
 }
 
 func TestRequestAmountRejectsTopUpThatWouldOverflowWallet(t *testing.T) {

@@ -15,7 +15,11 @@ import (
 type TopUp struct {
 	Id              int     `json:"id"`
 	UserId          int     `json:"user_id" gorm:"index"`
-	Amount          int64   `json:"amount"`
+	// [LLM Hub BEGIN: 充值记录金额浮点支持] -- LLM Hub
+	// 原上游代码:
+	// 	Amount          int64   `json:"amount"`
+	Amount          float64 `json:"amount" gorm:"type:decimal(12,2)"`
+	// [LLM Hub END: 充值记录金额浮点支持] -- LLM Hub
 	Money           float64 `json:"money"`
 	TradeNo         string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`
 	PaymentMethod   string  `json:"payment_method" gorm:"type:varchar(50)"`
@@ -203,9 +207,15 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 			topUp.PaymentMethod = actualPaymentMethod
 		}
 		var quotaErr error
+		// [LLM Hub BEGIN: 易支付充值额度浮点换算] -- LLM Hub
+		// 原上游代码:
+		// quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
+		// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+		// )
 		quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+			decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 		)
+		// [LLM Hub END: 易支付充值额度浮点换算] -- LLM Hub
 		if quotaErr != nil || quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}
@@ -283,7 +293,11 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 	}
 	syncCreditUserQuotaCache(topUp.UserId, quota, "stripe topup")
 
-	RecordTopupLog(topUp.UserId, fmt.Sprintf("使用在线充值成功，充值金额: %v，支付金额：%d", logger.FormatQuota(quota), topUp.Amount), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
+	// [LLM Hub BEGIN: Stripe 充值日志金额格式化] -- LLM Hub
+	// 原上游代码:
+	// RecordTopupLog(topUp.UserId, fmt.Sprintf("使用在线充值成功，充值金额: %v，支付金额：%d", logger.FormatQuota(quota), topUp.Amount), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
+	RecordTopupLog(topUp.UserId, fmt.Sprintf("使用在线充值成功，充值金额: %v，支付金额：%v", logger.FormatQuota(quota), topUp.Amount), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
+	// [LLM Hub END: Stripe 充值日志金额格式化] -- LLM Hub
 
 	return nil
 }
@@ -486,9 +500,15 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 				decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 			)
 		} else {
+			// [LLM Hub BEGIN: 手动完成充值额度浮点换算] -- LLM Hub
+			// 原上游代码:
+			// quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
+			// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+			// )
 			quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-				decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+				decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 			)
+			// [LLM Hub END: 手动完成充值额度浮点换算] -- LLM Hub
 		}
 		if quotaErr != nil || quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
@@ -555,8 +575,13 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 			return err
 		}
 
-		// Creem 直接使用 Amount 作为充值额度（整数）
-		quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromInt(topUp.Amount))
+		// [LLM Hub BEGIN: Creem 充值额度浮点换算] -- LLM Hub
+		// 原上游代码:
+		// // Creem 直接使用 Amount 作为充值额度（整数）
+		// quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromInt(topUp.Amount))
+		// Creem 直接使用 Amount 作为充值额度（支持小数）
+		quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Amount))
+		// [LLM Hub END: Creem 充值额度浮点换算] -- LLM Hub
 		if err != nil || quota <= 0 {
 			return ErrInvalidTopUpQuota
 		}
@@ -624,9 +649,15 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 			return errors.New("充值订单状态错误")
 		}
 
+		// [LLM Hub BEGIN: Waffo 充值额度浮点换算] -- LLM Hub
+		// 原上游代码:
+		// quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
+		// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+		// )
 		quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+			decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 		)
+		// [LLM Hub END: Waffo 充值额度浮点换算] -- LLM Hub
 		if err != nil || quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}
@@ -684,9 +715,15 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 			return errors.New("充值订单状态错误")
 		}
 
+		// [LLM Hub BEGIN: Waffo Pancake 充值额度浮点换算] -- LLM Hub
+		// 原上游代码:
+		// quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
+		// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+		// )
 		quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+			decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
 		)
+		// [LLM Hub END: Waffo Pancake 充值额度浮点换算] -- LLM Hub
 		if err != nil || quotaToAdd <= 0 {
 			return ErrInvalidTopUpQuota
 		}

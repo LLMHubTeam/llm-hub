@@ -106,7 +106,11 @@ export function RechargeFormCard({
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)
-    const numValue = Number.parseInt(value) || 0
+    // [LLM Hub BEGIN: 充值金额输入解析浮点数适配] -- LLM Hub
+    // 原上游代码:
+    // const numValue = Number.parseInt(value) || 0
+    const numValue = Number.parseFloat(value) || 0
+    // [LLM Hub END: 充值金额输入解析浮点数适配] -- LLM Hub
     if (numValue >= 0) {
       onTopupAmountChange(numValue)
     }
@@ -271,6 +275,8 @@ export function RechargeFormCard({
                   {t('Custom Amount')}
                 </Label>
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
+                  {/* [LLM Hub BEGIN: 自定义充值金额输入步进支持小数] -- LLM Hub */}
+                  {/* 原上游代码:
                   <Input
                     id='topup-amount'
                     type='number'
@@ -280,6 +286,18 @@ export function RechargeFormCard({
                     placeholder={`Minimum ${minTopup}`}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
+                  */}
+                  <Input
+                    id='topup-amount'
+                    type='number'
+                    step='any'
+                    value={localAmount}
+                    onChange={(e) => handleAmountChange(e.target.value)}
+                    min={minTopup}
+                    placeholder={`Minimum ${minTopup}`}
+                    className='h-9 text-base sm:h-10 sm:text-lg'
+                  />
+                  {/* [LLM Hub END: 自定义充值金额输入步进支持小数] -- LLM Hub */}
                   <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
                     <span className='text-muted-foreground truncate text-xs'>
                       {t('Amount to pay:')}

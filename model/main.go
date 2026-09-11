@@ -326,6 +326,10 @@ func migrateDB() error {
 	}
 	// Migrate price_amount column from float/double to decimal for existing tables
 	migrateSubscriptionPlanPriceAmount()
+	// [LLM Hub BEGIN: 充值表金额字段迁移调用] -- LLM Hub
+	// Migrate top_ups.amount column from bigint to decimal(12,2)
+	migrateTopUpAmount()
+	// [LLM Hub END: 充值表金额字段迁移调用] -- LLM Hub
 	// Migrate model_limits column from varchar to text for existing tables
 	if err := migrateTokenModelLimitsToText(); err != nil {
 		return err
@@ -684,6 +688,60 @@ func migrateSubscriptionPlanPriceAmount() {
 		}
 	}
 }
+
+// [LLM Hub BEGIN: 充值表金额列类型迁移] -- LLM Hub
+// migrateTopUpAmount migrates top_ups.amount column from bigint to decimal(12,2)
+// to support fractional USD amounts (e.g. 1.25, 2.5). Safe to run multiple times.
+func migrateTopUpAmount() {
+	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
+		return // SQLite type affinity handles this automatically
+	}
+
+	tableName := "top_ups"
+	columnName := "amount"
+
+	if !DB.Migrator().HasTable(tableName) {
+		return
+	}
+
+	var alterSQL string
+	if common.UsingMainDatabase(common.DatabaseTypePostgreSQL) {
+		var dataType string
+		if err := DB.Raw(`SELECT data_type FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?`,
+			tableName, columnName).Scan(&dataType).Error; err != nil {
+			common.SysLog(fmt.Sprintf("Warning: failed to query metadata for %s.%s: %v", tableName, columnName, err))
+			return
+		}
+		if dataType == "numeric" {
+			return
+		}
+		alterSQL = fmt.Sprintf(`ALTER TABLE %s ALTER COLUMN %s TYPE decimal(12,2) USING %s::decimal(12,2)`,
+			tableName, columnName, columnName)
+	} else if common.UsingMainDatabase(common.DatabaseTypeMySQL) {
+		var columnType string
+		if err := DB.Raw(`SELECT COLUMN_TYPE FROM information_schema.columns
+				WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?`,
+			tableName, columnName).Scan(&columnType).Error; err != nil {
+			common.SysLog(fmt.Sprintf("Warning: failed to query metadata for %s.%s: %v", tableName, columnName, err))
+			return
+		}
+		if strings.HasPrefix(strings.ToLower(columnType), "decimal") {
+			return
+		}
+		alterSQL = fmt.Sprintf("ALTER TABLE %s MODIFY COLUMN %s decimal(12,2) NOT NULL DEFAULT 0",
+			tableName, columnName)
+	} else {
+		return
+	}
+
+	if err := DB.Exec(alterSQL).Error; err != nil {
+		common.SysLog(fmt.Sprintf("Warning: failed to migrate %s.%s to decimal(12,2): %v", tableName, columnName, err))
+	} else {
+		common.SysLog(fmt.Sprintf("Successfully migrated %s.%s to decimal(12,2)", tableName, columnName))
+	}
+}
+// [LLM Hub END: 充值表金额列类型迁移] -- LLM Hub
 
 func closeDB(db *gorm.DB) error {
 	sqlDB, err := db.DB()
