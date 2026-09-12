@@ -56,6 +56,42 @@ export const meta = {
     { label: "720p · 10s", facts: { tokens: 216000, resolution: "720p", video_input: "none" } },
     { label: "720p · 5s (+4s 输入视频)", facts: { tokens: 194400, resolution: "720p", video_input: "video" } },
   ],
+  modelUsageSchemaOverrides: {
+    // Doubao-Seedance-2.5 supports 480p, 720p, 1080p (no 4k output).
+    "doubao-seedance-2-5-260628": {
+      resolution: {
+        enum: ["480p", "720p", "1080p"],
+        enumLabels: {
+          "480p": { en: "480p", zh: "480p" },
+          "720p": { en: "720p", zh: "720p" },
+          "1080p": { en: "1080p", zh: "1080p" },
+        },
+        description: { en: "Output video resolution", zh: "输出视频分辨率" },
+      },
+    },
+    // Doubao-Seedance-2.0-fast supports 480p, 720p (no 1080p, no 4k output).
+    "doubao-seedance-2-0-fast-260128": {
+      resolution: {
+        enum: ["480p", "720p"],
+        enumLabels: {
+          "480p": { en: "480p", zh: "480p" },
+          "720p": { en: "720p", zh: "720p" },
+        },
+        description: { en: "Output video resolution", zh: "输出视频分辨率" },
+      },
+    },
+    // Doubao-Seedance-2.0-mini supports 480p, 720p (no 1080p, no 4k output).
+    "doubao-seedance-2-0-mini-260615": {
+      resolution: {
+        enum: ["480p", "720p"],
+        enumLabels: {
+          "480p": { en: "480p", zh: "480p" },
+          "720p": { en: "720p", zh: "720p" },
+        },
+        description: { en: "Output video resolution", zh: "输出视频分辨率" },
+      },
+    },
+  },
   routes: [
     { method: "POST", path: "/doubao/api/v3/contents/generations/tasks", type: "submit", decode: "createTask", render: "taskCreated" },
     { method: "GET", path: "/doubao/api/v3/contents/generations/tasks/:task_id", type: "query", render: "taskStatus" },
@@ -293,7 +329,9 @@ export function extractUsage(ctx) {
   const rawResolution = metadata.resolution || req.size;
   const raw = trimmed(rawResolution).toLowerCase();
   const recognized = ["480p", "720p", "1080p", "4k"].includes(raw) || raw.replace("*", "x").split("x").length === 2;
-  const resolution = recognized ? normalizeResolution(rawResolution) : "1080p";
+  const model = ctx.upstreamModel || ctx.model;
+  const defaultRes = model === "doubao-seedance-2-0-fast-260128" || model === "doubao-seedance-2-0-mini-260615" ? "720p" : "1080p";
+  const resolution = recognized ? normalizeResolution(rawResolution) : defaultRes;
   return {
     tokens: estimateTokens(seconds, resolution),
     resolution: resolution,
