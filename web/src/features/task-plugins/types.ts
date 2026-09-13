@@ -1,4 +1,7 @@
-import type { BillingUsageSchema } from '@/features/pricing/types'
+import type {
+  BillingUsageSchema,
+  BillingUsageExample,
+} from '@/features/pricing/types'
 
 export type TaskPluginProtocolClaim =
   | string
@@ -40,6 +43,11 @@ export type TaskPluginMeta = {
   routes?: TaskPluginRoute[]
   protocols?: TaskPluginProtocolClaim[]
   usageSchema?: BillingUsageSchema
+  usageProfiles?: {
+    models: string[]
+    schema: BillingUsageSchema
+    examples?: BillingUsageExample[]
+  }[]
 }
 
 export type TaskPluginRecord = {

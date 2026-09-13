@@ -2,15 +2,8 @@ package model
 
 import (
 	"fmt"
-	"maps"
-
-	// [LLM Hub BEGIN: 定价排序依赖导入] -- LLM Hub
-	"slices"
-	"sort" // -- LLM Hub
-
-	// [LLM Hub END: 定价排序依赖导入] -- LLM Hub
+	"sort"
 	"strings"
-
 	"sync"
 	"time"
 
@@ -23,14 +16,25 @@ import (
 	"github.com/QuantumNous/new-api/types"
 )
 
+type PricingPluginVariant struct {
+	PluginKey            string                               `json:"plugin_key"`
+	PluginName           string                               `json:"plugin_name"`
+	Icon                 string                               `json:"icon,omitempty"`
+	BillingExpr          string                               `json:"billing_expr"`
+	BillingMode          string                               `json:"billing_mode"`
+	BillingUsageSchema   map[string]jsplugin.UsageFieldSchema `json:"billing_usage_schema"`
+	BillingUsageExamples []jsplugin.UsageExample              `json:"billing_usage_examples,omitempty"`
+}
+
 type Pricing struct {
-	ModelName   string `json:"model_name"`
-	Description string `json:"description,omitempty"`
-	Icon        string `json:"icon,omitempty"`
-	Tags        string `json:"tags,omitempty"`
-	VendorID    int    `json:"vendor_id,omitempty"`
+	BillingPluginVariants  []PricingPluginVariant               `json:"billing_plugin_variants,omitempty"`
+	ModelName              string                               `json:"model_name"`
+	Description            string                               `json:"description,omitempty"`
+	Icon                   string                               `json:"icon,omitempty"`
+	Tags                   string                               `json:"tags,omitempty"`
+	VendorID               int                                  `json:"vendor_id,omitempty"`
 	// [LLM Hub BEGIN: 定价结构体支持模型排序权重] -- LLM Hub
-	SortOrder int `json:"sort_order,omitempty"` // -- LLM Hub
+	SortOrder              int                                  `json:"sort_order,omitempty"` // -- LLM Hub
 	// [LLM Hub END: 定价结构体支持模型排序权重] -- LLM Hub
 	QuotaType              int                                  `json:"quota_type"`
 	ModelRatio             float64                              `json:"model_ratio"`
@@ -388,94 +392,46 @@ func updatePricing() {
 			}
 		}
 		// [LLM Hub BEGIN: 任务模型用量架构解析支持模型级覆盖与别名继承] -- LLM Hub
-		// 原上游代码:
-		// plugin, ok := pluginGeneration.GetByModel(model)
-		// if !ok {
-		// 	if target, resolved := ResolveTaskModelAlias(pluginGeneration, model); resolved {
-		// 		plugin, ok = pluginGeneration.Get(target.PluginKey)
-		// 	}
-		// }
-		// if ok && plugin != nil && len(plugin.Meta.UsageSchema) > 0 {
-		// 	pricing.BillingUsageSchema = make(map[string]jsplugin.UsageFieldSchema, len(plugin.Meta.UsageSchema))
-		// 	for key, field := range plugin.Meta.UsageSchema {
-		// 		field.Enum = append([]string(nil), field.Enum...)
-		// 		field.Description = maps.Clone(field.Description)
-		// 		if field.EnumLabels != nil {
-		// 			labels := make(map[string]jsplugin.LocalizedText, len(field.EnumLabels))
-		// 			for value, label := range field.EnumLabels {
-		// 				labels[value] = maps.Clone(label)
-		// 			}
-		// 			field.EnumLabels = labels
-		// 		}
-		// 		pricing.BillingUsageSchema[key] = field
-		// 	}
-		// 	if len(plugin.Meta.UsageExamples) > 0 {
-		// 		pricing.BillingUsageExamples = make([]jsplugin.UsageExample, len(plugin.Meta.UsageExamples))
-		// 		for index, example := range plugin.Meta.UsageExamples {
-		// 			facts := make(map[string]any, len(example.Facts))
-		// 			maps.Copy(facts, example.Facts)
-		// 			pricing.BillingUsageExamples[index] = jsplugin.UsageExample{
-		// 				Label: example.Label,
-		// 				Facts: facts,
-		// 			}
-		// 		}
-		// 	}
-		// }
-		plugin, pluginOK := pluginGeneration.GetByModel(model)
-		effectiveSchema := pluginGeneration.GetUsageSchemaForModel(model)
-		if effectiveSchema == nil {
+		usageModel := model
+		plugin, ok := pluginGeneration.GetByModel(model)
+		if !ok {
 			if target, resolved := ResolveTaskModelAlias(pluginGeneration, model); resolved {
-				effectiveSchema = pluginGeneration.GetUsageSchemaForModel(target.Declared)
-				if aliasPlugin, aliasOK := pluginGeneration.Get(target.PluginKey); aliasOK && aliasPlugin != nil {
-					if effectiveSchema == nil {
-						effectiveSchema = aliasPlugin.Meta.EffectiveUsageSchema(target.Declared)
-					}
-					if !pluginOK {
-						plugin = aliasPlugin
-						pluginOK = true
-					}
-				}
+				plugin, ok = pluginGeneration.Get(target.PluginKey)
+				usageModel = target.Declared
 			}
 		}
-		if len(effectiveSchema) > 0 {
-			pricing.BillingUsageSchema = make(map[string]jsplugin.UsageFieldSchema, len(effectiveSchema))
-			for key, field := range effectiveSchema {
-				field.Enum = append([]string(nil), field.Enum...)
-				field.Description = maps.Clone(field.Description)
-				if field.EnumLabels != nil {
-					labels := make(map[string]jsplugin.LocalizedText, len(field.EnumLabels))
-					for value, label := range field.EnumLabels {
-						labels[value] = maps.Clone(label)
-					}
-					field.EnumLabels = labels
-				}
-				pricing.BillingUsageSchema[key] = field
+		if ok && plugin != nil {
+			usageSchema, usageExamples := plugin.Meta.UsageForModel(usageModel)
+			pricing.BillingUsageSchema = jsplugin.CloneUsageSchema(usageSchema)
+			pricing.BillingUsageExamples = jsplugin.CloneUsageExamples(usageExamples)
+		}
+		providers := pluginGeneration.PluginsByModel(model)
+		hasProviderOverride := false
+		for _, provider := range providers {
+			if _, configured := billing_setting.GetPluginBillingExpr(provider.Meta.Key, model); configured {
+				hasProviderOverride = true
+				break
 			}
-			if pluginOK && plugin != nil && len(plugin.Meta.UsageExamples) > 0 {
-				examples := make([]jsplugin.UsageExample, 0, len(plugin.Meta.UsageExamples))
-				for _, example := range plugin.Meta.UsageExamples {
-					valid := true
-					for key, val := range example.Facts {
-						if field, ok := effectiveSchema[key]; ok && len(field.Enum) > 0 {
-							if !slices.Contains(field.Enum, fmt.Sprint(val)) {
-								valid = false
-								break
-							}
-						}
-					}
-					if !valid {
-						continue
-					}
-					facts := make(map[string]any, len(example.Facts))
-					maps.Copy(facts, example.Facts)
-					examples = append(examples, jsplugin.UsageExample{
-						Label: example.Label,
-						Facts: facts,
-					})
+		}
+		if hasProviderOverride || (len(providers) >= 2 && pricing.BillingMode == billing_setting.BillingModeTieredExpr) {
+			for _, provider := range providers {
+				schema, examples := provider.Meta.UsageForModel(model)
+				if schema == nil {
+					schema = map[string]jsplugin.UsageFieldSchema{}
 				}
-				if len(examples) > 0 {
-					pricing.BillingUsageExamples = examples
+				expression, hasExpression := billing_setting.ResolveTaskBillingExpr(provider.Meta.Key, model, "")
+				mode := billing_setting.BillingModeRatio
+				if hasExpression || billing_setting.GetBillingMode(model) == billing_setting.BillingModeTieredExpr {
+					mode = billing_setting.BillingModeTieredExpr
 				}
+				if mode == billing_setting.BillingModeTieredExpr && !billing_setting.TaskExprCompatible(expression, schema) {
+					expression = ""
+				}
+				pricing.BillingPluginVariants = append(pricing.BillingPluginVariants, PricingPluginVariant{
+					PluginKey: provider.Meta.Key, PluginName: provider.Meta.Name, Icon: provider.Meta.Icon,
+					BillingExpr: expression, BillingMode: mode,
+					BillingUsageSchema: jsplugin.CloneUsageSchema(schema), BillingUsageExamples: jsplugin.CloneUsageExamples(examples),
+				})
 			}
 		}
 		// [LLM Hub END: 任务模型用量架构解析支持模型级覆盖与别名继承] -- LLM Hub

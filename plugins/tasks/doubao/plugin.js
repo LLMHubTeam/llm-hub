@@ -56,42 +56,68 @@ export const meta = {
     { label: "720p · 10s", facts: { tokens: 216000, resolution: "720p", video_input: "none" } },
     { label: "720p · 5s (+4s 输入视频)", facts: { tokens: 194400, resolution: "720p", video_input: "video" } },
   ],
-  modelUsageSchemaOverrides: {
-    // Doubao-Seedance-2.5 supports 480p, 720p, 1080p (no 4k output).
-    "doubao-seedance-2-5-260628": {
-      resolution: {
-        enum: ["480p", "720p", "1080p"],
-        enumLabels: {
-          "480p": { en: "480p", zh: "480p" },
-          "720p": { en: "720p", zh: "720p" },
-          "1080p": { en: "1080p", zh: "1080p" },
+  usageProfiles: [
+    {
+      models: ["doubao-seedance-2-5-260628"],
+      schema: {
+        tokens: {
+          type: "number",
+          unit: "token",
+          description: { en: "Estimated Seedance tokens for billing calculation", zh: "用于计费折算的 Seedance Token 估算量" },
         },
-        description: { en: "Output video resolution", zh: "输出视频分辨率" },
-      },
-    },
-    // Doubao-Seedance-2.0-fast supports 480p, 720p (no 1080p, no 4k output).
-    "doubao-seedance-2-0-fast-260128": {
-      resolution: {
-        enum: ["480p", "720p"],
-        enumLabels: {
-          "480p": { en: "480p", zh: "480p" },
-          "720p": { en: "720p", zh: "720p" },
+        resolution: {
+          enum: ["480p", "720p", "1080p"],
+          enumLabels: {
+            "480p": { en: "480p", zh: "480p" },
+            "720p": { en: "720p", zh: "720p" },
+            "1080p": { en: "1080p", zh: "1080p" },
+          },
+          description: { en: "Output video resolution", zh: "输出视频分辨率" },
         },
-        description: { en: "Output video resolution", zh: "输出视频分辨率" },
-      },
-    },
-    // Doubao-Seedance-2.0-mini supports 480p, 720p (no 1080p, no 4k output).
-    "doubao-seedance-2-0-mini-260615": {
-      resolution: {
-        enum: ["480p", "720p"],
-        enumLabels: {
-          "480p": { en: "480p", zh: "480p" },
-          "720p": { en: "720p", zh: "720p" },
+        video_input: {
+          enum: ["none", "video"],
+          enumLabels: { none: { en: "No reference video", zh: "无参考视频" }, video: { en: "With reference video", zh: "有参考视频" } },
+          description: { en: "Reference video input", zh: "参考视频输入" },
         },
-        description: { en: "Output video resolution", zh: "输出视频分辨率" },
       },
+      examples: [
+        { label: "480p · 5s", facts: { tokens: 48038, resolution: "480p", video_input: "none" } },
+        { label: "720p · 5s", facts: { tokens: 108000, resolution: "720p", video_input: "none" } },
+        { label: "1080p · 5s", facts: { tokens: 243000, resolution: "1080p", video_input: "none" } },
+        { label: "720p · 10s", facts: { tokens: 216000, resolution: "720p", video_input: "none" } },
+      ],
     },
-  },
+    {
+      models: [
+        "doubao-seedance-2-0-fast-260128",
+        "doubao-seedance-2-0-mini-260615",
+      ],
+      schema: {
+        tokens: {
+          type: "number",
+          unit: "token",
+          description: { en: "Estimated Seedance tokens for billing calculation", zh: "用于计费折算的 Seedance Token 估算量" },
+        },
+        resolution: {
+          enum: ["480p", "720p"],
+          enumLabels: {
+            "480p": { en: "480p", zh: "480p" },
+            "720p": { en: "720p", zh: "720p" },
+          },
+          description: { en: "Output video resolution", zh: "输出视频分辨率" },
+        },
+        video_input: {
+          enum: ["none", "video"],
+          enumLabels: { none: { en: "No reference video", zh: "无参考视频" }, video: { en: "With reference video", zh: "有参考视频" } },
+          description: { en: "Reference video input", zh: "参考视频输入" },
+        },
+      },
+      examples: [
+        { label: "480p · 5s", facts: { tokens: 48038, resolution: "480p", video_input: "none" } },
+        { label: "720p · 5s", facts: { tokens: 108000, resolution: "720p", video_input: "none" } },
+      ],
+    },
+  ],
   routes: [
     { method: "POST", path: "/doubao/api/v3/contents/generations/tasks", type: "submit", decode: "createTask", render: "taskCreated" },
     { method: "GET", path: "/doubao/api/v3/contents/generations/tasks/:task_id", type: "query", render: "taskStatus" },
