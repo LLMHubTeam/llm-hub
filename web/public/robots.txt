@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Allow: /pricing
+Allow: /rankings
+Allow: /about
+Allow: /privacy-policy
+Allow: /user-agreement
+Disallow: /console/
+Disallow: /dashboard/
+Disallow: /channels/
+Disallow: /keys/
+Disallow: /usage-logs/
+Disallow: /system-settings/
+Disallow: /security/
+Disallow: /profile/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /forgot-password
+Disallow: /api/
+Disallow: /v1/
+
+Sitemap: https://www.llmhub.com.cn/sitemap.xml
+Sitemap: https://www.omninodetech.com/sitemap.xml

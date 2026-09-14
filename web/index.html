@@ -35,6 +35,15 @@
     <!-- Canonical -->
     <link rel="canonical" href="https://www.llmhub.com.cn/" />
 
+    <!-- Hreflang 多语言与国际化标记 (Google / Yandex 国际化索引推荐) -->
+    <link rel="alternate" hreflang="x-default" href="https://www.omninodetech.com/" />
+    <link rel="alternate" hreflang="en" href="https://www.omninodetech.com/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://www.llmhub.com.cn/" />
+    <link rel="alternate" hreflang="zh-TW" href="https://www.omninodetech.com/" />
+    <link rel="alternate" hreflang="ru" href="https://www.omninodetech.com/" />
+    <link rel="alternate" hreflang="ja" href="https://www.omninodetech.com/" />
+    <link rel="alternate" hreflang="vi" href="https://www.omninodetech.com/" />
+
     <!-- Robots -->
     <meta name="robots" content="index, follow" />
 
@@ -52,6 +61,9 @@
 
     <!-- Google站长验证 -->
     <meta name="google-site-verification" content="o5JuLY4CXEntuNEL598-3BAiOYDN7Om_PJuW56wAdrE" />
+
+    <!-- Yandex站长验证 (针对俄罗斯及俄语区搜索引擎) -->
+    <meta name="yandex-verification" content="40facbefb03021f0" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -97,11 +109,56 @@
       }
     </script>
     <!-- [LLM Hub END: 站点 SEO 元数据与站长验证配置] -- LLM Hub -->
+
+    <!-- [OmniNode Tech & LLM Hub: 域名自适应 SEO 脚本] -->
+    <script>
+      (function () {
+        try {
+          var host = window.location.hostname;
+          if (host.indexOf('omninodetech.com') !== -1) {
+            document.documentElement.lang = 'en';
+            var title = 'OmniNode Tech - Enterprise AI API Gateway | OpenAI, Claude, Gemini, DeepSeek';
+            var desc = 'OmniNode Tech is an enterprise multi-cloud AI API gateway compatible with OpenAI standards. Unify Claude, GPT-4o, Gemini, and DeepSeek with intelligent routing, rate-limiting, and low latency.';
+            var keywords = 'AI API Gateway, LLM API Gateway, OpenAI Proxy, Claude API, Gemini API, DeepSeek API, Multi-cloud AI Router, Claude Code API';
+            document.title = title;
+            var setAttr = function (sel, attr, val) {
+              var el = document.querySelector(sel);
+              if (el) el.setAttribute(attr, val);
+            };
+            setAttr('meta[name="title"]', 'content', title);
+            setAttr('meta[name="description"]', 'content', desc);
+            setAttr('meta[name="keywords"]', 'content', keywords);
+            setAttr('link[rel="canonical"]', 'href', 'https://www.omninodetech.com/');
+            setAttr('meta[property="og:title"]', 'content', title);
+            setAttr('meta[property="og:description"]', 'content', desc);
+            setAttr('meta[property="og:url"]', 'content', 'https://www.omninodetech.com/');
+            setAttr('meta[property="og:site_name"]', 'content', 'OmniNode Tech');
+            setAttr('meta[property="og:locale"]', 'content', 'en_US');
+            setAttr('meta[name="twitter:title"]', 'content', title);
+            setAttr('meta[name="twitter:description"]', 'content', desc);
+            setAttr('link[rel="preconnect"][href*="api."]', 'href', 'https://api.omninodetech.com');
+            setAttr('link[rel="dns-prefetch"][href*="api."]', 'href', 'https://api.omninodetech.com');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <!--umami-->
     <!--Google Analytics-->
   </head>
 
   <body>
-    <div id="root" translate="no" class="notranslate"></div>
+    <div id="root" translate="no" class="notranslate">
+      <!-- 搜索引擎爬虫与无 JS 语义兜底 (兼容 LLM Hub 与 OmniNode Tech，React 挂载后会自动替换) -->
+      <noscript>
+        <h1>OmniNode Tech / LLM Hub - Enterprise Multi-Cloud AI API Gateway</h1>
+        <p>OmniNode Tech is an enterprise-grade multi-cloud AI API gateway, compatible with OpenAI API standards, unifying Claude, GPT, Gemini, and DeepSeek with intelligent routing and rate limiting.</p>
+        <p>LLM Hub 是企业级多云 AI API 网关，兼容 OpenAI 接口标准，统一接入 Claude、GPT、Gemini、DeepSeek 等主流大模型，支持 Azure、AWS Bedrock、Vertex AI 多云路由与计费。</p>
+      </noscript>
+      <header style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+        <h1>OmniNode Tech / LLM Hub - Enterprise Multi-Cloud AI API Gateway</h1>
+        <p>OmniNode Tech is an enterprise multi-cloud AI API gateway unifying Claude, GPT-4o, Gemini, DeepSeek with intelligent routing, rate-limiting, and low-latency API proxy.</p>
+        <p>LLM Hub 是企业级多云 AI API 网关，兼容 OpenAI 接口标准，统一接入 Claude、GPT、Gemini、DeepSeek 等主流大模型，支持 Azure、AWS Bedrock、Vertex AI 多云路由与计费。</p>
+      </header>
+    </div>
   </body>
 </html>

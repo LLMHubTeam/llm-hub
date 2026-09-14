@@ -232,11 +232,17 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, header *http.Header, info *
 		}
 	}
 	if info.ChannelType == constant.ChannelTypeOpenRouter {
+		referer := "https://api.llmhub.com.cn"
+		title := "LLM Hub"
+		if c != nil && strings.Contains(c.Request.Host, "omninodetech.com") {
+			referer = "https://api.omninodetech.com"
+			title = "OmniNode Tech"
+		}
 		if header.Get("HTTP-Referer") == "" {
-			header.Set("HTTP-Referer", "https://api.llmhub.com.cn")
+			header.Set("HTTP-Referer", referer)
 		}
 		if header.Get("X-OpenRouter-Title") == "" {
-			header.Set("X-OpenRouter-Title", "LLM Hub")
+			header.Set("X-OpenRouter-Title", title)
 		}
 	}
 	return nil

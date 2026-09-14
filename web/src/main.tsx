@@ -53,16 +53,27 @@ if (!rootElement) {
 ;(function initSystemBranding() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
+    const isOmni = window.location.hostname.includes('omninodetech.com')
+    const fallbackName = isOmni ? 'OmniNode Tech' : 'LLM Hub'
     const apply = (name: string) => {
-      document.title = name
+      // If on OmniNode Tech domain and the server name is the default 'LLM Hub', preserve OmniNode Tech
+      const effectiveName =
+        isOmni && (!name || name === 'LLM Hub' || name === 'New API')
+          ? fallbackName
+          : name
+      document.title = effectiveName
       const metaTitle = document.querySelector(
         'meta[name="title"]'
       ) as HTMLMetaElement | null
-      if (metaTitle) metaTitle.setAttribute('content', name)
+      if (metaTitle) metaTitle.setAttribute('content', effectiveName)
     }
     // Cache-first
     const cached = readCachedStatus()
-    if (cached?.system_name) apply(cached.system_name as string)
+    if (cached?.system_name) {
+      apply(cached.system_name as string)
+    } else {
+      apply(fallbackName)
+    }
     if (cached?.logo) applyFaviconToDom(cached.logo as string)
 
     // Background refresh through the shared cache. This primes ['status']
@@ -72,7 +83,11 @@ if (!rootElement) {
     queryClient
       .ensureQueryData(statusQueryOptions)
       .then((s) => {
-        if (s?.system_name) apply(s.system_name as string)
+        if (s?.system_name) {
+          apply(s.system_name as string)
+        } else {
+          apply(fallbackName)
+        }
         if (s?.logo) applyFaviconToDom(s.logo as string)
       })
       .catch(() => {
