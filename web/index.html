@@ -147,18 +147,17 @@
   </head>
 
   <body>
-    <div id="root" translate="no" class="notranslate">
-      <!-- 搜索引擎爬虫与无 JS 语义兜底 (兼容 LLM Hub 与 OmniNode Tech，React 挂载后会自动替换) -->
-      <noscript>
-        <h1>OmniNode Tech / LLM Hub - Enterprise Multi-Cloud AI API Gateway</h1>
-        <p>OmniNode Tech is an enterprise-grade multi-cloud AI API gateway, compatible with OpenAI API standards, unifying Claude, GPT, Gemini, and DeepSeek with intelligent routing and rate limiting.</p>
-        <p>LLM Hub 是企业级多云 AI API 网关，兼容 OpenAI 接口标准，统一接入 Claude、GPT、Gemini、DeepSeek 等主流大模型，支持 Azure、AWS Bedrock、Vertex AI 多云路由与计费。</p>
-      </noscript>
-      <header style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
-        <h1>OmniNode Tech / LLM Hub - Enterprise Multi-Cloud AI API Gateway</h1>
-        <p>OmniNode Tech is an enterprise multi-cloud AI API gateway unifying Claude, GPT-4o, Gemini, DeepSeek with intelligent routing, rate-limiting, and low-latency API proxy.</p>
-        <p>LLM Hub 是企业级多云 AI API 网关，兼容 OpenAI 接口标准，统一接入 Claude、GPT、Gemini、DeepSeek 等主流大模型，支持 Azure、AWS Bedrock、Vertex AI 多云路由与计费。</p>
-      </header>
-    </div>
+    <div id="root" translate="no" class="notranslate"></div>
+    <!-- 搜索引擎爬虫与无 JS 语义兜底 (位于 #root 外部，绝不干扰 React 挂载) -->
+    <noscript>
+      <h1>OmniNode Tech / LLM Hub - Enterprise Multi-Cloud AI API Gateway</h1>
+      <p>OmniNode Tech is an enterprise-grade multi-cloud AI API gateway, compatible with OpenAI API standards, unifying Claude, GPT, Gemini, and DeepSeek with intelligent routing and rate limiting.</p>
+      <p>LLM Hub 是企业级多云 AI API 网关，兼容 OpenAI 接口标准，统一接入 Claude、GPT、Gemini、DeepSeek 等主流大模型，支持 Azure、AWS Bedrock、Vertex AI 多云路由与计费。</p>
+    </noscript>
+    <header style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+      <h1>OmniNode Tech / LLM Hub - Enterprise Multi-Cloud AI API Gateway</h1>
+      <p>OmniNode Tech is an enterprise multi-cloud AI API gateway unifying Claude, GPT-4o, Gemini, DeepSeek with intelligent routing, rate-limiting, and low-latency API proxy.</p>
+      <p>LLM Hub 是企业级多云 AI API 网关，兼容 OpenAI 接口标准，统一接入 Claude、GPT、Gemini、DeepSeek 等主流大模型，支持 Azure、AWS Bedrock、Vertex AI 多云路由与计费。</p>
+    </header>
   </body>
 </html>
