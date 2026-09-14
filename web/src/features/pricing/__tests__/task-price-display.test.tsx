@@ -261,6 +261,41 @@ it('shows one standard task price and a localized group price without duplicate 
   expect(
     screen.getAllByText('Song generation unit price', { exact: false })
   ).toHaveLength(1)
+  await act(() => i18next.changeLanguage('en'))
+})
+
+it('shows conditional multipliers in model details without duplicate tiered tables', async () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { groups: [] } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  clients.push(client)
+  const modelWithRules: PricingModel = {
+    ...model,
+    model_name: 'model-with-rules',
+    billing_mode: 'tiered_expr',
+    billing_expr:
+      'tier("base", p * 2 + c * 8) * (hour("Asia/Shanghai") >= 9 && hour("Asia/Shanghai") < 12 ? 0.5 : 1)',
+    billing_usage_schema: undefined,
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <ModelDetailsContent
+        model={modelWithRules}
+        groupRatio={{ default: 1 }}
+        usableGroup={{ default: { desc: '', ratio: 1 } }}
+        endpointMap={{}}
+        autoGroups={[]}
+        priceRate={1}
+        usdExchangeRate={7}
+        tokenUnit='M'
+      />
+    </QueryClientProvider>
+  )
+  expect(screen.getByText('Conditional multipliers')).toBeVisible()
+  expect(screen.getByText('0.5x')).toBeVisible()
+  expect(screen.queryByText('Tiered price table')).not.toBeInTheDocument()
+  expect(screen.queryByText('Dynamic pricing')).not.toBeInTheDocument()
 })
 
 it('labels even a single task price on model cards', async () => {

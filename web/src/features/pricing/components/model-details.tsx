@@ -81,7 +81,7 @@ import type {
   PricingModel,
   TokenUnit,
 } from '../types'
-// import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
+import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelDetailsApi } from './model-details-api'
 import { ModelDetailsPerformance } from './model-details-performance'
@@ -1132,6 +1132,13 @@ function ProviderGroupPricingSection(
               </code>
             </div>
           </div>
+          {/* [LLM Hub BEGIN: 动态计费模型展示条件乘数规则] -- LLM Hub */}
+          <DynamicPricingBreakdown
+            billingExpr={props.model.billing_expr}
+            usageSchema={props.model.billing_usage_schema}
+            onlyRules
+          />
+          {/* [LLM Hub END: 动态计费模型展示条件乘数规则] -- LLM Hub */}
         </section>
       )
     }
@@ -1320,6 +1327,13 @@ function ProviderGroupPricingSection(
               : `${t('Prices shown per')} ${tokenUnitLabel} tokens`}
           </p>
         </div>
+        {/* [LLM Hub BEGIN: 动态计费模型展示条件乘数规则] -- LLM Hub */}
+        <DynamicPricingBreakdown
+          billingExpr={props.model.billing_expr}
+          usageSchema={props.model.billing_usage_schema}
+          onlyRules
+        />
+        {/* [LLM Hub END: 动态计费模型展示条件乘数规则] -- LLM Hub */}
       </section>
     )
   }

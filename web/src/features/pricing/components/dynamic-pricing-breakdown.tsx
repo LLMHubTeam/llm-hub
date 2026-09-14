@@ -79,6 +79,7 @@ type DynamicPricingBreakdownProps = {
    * any synthesized combination label.
    */
   usageFacts?: Record<string, string | number>
+  onlyRules?: boolean // [LLM Hub: 仅展示条件乘数规则列表，隐藏基准分档价格表及头部] -- LLM Hub
 }
 
 type BreakdownTier = ParsedTier | ParsedTaskTier
@@ -280,6 +281,7 @@ export function DynamicPricingBreakdown({
   groupRatioMultiplier = 1,
   taskPriceOptions,
   usageFacts,
+  onlyRules = false, // -- LLM Hub
 }: DynamicPricingBreakdownProps) {
   const { t, i18n } = useTranslation()
   const expr = billingExpr || ''
@@ -329,6 +331,63 @@ export function DynamicPricingBreakdown({
   const hasRules = ruleGroups.length > 0
 
   if (!expr) return null
+
+  // [LLM Hub BEGIN: 仅展示条件乘数规则列表] -- LLM Hub
+  if (onlyRules) {
+    if (!hasRules) return null
+    const requestRuleKeyOccurrences = new Map<string, number>()
+    return (
+      <div className={cn('min-w-0', !compact && 'pt-3')}>
+        <div
+          className={
+            compact
+              ? 'text-muted-foreground mb-1.5 text-xs font-medium'
+              : 'text-foreground mb-2 text-sm font-semibold'
+          }
+        >
+          {t('Conditional multipliers')}
+        </div>
+        <ul className='space-y-1.5'>
+          {ruleGroups.map((group) => {
+            const isMatched = group.matched === true
+            const rowKey = nextOccurrenceKey(
+              `${group.conditionText || JSON.stringify(group.conditions)}:${group.multiplier}`,
+              requestRuleKeyOccurrences
+            )
+            return (
+              <li
+                key={`group-${rowKey}`}
+                className={cn(
+                  'bg-muted/50 flex items-center justify-between gap-3 rounded-md border border-transparent px-3 py-2',
+                  isMatched && 'border-emerald-500/40 bg-emerald-500/10'
+                )}
+              >
+                <span
+                  className={cn(
+                    'text-foreground break-all',
+                    compact ? 'text-xs' : 'text-sm'
+                  )}
+                >
+                  {describeGroup(group, t, i18n.language)}
+                </span>
+                <Badge
+                  variant='secondary'
+                  className={cn(
+                    'shrink-0 bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
+                    isMatched &&
+                      'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                  )}
+                >
+                  {group.multiplier}x{isMatched && ` · ${t('Matched')}`}
+                </Badge>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    )
+  }
+  // [LLM Hub END: 仅展示条件乘数规则列表] -- LLM Hub
 
   if (!hasTiers) {
     return (
