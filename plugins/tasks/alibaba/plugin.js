@@ -28,6 +28,8 @@ const WAN_MODELS = {
 // https://help.aliyun.com/zh/model-studio/wan-image-generation-api-reference
 // https://help.aliyun.com/zh/model-studio/wan-image-generation-and-editing-api-reference
 const WAN_IMAGE_MODELS = {
+  "qwen-image-3.0-pro": "qwen3",
+  "qwen-image-3.0": "qwen3",
   "wan2.7-image-pro": "image27",
   "wan2.7-image": "image27",
   "wan2.6-image": "image26",
@@ -46,6 +48,20 @@ const WAN_IMAGE_USAGE_SCHEMA = {
     unit: "count",
     unitLabel: { en: "image", zh: "张", "zh-TW": "張", fr: "image", ja: "枚", ru: "изображение", vi: "ảnh" },
     description: { en: "Image generation unit price", zh: "图片生成单价" },
+  },
+};
+
+const QWEN_IMAGE_USAGE_SCHEMA = {
+  image_count: {
+    type: "number",
+    unit: "count",
+    unitLabel: { en: "image", zh: "张", "zh-TW": "張", fr: "image", ja: "枚", ru: "изображение", vi: "ảnh" },
+    description: { en: "Image generation unit price", zh: "图片生成单价" },
+  },
+  resolution: {
+    enum: ["1K", "2K"],
+    enumLabels: { "1K": { en: "1K", zh: "1K" }, "2K": { en: "2K", zh: "2K" } },
+    description: { en: "Output image resolution", zh: "输出图片分辨率" },
   },
 };
 
@@ -111,6 +127,8 @@ export const meta = {
     "wanx2.1-t2i-turbo",
     "wanx2.1-t2i-plus",
     "wanx2.0-t2i-turbo",
+    "qwen-image-3.0",
+    "qwen-image-3.0-pro",
   ],
   fetchMode: "per_task",
   submitResponseTypes: ["json", "sse"],
@@ -118,7 +136,13 @@ export const meta = {
   usageSchema: { ...WAN_IMAGE_USAGE_SCHEMA, ...WAN_VIDEO_USAGE_SCHEMA },
   usageProfiles: [
     {
-      models: Object.keys(WAN_IMAGE_MODELS),
+      models: ["qwen-image-3.0", "qwen-image-3.0-pro"],
+      schema: QWEN_IMAGE_USAGE_SCHEMA,
+    },
+    {
+      models: Object.keys(WAN_IMAGE_MODELS).filter(function (m) {
+        return m !== "qwen-image-3.0" && m !== "qwen-image-3.0-pro";
+      }),
       schema: WAN_IMAGE_USAGE_SCHEMA,
     },
     {
@@ -127,8 +151,8 @@ export const meta = {
     },
   ],
   routes: [
-    { method: "POST", path: "/ali/api/v1/services/aigc/multimodal-generation/generation", type: "submit", models: ["wan2.7-image-pro", "wan2.7-image", "wan2.6-image", "wan2.6-t2i"], decode: "createImageTask", render: "imageCreated" },
-    { method: "POST", path: "/ali/api/v1/services/aigc/image-generation/generation", type: "submit", models: ["wan2.7-image-pro", "wan2.7-image", "wan2.6-image", "wan2.6-t2i"], decode: "createImageTask", render: "taskCreated" },
+    { method: "POST", path: "/ali/api/v1/services/aigc/multimodal-generation/generation", type: "submit", models: ["wan2.7-image-pro", "wan2.7-image", "wan2.6-image", "wan2.6-t2i", "qwen-image-3.0", "qwen-image-3.0-pro"], decode: "createImageTask", render: "imageCreated" },
+    { method: "POST", path: "/ali/api/v1/services/aigc/image-generation/generation", type: "submit", models: ["wan2.7-image-pro", "wan2.7-image", "wan2.6-image", "wan2.6-t2i", "qwen-image-3.0", "qwen-image-3.0-pro"], decode: "createImageTask", render: "taskCreated" },
     { method: "POST", path: "/ali/api/v1/services/aigc/text2image/image-synthesis", type: "submit", models: ["wan2.5-t2i-preview", "wan2.2-t2i-flash", "wan2.2-t2i-plus", "wanx2.1-t2i-turbo", "wanx2.1-t2i-plus", "wanx2.0-t2i-turbo"], decode: "createImageTask", render: "taskCreated" },
     { method: "POST", path: "/ali/api/v1/services/aigc/video-generation/video-synthesis", type: "submit", decode: "createVideoTask", render: "taskCreated" },
     { method: "POST", path: "/ali/api/v1/services/aigc/image2video/video-synthesis", type: "submit", decode: "createVideoTask", render: "taskCreated" },
@@ -188,6 +212,23 @@ function imageModel(ctx) {
   return Object.prototype.hasOwnProperty.call(WAN_IMAGE_MODELS, key) ? WAN_IMAGE_MODELS[key] : undefined;
 }
 
+function qwenResolution(value) {
+  let size = value;
+  if (size && typeof size === "object") {
+    size = size.size ?? (size.parameters && size.parameters.size);
+  }
+  const normalized = String(size || "").trim().toUpperCase();
+  if (normalized === "2K") return "2K";
+  if (normalized === "1K") return "1K";
+  const match = /^(\d+)\*(\d+)$/.exec(normalized.replace(/x/i, "*"));
+  if (match) {
+    const width = Number(match[1]);
+    const height = Number(match[2]);
+    if (width * height > 1024 * 1024) return "2K";
+  }
+  return "1K";
+}
+
 function convertImage(ctx) {
   const req = ctx.requestBody || {};
   const model = ctx.upstreamModel || req.model;
@@ -199,7 +240,7 @@ function convertImage(ctx) {
   if (mode !== "sync" && mode !== "async") throw new Error("upstream_mode must be sync or async");
   if (profile === "legacy" && mode === "sync") throw new Error("this image model only supports asynchronous HTTP calls");
   const parameters = {};
-  for (const key of ["n", "size", "negative_prompt", "prompt_extend", "watermark", "seed", "enable_interleave", "max_images", "enable_sequential", "thinking_mode", "bbox_list", "color_palette"]) {
+  for (const key of ["n", "size", "negative_prompt", "prompt_extend", "watermark", "seed", "enable_interleave", "max_images", "enable_sequential", "thinking_mode", "bbox_list", "color_palette", "prompt_extend_mode"]) {
     if (req[key] !== undefined) parameters[key] = req[key];
   }
   Object.assign(parameters, objectValue(metadata.parameters, "metadata.parameters"));
@@ -212,7 +253,7 @@ function convertImage(ctx) {
   if (parameters.enable_sequential && profile !== "image27") throw new Error("enable_sequential is only supported by wan2.7-image models");
   if (parameters.enable_interleave && mode === "sync") parameters.stream = true;
   const maxN = parameters.enable_interleave ? 1 : parameters.enable_sequential ? 12 : 4;
-  parameters.n = parameters.n ?? (mode === "sync" || parameters.enable_interleave ? 1 : profile === "image27" ? (parameters.enable_sequential ? 12 : 1) : 4);
+  parameters.n = parameters.n ?? (mode === "sync" || parameters.enable_interleave ? 1 : profile === "image27" ? (parameters.enable_sequential ? 12 : 1) : profile === "qwen3" ? 1 : 4);
   // Provider limits are stricter than the host's dto.MaxImageN count ceiling.
   if (!Number.isInteger(parameters.n) || parameters.n < 1 || parameters.n > maxN) throw new Error("n must be an integer between 1 and " + maxN);
   if (parameters.max_images !== undefined && (!Number.isInteger(parameters.max_images) || parameters.max_images < 1 || parameters.max_images > 5))
@@ -255,7 +296,7 @@ function convertImage(ctx) {
       }
     }
     if (texts !== 1) throw new Error("input.messages must contain exactly one text prompt");
-    const maxInput = profile === "image27" ? 9 : profile === "image26" ? (parameters.enable_interleave ? 1 : 4) : 0;
+    const maxInput = profile === "image27" ? 9 : profile === "image26" ? (parameters.enable_interleave ? 1 : 4) : profile === "qwen3" ? 3 : 0;
     if (imageCount > maxInput) throw new Error("too many input images for this model");
     if (profile === "image26" && !parameters.enable_interleave && imageCount === 0) throw new Error("wan2.6-image editing requires a reference image; use wan2.6-t2i for text-to-image");
   }
@@ -264,7 +305,7 @@ function convertImage(ctx) {
     parameters.size = parameters.size.replace(/x/i, "*");
     const supports4K = modelKey(model) === "wan2.7-image-pro" && !imageCount && !parameters.enable_sequential;
     if (["1K", "2K", "4K"].includes(parameters.size)) {
-      if ((profile !== "image26" && profile !== "image27") || parameters.enable_interleave) throw new Error("this model requires a width*height image size");
+      if ((profile !== "image26" && profile !== "image27" && profile !== "qwen3") || parameters.enable_interleave) throw new Error("this model requires a width*height image size");
       if (parameters.size === "4K" && !supports4K) throw new Error("4K is only supported by wan2.7-image-pro text-to-image without sequential output");
     } else {
       const match = /^(\d+)\*(\d+)$/.exec(parameters.size);
@@ -272,8 +313,9 @@ function convertImage(ctx) {
       const width = Number(match[1]), height = Number(match[2]);
       const legacySize = profile === "legacy" && modelKey(model) !== "wan2.5-t2i-preview";
       const maxPixels = profile === "image27" ? (supports4K ? 4096 * 4096 : 2048 * 2048)
-        : profile === "image26" ? (parameters.enable_interleave ? 1280 * 1280 : 2048 * 2048) : 1440 * 1440;
-      const ratio = profile === "image27" ? 8 : 4;
+        : profile === "image26" ? (parameters.enable_interleave ? 1280 * 1280 : 2048 * 2048)
+        : profile === "qwen3" ? 2048 * 2048 : 1440 * 1440;
+      const ratio = (profile === "image27" || profile === "qwen3") ? 8 : 4;
       if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0
         || (legacySize ? width < 512 || height < 512 || width > 1440 || height > 1440
           : width * height > maxPixels || width / height > ratio || height / width > ratio))
@@ -675,7 +717,11 @@ export function parseSubmitResponse(ctx, resp) {
 export function extractUsage(ctx) {
   if (imageModel(ctx)) {
     const parameters = convertImage(ctx).body.parameters;
-    return { image_count: parameters.enable_interleave ? parameters.max_images : parameters.n };
+    const facts = { image_count: parameters.enable_interleave ? parameters.max_images : parameters.n };
+    if (imageModel(ctx) === "qwen3") {
+      facts.resolution = qwenResolution(parameters.size);
+    }
+    return facts;
   }
   const body = convert(ctx);
   const kind = modelProfile(body.model).kind;
@@ -698,7 +744,8 @@ export function extractUsage(ctx) {
 export function extractUsageOnSubmit(ctx, body) {
   // Legacy ratio pricing uses this hook; task expressions use the same actual
   // facts through extractUsageOnComplete for both immediate and polled results.
-  return imageModel(ctx) && convertImage(ctx).synchronous ? imageUsage(body) : {};
+  if (imageModel(ctx) && convertImage(ctx).synchronous) return imageUsage(body);
+  return {};
 }
 
 export function extractUsageOnComplete(task, taskResult, body) {

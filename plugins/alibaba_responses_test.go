@@ -42,7 +42,7 @@ func TestAlibabaResponsesProtocol(t *testing.T) {
 	})
 
 	t.Run("selects image and video usage profiles for every declared model", func(t *testing.T) {
-		require.Len(t, plugin.Meta.UsageProfiles, 2)
+		require.Len(t, plugin.Meta.UsageProfiles, 3)
 		covered := make(map[string]bool)
 		for _, profile := range plugin.Meta.UsageProfiles {
 			for _, name := range profile.Models {
@@ -54,8 +54,16 @@ func TestAlibabaResponsesProtocol(t *testing.T) {
 			require.True(t, covered[name], name)
 			schema, examples := plugin.Meta.UsageForModel(name)
 			assert.Empty(t, examples)
-			isImage := strings.Contains(name, "-image") || strings.Contains(name, "-t2i")
-			if isImage {
+			if strings.HasPrefix(name, "qwen-image-") {
+				assert.Equal(t, map[string]jsplugin.UsageFieldSchema{
+					"image_count": plugin.Meta.UsageSchema["image_count"],
+					"resolution": {
+						Enum:        []string{"1K", "2K"},
+						EnumLabels:  map[string]jsplugin.LocalizedText{"1K": {"en": "1K", "zh": "1K"}, "2K": {"en": "2K", "zh": "2K"}},
+						Description: jsplugin.LocalizedText{"en": "Output image resolution", "zh": "输出图片分辨率"},
+					},
+				}, schema, name)
+			} else if strings.Contains(name, "-image") || strings.Contains(name, "-t2i") {
 				assert.Equal(t, map[string]jsplugin.UsageFieldSchema{"image_count": plugin.Meta.UsageSchema["image_count"]}, schema, name)
 			} else {
 				assert.Equal(t, map[string]jsplugin.UsageFieldSchema{
@@ -664,15 +672,18 @@ func TestAlibabaImageSubmission(t *testing.T) {
 		parameters map[string]any
 		path       string
 		count      float64
+		resolution string
 	}{
-		{"legacy text", "wan2.2-t2i-flash", map[string]any{"prompt": "a cat"}, map[string]any{"n": 2}, "text2image/image-synthesis", 2},
-		{"legacy default count", "wanx2.1-t2i-plus", map[string]any{"prompt": "a cat"}, nil, "text2image/image-synthesis", 4},
-		{"2.6 text", "wan2.6-t2i", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a cat"}}}}}, map[string]any{"n": 2, "seed": 0, "watermark": false, "size": "960*1696"}, "image-generation/generation", 2},
-		{"2.6 synchronous", "wan2.6-t2i", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a cat"}}}}}, nil, "multimodal-generation/generation", 1},
-		{"2.7 group default count", "wan2.7-image", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "seasons"}}}}}, map[string]any{"enable_sequential": true}, "image-generation/generation", 12},
-		{"2.6 interleaved default count", "wan2.6-image", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "recipe"}}}}}, map[string]any{"enable_interleave": true}, "image-generation/generation", 5},
-		{"2.6 edit", "wan2.6-image", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"image": "https://cdn.example/input.png"}, map[string]any{"text": "watercolor"}}}}}, map[string]any{"size": "2K", "n": 1}, "multimodal-generation/generation", 1},
-		{"2.7 4K", "wan2.7-image-pro", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a cat"}}}}}, map[string]any{"size": "4K"}, "multimodal-generation/generation", 1},
+		{"legacy text", "wan2.2-t2i-flash", map[string]any{"prompt": "a cat"}, map[string]any{"n": 2}, "text2image/image-synthesis", 2, ""},
+		{"legacy default count", "wanx2.1-t2i-plus", map[string]any{"prompt": "a cat"}, nil, "text2image/image-synthesis", 4, ""},
+		{"2.6 text", "wan2.6-t2i", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a cat"}}}}}, map[string]any{"n": 2, "seed": 0, "watermark": false, "size": "960*1696"}, "image-generation/generation", 2, ""},
+		{"2.6 synchronous", "wan2.6-t2i", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a cat"}}}}}, nil, "multimodal-generation/generation", 1, ""},
+		{"2.7 group default count", "wan2.7-image", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "seasons"}}}}}, map[string]any{"enable_sequential": true}, "image-generation/generation", 12, ""},
+		{"2.6 interleaved default count", "wan2.6-image", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "recipe"}}}}}, map[string]any{"enable_interleave": true}, "image-generation/generation", 5, ""},
+		{"2.6 edit", "wan2.6-image", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"image": "https://cdn.example/input.png"}, map[string]any{"text": "watercolor"}}}}}, map[string]any{"size": "2K", "n": 1}, "multimodal-generation/generation", 1, ""},
+		{"2.7 4K", "wan2.7-image-pro", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a cat"}}}}}, map[string]any{"size": "4K"}, "multimodal-generation/generation", 1, ""},
+		{"qwen 1K text", "qwen-image-3.0", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"text": "a poster"}}}}}, map[string]any{"size": "1K"}, "multimodal-generation/generation", 1, "1K"},
+		{"qwen-pro 2K edit", "qwen-image-3.0-pro", map[string]any{"messages": []any{map[string]any{"role": "user", "content": []any{map[string]any{"image": "https://cdn.example/input.png"}, map[string]any{"text": "retouch"}}}}}, map[string]any{"size": "2K", "n": 2}, "image-generation/generation", 2, "2K"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			path := "/ali" + base + tc.path
@@ -687,7 +698,11 @@ func TestAlibabaImageSubmission(t *testing.T) {
 			body, facts, url := submitAlibabaRequest(t, plugin, tc.model, request)
 			assert.Equal(t, "https://dashscope.aliyuncs.com"+base+tc.path, url)
 			assert.Equal(t, alibabaObject(t, tc.input), body["input"])
-			assert.Equal(t, map[string]any{"image_count": tc.count}, facts)
+			expectedFacts := map[string]any{"image_count": tc.count}
+			if tc.resolution != "" {
+				expectedFacts["resolution"] = tc.resolution
+			}
+			assert.Equal(t, expectedFacts, facts)
 			parameters := body["parameters"].(map[string]any)
 			for key, expected := range alibabaObject(t, tc.parameters) {
 				assert.Equal(t, expected, parameters[key], key)
@@ -751,6 +766,8 @@ func TestAlibabaImageValidation(t *testing.T) {
 		{"oversized pixel dimensions", "wan2.7-image", map[string]any{"size": "999999999999*999999999999"}, "pixel and aspect-ratio limits"},
 		{"4K group dimensions", "wan2.7-image-pro", map[string]any{"size": "4096*4096", "enable_sequential": true}, "pixel and aspect-ratio limits"},
 		{"model override", "wan2.7-image", map[string]any{"metadata": map[string]any{"model": "wan2.7-image-pro"}}, "can't change model"},
+		{"qwen 4K rejected", "qwen-image-3.0", map[string]any{"size": "4K"}, "4K is only supported"},
+		{"qwen too many input images", "qwen-image-3.0", map[string]any{"images": []any{"https://cdn.example/1.png", "https://cdn.example/2.png", "https://cdn.example/3.png", "https://cdn.example/4.png"}}, "too many input images"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			request := map[string]any{"model": tc.model, "prompt": "a cat"}
@@ -828,6 +845,51 @@ func TestAlibabaImageResults(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("qwen-image-3.0-pro evaluates tiered resolution pricing", func(t *testing.T) {
+		expr := `u("resolution") == "2K" ? tier("2k", u("image_count") * 0.07) : tier("1k", u("image_count") * 0.035)`
+		cost1k, _, err := billingexpr.RunExprWithRequest(expr, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{"image_count": float64(2), "resolution": "1K"}})
+		require.NoError(t, err)
+		assert.InDelta(t, 0.07, cost1k, 1e-9)
+
+		cost2k, _, err := billingexpr.RunExprWithRequest(expr, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{"image_count": float64(2), "resolution": "2K"}})
+		require.NoError(t, err)
+		assert.InDelta(t, 0.14, cost2k, 1e-9)
+
+		// Verify async task settlement preserves frozen submission resolution.
+		info := &relaycommon.RelayInfo{OriginModelName: "qwen-image-3.0-pro", ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "qwen-image-3.0-pro", ChannelBaseUrl: "https://dashscope.aliyuncs.com"}, TaskRelayInfo: &relaycommon.TaskRelayInfo{PublicTaskID: "task_test"}}
+		adaptor := taskplugin.New(plugin)
+		adaptor.Init(info)
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil)
+		c.Set("task_request", map[string]any{"model": "qwen-image-3.0-pro", "prompt": "a landscape", "metadata": map[string]any{"parameters": map[string]any{"size": "2K"}}})
+		require.Nil(t, adaptor.ValidateRequestAndSetAction(c, info))
+		submissionFacts, err := adaptor.ExtractUsageFactsValidated(c, info)
+		require.NoError(t, err)
+		assert.Equal(t, map[string]any{"image_count": float64(1), "resolution": "2K"}, submissionFacts)
+
+		// When task completes asynchronously, upstream response only contains output and image_count.
+		task := &model.Task{TaskID: "task_public", Status: model.TaskStatusSuccess, Properties: model.Properties{OriginModelName: "qwen-image-3.0-pro", UpstreamModelName: "qwen-image-3.0-pro"}}
+		pollBody := map[string]any{
+			"output": map[string]any{"task_id": "upstream_qwen_2k", "task_status": "SUCCEEDED", "results": []any{map[string]any{"url": "https://cdn.example/out.png"}}},
+			"usage":  map[string]any{"image_count": 1},
+		}
+		encoded, err := common.Marshal(pollBody)
+		require.NoError(t, err)
+		pollResult, err := adaptor.ParseTaskResult(task, &http.Response{StatusCode: http.StatusOK}, encoded)
+		require.NoError(t, err)
+		assert.Equal(t, map[string]any{"image_count": float64(1)}, pollResult.UsageFacts)
+
+		// Overlaid usage facts in host settlement must keep resolution: "2K".
+		mergedUsage := make(map[string]any, len(submissionFacts)+len(pollResult.UsageFacts))
+		maps.Copy(mergedUsage, submissionFacts)
+		maps.Copy(mergedUsage, pollResult.UsageFacts)
+		assert.Equal(t, map[string]any{"image_count": float64(1), "resolution": "2K"}, mergedUsage)
+
+		settledCost, _, err := billingexpr.RunExprWithRequest(expr, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: mergedUsage})
+		require.NoError(t, err)
+		assert.InDelta(t, 0.07, settledCost, 1e-9)
+	})
 
 	t.Run("synchronous completion uses the host ID and retains result JSON", func(t *testing.T) {
 		info := &relaycommon.RelayInfo{ChannelMeta: &relaycommon.ChannelMeta{UpstreamModelName: "wan2.6-t2i"}, TaskRelayInfo: &relaycommon.TaskRelayInfo{PublicTaskID: "task_public"}}

@@ -36,4 +36,12 @@ var builtinBillingExpr = map[string]string{
 	"claude-fable-5":   `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
 	"claude-fable-5-1": `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
 	// [LLM Hub END: Claude 5 系列官方定价表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub
+	// https://help.aliyun.com/zh/model-studio/
+	// qwen-image-3.0: 1K/2K 0.18元/张 (~$0.025)
+	"qwen-image-3.0": `tier("standard", u("image_count") * 0.025)`,
+	// qwen-image-3.0-pro: 1K 0.25元/张 (~$0.035), 2K 0.50元/张 (~$0.07)
+	"qwen-image-3.0-pro": `u("resolution") == "2K" ? tier("2k", u("image_count") * 0.07) : tier("1k", u("image_count") * 0.035)`,
+	// [LLM Hub END: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub
 }
