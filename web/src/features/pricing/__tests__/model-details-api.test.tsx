@@ -1,5 +1,9 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 
+import { ModelDetailsApi } from '../components/model-details-api'
 import {
   buildSample,
   resolveEndpoints,
@@ -18,6 +22,15 @@ function mockModel(overrides: Partial<PricingModel> = {}): PricingModel {
     group_ratio: { default: 1 },
     ...overrides,
   }
+}
+
+function renderWithClient(ui: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  })
+  return render(
+    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+  )
 }
 
 describe('resolveEndpoints', () => {
@@ -256,5 +269,30 @@ describe('buildSupportedParameters', () => {
       expect(paramNames).not.toContain('temperature')
       expect(paramNames).not.toContain('seconds')
     }
+  })
+})
+
+describe('ModelDetailsApi component integration', () => {
+  it('renders image-edit code sample and parameters when active endpoint is image-edit with trailing slash', () => {
+    const model = mockModel({
+      model_name: 'gpt-image-2',
+      supported_endpoint_types: ['image-edit'],
+      custom_endpoints: {
+        'image-edit': { path: '/v1/images/edits/', method: 'POST' },
+      },
+    })
+
+    const { container } = renderWithClient(
+      <ModelDetailsApi model={model} endpointMap={{}} />
+    )
+
+    // Verify code block contains image edit payload
+    expect(container.textContent).toContain('-F image="@input.png"')
+    expect(container.textContent).not.toContain('messages')
+    expect(container.textContent).not.toContain('temperature')
+
+    // Verify parameters table shows image and prompt, not temperature
+    expect(screen.getByText('image')).toBeInTheDocument()
+    expect(screen.queryByText('temperature')).not.toBeInTheDocument()
   })
 })
