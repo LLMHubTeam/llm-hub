@@ -29,7 +29,7 @@ import {
   type SupportedParameter,
 } from '../lib/mock-stats'
 import { replaceModelInPath } from '../lib/model-helpers'
-import type { PricingModel } from '../types'
+import type { EndpointItem, PricingModel } from '../types'
 
 // ---------------------------------------------------------------------------
 // Code-sample registry
@@ -405,16 +405,260 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
   ].join('\n')
 }
 
+function buildVideoSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'A cute cat playing with a yarn ball in a sunny garden.'
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(
+      { model: ctx.modelName, prompt, seconds: 5, size: '1280x720' },
+      null,
+      2
+    )
+    return [
+      `# 1. Submit video generation task`,
+      `SUBMIT_RES=$(curl -s -X POST ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replaceAll('\n', '\n     ')}')`,
+      '',
+      `TASK_ID=$(echo "$SUBMIT_RES" | jq -r '.id // empty')`,
+      `if [ -z "$TASK_ID" ] || [ "$TASK_ID" = "null" ]; then`,
+      `  echo "Task creation failed:" $(echo "$SUBMIT_RES" | jq -r '.error.message // .')`,
+      `  exit 1`,
+      `fi`,
+      '',
+      `echo "Task created: $TASK_ID"`,
+      '',
+      `# 2. Poll task status until completed`,
+      `while true; do`,
+      `  STATUS=$(curl -s ${url}/$TASK_ID \\`,
+      `    -H "Authorization: Bearer $${ctx.apiKeyEnv}")`,
+      `  STATE=$(echo "$STATUS" | jq -r '.status // empty')`,
+      `  PROGRESS=$(echo "$STATUS" | jq -r '.progress // 0')`,
+      `  echo "Status: $STATE ($PROGRESS%)"`,
+      '',
+      `  if [ "$STATE" = "completed" ]; then`,
+      `    echo "Video generation succeeded!"`,
+      `    # 3. Download the generated video`,
+      `    curl -s -L ${url}/$TASK_ID/content \\`,
+      `      -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `      -o output.mp4`,
+      `    echo "Downloaded video to output.mp4"`,
+      `    break`,
+      `  elif [ "$STATE" = "failed" ]; then`,
+      `    echo "Task failed:" $(echo "$STATUS" | jq -r '.error.message // "Unknown error"')`,
+      `    exit 1`,
+      `  elif [ "$STATE" != "in_progress" ] && [ "$STATE" != "queued" ]; then`,
+      `    echo "Unexpected status or error:" $(echo "$STATUS" | jq -r '.error.message // .')`,
+      `    exit 1`,
+      `  fi`,
+      `  sleep 5`,
+      `done`,
+    ].join('\n')
+  }
+
+  if (lang === 'python') {
+    return [
+      'import time',
+      'import requests',
+      '',
+      `base_url = "${ctx.baseUrl}"`,
+      `api_key = "<YOUR_API_KEY>"`,
+      'headers = {',
+      '    "Authorization": f"Bearer {api_key}",',
+      '    "Content-Type": "application/json",',
+      '}',
+      '',
+      '# 1. Submit video generation task',
+      'payload = {',
+      `    "model": "${ctx.modelName}",`,
+      `    "prompt": "${prompt}",`,
+      '    "seconds": 5,',
+      '    "size": "1280x720",',
+      '}',
+      '',
+      `res = requests.post(f"{base_url}${ctx.endpointPath}", headers=headers, json=payload).json()`,
+      'if "id" not in res:',
+      '    err_msg = res.get("error", {}).get("message", res)',
+      '    raise RuntimeError(f"Task creation failed: {err_msg}")',
+      '',
+      'task_id = res["id"]',
+      'print(f"Task created: {task_id}")',
+      '',
+      '# 2. Poll task status until completed',
+      'while True:',
+      `    status_res = requests.get(f"{base_url}${ctx.endpointPath}/{task_id}", headers=headers).json()`,
+      '    status = status_res.get("status")',
+      '    progress = status_res.get("progress", 0)',
+      '    print(f"Status: {status} ({progress}%)")',
+      '',
+      '    if status == "completed":',
+      '        print("Video generation succeeded!")',
+      '        # 3. Download the generated video',
+      `        content_res = requests.get(f"{base_url}${ctx.endpointPath}/{task_id}/content", headers=headers)`,
+      '        with open("output.mp4", "wb") as f:',
+      '            f.write(content_res.content)',
+      '        print("Downloaded video to output.mp4")',
+      '        break',
+      '    elif status == "failed":',
+      '        err_msg = status_res.get("error", {}).get("message", "Unknown error")',
+      '        raise RuntimeError(f"Task failed: {err_msg}")',
+      '    elif status not in ("queued", "in_progress"):',
+      '        err_msg = status_res.get("error", {}).get("message", status_res)',
+      '        raise RuntimeError(f"Unexpected status \'{status}\': {err_msg}")',
+      '',
+      '    time.sleep(5)',
+    ].join('\n')
+  }
+
+  if (lang === 'typescript') {
+    return [
+      `const baseUrl = '${ctx.baseUrl}'`,
+      `const apiKey = process.env.${ctx.apiKeyEnv} || ''`,
+      `const headers = {`,
+      `  Authorization: \`Bearer \${apiKey}\`,`,
+      `  'Content-Type': 'application/json',`,
+      `}`,
+      '',
+      `// 1. Submit video generation task`,
+      `const submitRes = await fetch(\`\${baseUrl}${ctx.endpointPath}\`, {`,
+      `  method: 'POST',`,
+      `  headers,`,
+      `  body: JSON.stringify({`,
+      `    model: '${ctx.modelName}',`,
+      `    prompt: '${prompt}',`,
+      `    seconds: 5,`,
+      `    size: '1280x720',`,
+      `  }),`,
+      `})`,
+      '',
+      `const submitData = await submitRes.json()`,
+      `const taskId = submitData.id`,
+      `if (!taskId) {`,
+      `  throw new Error(\`Task creation failed: \${submitData.error?.message || JSON.stringify(submitData)}\`)`,
+      `}`,
+      '',
+      `console.log(\`Task created: \${taskId}\`)`,
+      '',
+      `// 2. Poll task status until completed`,
+      `while (true) {`,
+      `  const statusRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}\`, {`,
+      `    headers: { Authorization: \`Bearer \${apiKey}\` },`,
+      `  })`,
+      `  const statusData = await statusRes.json()`,
+      `  const { status, progress = 0 } = statusData`,
+      `  console.log(\`Status: \${status} (\${progress}%)\`)`,
+      '',
+      `  if (status === 'completed') {`,
+      `    console.log('Video generation succeeded!')`,
+      `    // 3. Download the generated video`,
+      `    const contentRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}/content\`, {`,
+      `      headers: { Authorization: \`Bearer \${apiKey}\` },`,
+      `    })`,
+      `    const arrayBuffer = await contentRes.arrayBuffer()`,
+      `    const fs = await import('node:fs/promises')`,
+      `    await fs.writeFile('output.mp4', Buffer.from(arrayBuffer))`,
+      `    console.log('Downloaded video to output.mp4')`,
+      `    break`,
+      `  }`,
+      '',
+      `  if (status === 'failed') {`,
+      `    throw new Error(\`Task failed: \${statusData.error?.message || 'Unknown error'}\`)`,
+      `  }`,
+      '',
+      `  if (status !== 'in_progress' && status !== 'queued') {`,
+      `    throw new Error(\`Unexpected status '\${status}': \${statusData.error?.message || JSON.stringify(statusData)}\`)`,
+      `  }`,
+      '',
+      `  await new Promise((resolve) => setTimeout(resolve, 5000))`,
+      `}`,
+    ].join('\n')
+  }
+
+  return [
+    `const baseUrl = '${ctx.baseUrl}'`,
+    `const apiKey = process.env.${ctx.apiKeyEnv} || ''`,
+    `const headers = {`,
+    `  Authorization: \`Bearer \${apiKey}\`,`,
+    `  'Content-Type': 'application/json',`,
+    `}`,
+    '',
+    `// 1. Submit video generation task`,
+    `const submitRes = await fetch(\`\${baseUrl}${ctx.endpointPath}\`, {`,
+    `  method: 'POST',`,
+    `  headers,`,
+    `  body: JSON.stringify({`,
+    `    model: '${ctx.modelName}',`,
+    `    prompt: '${prompt}',`,
+    `    seconds: 5,`,
+    `    size: '1280x720',`,
+    `  }),`,
+    `})`,
+    '',
+    `const submitData = await submitRes.json()`,
+    `const taskId = submitData.id`,
+    `if (!taskId) {`,
+    `  throw new Error(\`Task creation failed: \${submitData.error?.message || JSON.stringify(submitData)}\`)`,
+    `}`,
+    '',
+    `console.log(\`Task created: \${taskId}\`)`,
+    '',
+    `// 2. Poll task status until completed`,
+    `while (true) {`,
+    `  const statusRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}\`, {`,
+    `    headers: { Authorization: \`Bearer \${apiKey}\` },`,
+    `  })`,
+    `  const statusData = await statusRes.json()`,
+    `  const { status, progress = 0 } = statusData`,
+    `  console.log(\`Status: \${status} (\${progress}%)\`)`,
+    '',
+    `  if (status === 'completed') {`,
+    `    console.log('Video generation succeeded!')`,
+    `    // 3. Download the generated video`,
+    `    const contentRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}/content\`, {`,
+    `      headers: { Authorization: \`Bearer \${apiKey}\` },`,
+    `    })`,
+    `    const arrayBuffer = await contentRes.arrayBuffer()`,
+    `    const fs = await import('node:fs/promises')`,
+    `    await fs.writeFile('output.mp4', Buffer.from(arrayBuffer))`,
+    `    console.log('Downloaded video to output.mp4')`,
+    `    break`,
+    `  }`,
+    '',
+    `  if (status === 'failed') {`,
+    `    throw new Error(\`Task failed: \${statusData.error?.message || 'Unknown error'}\`)`,
+    `  }`,
+    '',
+    `  if (status !== 'in_progress' && status !== 'queued') {`,
+    `    throw new Error(\`Unexpected status '\${status}': \${statusData.error?.message || JSON.stringify(statusData)}\`)`,
+    `  }`,
+    '',
+    `  await new Promise((resolve) => setTimeout(resolve, 5000))`,
+    `}`,
+  ].join('\n')
+}
+
 function buildSample(
   lang: Lang,
   endpointType: string,
   ctx: SampleContext
 ): string {
-  if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
-  if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
+  if (endpointType === 'anthropic') {
+    return buildAnthropicSample(lang, ctx)
+  }
+  if (endpointType === 'gemini') {
+    return buildGeminiSample(lang, ctx)
+  }
+  if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
-  if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
+  }
+  if (endpointType === 'image-generation') {
+    return buildImageSample(lang, ctx)
+  }
+  if (endpointType === 'openai-video') {
+    return buildVideoSample(lang, ctx)
+  }
   return buildChatSample(lang, ctx)
 }
 
@@ -424,7 +668,7 @@ function buildSample(
 
 function CodeSamplesSection(props: {
   model: PricingModel
-  endpointMap: Record<string, { path?: string; method?: string }>
+  endpointMap: Record<string, EndpointItem>
 }) {
   const { t } = useTranslation()
   const { status } = useStatus()
@@ -450,7 +694,8 @@ function CodeSamplesSection(props: {
     const types = props.model.supported_endpoint_types || []
     return types
       .map((type) => {
-        const info = props.endpointMap[type] || {}
+        const info =
+          props.model.custom_endpoints?.[type] ?? props.endpointMap[type] ?? {}
         let path = info.path || ''
         if (path && path.includes('{model}')) {
           path = replaceModelInPath(path, props.model.model_name || '')
@@ -746,7 +991,7 @@ function AuthSection() {
 
 export function ModelDetailsApi(props: {
   model: PricingModel
-  endpointMap: Record<string, { path?: string; method?: string }>
+  endpointMap: Record<string, EndpointItem>
 }) {
   return (
     <div className='space-y-6'>

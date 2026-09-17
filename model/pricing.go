@@ -27,14 +27,14 @@ type PricingPluginVariant struct {
 }
 
 type Pricing struct {
-	BillingPluginVariants  []PricingPluginVariant               `json:"billing_plugin_variants,omitempty"`
-	ModelName              string                               `json:"model_name"`
-	Description            string                               `json:"description,omitempty"`
-	Icon                   string                               `json:"icon,omitempty"`
-	Tags                   string                               `json:"tags,omitempty"`
-	VendorID               int                                  `json:"vendor_id,omitempty"`
+	BillingPluginVariants []PricingPluginVariant `json:"billing_plugin_variants,omitempty"`
+	ModelName             string                 `json:"model_name"`
+	Description           string                 `json:"description,omitempty"`
+	Icon                  string                 `json:"icon,omitempty"`
+	Tags                  string                 `json:"tags,omitempty"`
+	VendorID              int                    `json:"vendor_id,omitempty"`
 	// [LLM Hub BEGIN: 定价结构体支持模型排序权重] -- LLM Hub
-	SortOrder              int                                  `json:"sort_order,omitempty"` // -- LLM Hub
+	SortOrder int `json:"sort_order,omitempty"` // -- LLM Hub
 	// [LLM Hub END: 定价结构体支持模型排序权重] -- LLM Hub
 	QuotaType              int                                  `json:"quota_type"`
 	ModelRatio             float64                              `json:"model_ratio"`
@@ -48,6 +48,7 @@ type Pricing struct {
 	AudioCompletionRatio   *float64                             `json:"audio_completion_ratio,omitempty"`
 	EnableGroup            []string                             `json:"enable_groups"`
 	SupportedEndpointTypes []constant.EndpointType              `json:"supported_endpoint_types"`
+	CustomEndpoints        map[string]common.EndpointInfo       `json:"custom_endpoints,omitempty"`
 	BillingMode            string                               `json:"billing_mode,omitempty"`
 	BillingExpr            string                               `json:"billing_expr,omitempty"`
 	BillingUsageSchema     map[string]jsplugin.UsageFieldSchema `json:"billing_usage_schema,omitempty"`
@@ -301,7 +302,7 @@ func updatePricing() {
 			}
 		}
 	}
-	// 2. 自定义端点（models 表）覆盖默认
+	// 2. 自定义端点（models 表）：仅写入非标准协议 key，防止污染全局标准端点
 	for _, meta := range metaMap {
 		if strings.TrimSpace(meta.Endpoints) == "" {
 			continue
@@ -309,6 +310,10 @@ func updatePricing() {
 		var raw map[string]any
 		if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
 			for k, v := range raw {
+				// 方案 B：标准协议 key 由内置字典维护，禁止被模型元数据覆盖全局
+				if _, isStandard := common.GetDefaultEndpointInfo(constant.EndpointType(k)); isStandard {
+					continue
+				}
 				switch val := v.(type) {
 				case string:
 					supportedEndpointMap[k] = common.EndpointInfo{Path: val, Method: "POST"}
@@ -350,6 +355,33 @@ func updatePricing() {
 			// [LLM Hub BEGIN: 映射模型元数据排序权重] -- LLM Hub
 			pricing.SortOrder = meta.SortOrder // -- LLM Hub
 			// [LLM Hub END: 映射模型元数据排序权重] -- LLM Hub
+
+			// 方案 A：模型级自定义端点下发，随模型数据返回前端
+			if strings.TrimSpace(meta.Endpoints) != "" {
+				var raw map[string]any
+				if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
+					for k, v := range raw {
+						ep := common.EndpointInfo{Method: "POST"}
+						switch val := v.(type) {
+						case string:
+							ep.Path = val
+						case map[string]any:
+							if p, ok2 := val["path"].(string); ok2 {
+								ep.Path = p
+							}
+							if m, ok2 := val["method"].(string); ok2 {
+								ep.Method = strings.ToUpper(m)
+							}
+						}
+						if ep.Path != "" {
+							if pricing.CustomEndpoints == nil {
+								pricing.CustomEndpoints = make(map[string]common.EndpointInfo)
+							}
+							pricing.CustomEndpoints[k] = ep
+						}
+					}
+				}
+			}
 		}
 		modelPrice, findPrice := ratio_setting.GetModelPrice(model, false)
 		if findPrice {

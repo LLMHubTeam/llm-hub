@@ -301,3 +301,64 @@ func TestCacheUpdateChannelSyncsAdvancedCustomConfig(t *testing.T) {
 
 	assert.Nil(t, channel2advancedCustomConfig[401])
 }
+
+func TestPricingCustomEndpointsAndGlobalProtection(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 501, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 501, "gemini-2.5-flash")
+	insertPricingEndpointAbility(t, 501, "veo-3.1-generate-001")
+
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "veo-3.1-generate-001",
+		Endpoints: `{
+			"gemini": "/v1beta/models/veo-3.1-generate-001:predictLongRunning",
+			"custom-task": {
+				"path": "/v1/tasks/veo",
+				"method": "POST"
+			}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	InitChannelCache()
+	pricings := GetPricing()
+	supportedMap := GetSupportedEndpointMap()
+
+	// 1. 验证方案 B：全局 supportedEndpointMap["gemini"] 未被 :predictLongRunning 污染，依然为标准生成端点
+	geminiEp, exists := supportedMap["gemini"]
+	require.True(t, exists)
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", geminiEp.Path)
+	assert.Equal(t, "POST", geminiEp.Method)
+
+	// 2. 验证非标准协议 key 仍可写入全局 supportedEndpointMap
+	customEp, exists := supportedMap["custom-task"]
+	require.True(t, exists)
+	assert.Equal(t, "/v1/tasks/veo", customEp.Path)
+	assert.Equal(t, "POST", customEp.Method)
+
+	// 3. 验证方案 A：模型级 CustomEndpoints 包含该模型专属的端点配置
+	var veoPricing *Pricing
+	for i := range pricings {
+		if pricings[i].ModelName == "veo-3.1-generate-001" {
+			veoPricing = &pricings[i]
+			break
+		}
+	}
+	require.NotNil(t, veoPricing)
+	require.NotNil(t, veoPricing.CustomEndpoints)
+	assert.Equal(t, "/v1beta/models/veo-3.1-generate-001:predictLongRunning", veoPricing.CustomEndpoints["gemini"].Path)
+	assert.Equal(t, "/v1/tasks/veo", veoPricing.CustomEndpoints["custom-task"].Path)
+
+	// 4. 验证其他 Gemini 模型（如 gemini-2.5-flash）没有 CustomEndpoints 污染
+	var flashPricing *Pricing
+	for i := range pricings {
+		if pricings[i].ModelName == "gemini-2.5-flash" {
+			flashPricing = &pricings[i]
+			break
+		}
+	}
+	require.NotNil(t, flashPricing)
+	assert.Nil(t, flashPricing.CustomEndpoints)
+}

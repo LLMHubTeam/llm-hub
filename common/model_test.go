@@ -26,3 +26,82 @@ func TestWanEndpointsDistinguishImagesFromVideos(t *testing.T) {
 		})
 	}
 }
+
+func TestIsVideoGenerationModel(t *testing.T) {
+	videoCases := []string{
+		"wan3.0-video", "wan3.0-video-prime", "wan2.7-t2v", "wan2.6-i2v", "wan2.2-kf2v-flash", "wan2.2-s2v",
+		"veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001",
+		"doubao-seedance-2.5", "doubao-seedance-2.0", "doubao-seedance-2.0-fast", "doubao-seedance-2.0-mini",
+		"sora-2", "kling-v1", "jimeng_vgfm_t2v_l20", "jimeng-v2",
+		"MiniMax-Hailuo-2.3", "MiniMax-H3", "T2V-01-Director", "I2V-01", "S2V-01", "hailuo-v2",
+		"viduq2", "vidu2.0", "vidu1.5",
+	}
+	for _, name := range videoCases {
+		assert.True(t, common.IsVideoGenerationModel(name), "expected %s to be video model", name)
+	}
+
+	nonVideoCases := []string{
+		"wan2.7-image-pro", "wan2.7-image", "wan2.6-image", "wan2.6-t2i",
+		"minimax-m2.5", "MiniMax-Text-01", "gpt-4o", "claude-sonnet-5",
+	}
+	for _, name := range nonVideoCases {
+		assert.False(t, common.IsVideoGenerationModel(name), "expected %s NOT to be video model", name)
+	}
+}
+
+func TestIsEmbeddingModel(t *testing.T) {
+	assert.True(t, common.IsEmbeddingModel("text-embedding-3-small"))
+	assert.True(t, common.IsEmbeddingModel("text-embedding-3-large"))
+	assert.True(t, common.IsEmbeddingModel("gemini-embedding-2"))
+	assert.True(t, common.IsEmbeddingModel("doubao-embedding-v2"))
+	assert.True(t, common.IsEmbeddingModel("bge-large-zh-v1.5"))
+
+	assert.False(t, common.IsEmbeddingModel("gpt-4o"))
+	assert.False(t, common.IsEmbeddingModel("gemini-3.8-flash"))
+}
+
+func TestIsImageGenerationModel(t *testing.T) {
+	assert.True(t, common.IsImageGenerationModel("doubao-seedream-5.0-lite"))
+	assert.True(t, common.IsImageGenerationModel("seedream-4.5"))
+	assert.True(t, common.IsImageGenerationModel("wan2.7-image-pro"))
+	assert.True(t, common.IsImageGenerationModel("dall-e-3"))
+
+	assert.False(t, common.IsImageGenerationModel("wan3.0-video"))
+	assert.False(t, common.IsImageGenerationModel("gpt-4o"))
+}
+
+func TestGetEndpointTypesByChannelTypePriorities(t *testing.T) {
+	// 视频模型：首选项必须是 openai-video
+	aliWanEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeAli, "wan3.0-video")
+	assert.Equal(t, constant.EndpointTypeOpenAIVideo, aliWanEndpoints[0])
+
+	vertexVeoEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVertexAi, "veo-3.1-generate-001")
+	assert.Equal(t, constant.EndpointTypeOpenAIVideo, vertexVeoEndpoints[0])
+
+	geminiVeoEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "veo-3.1-fast-generate-001")
+	assert.Equal(t, constant.EndpointTypeOpenAIVideo, geminiVeoEndpoints[0])
+
+	doubaoSeedanceEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVolcEngine, "doubao-seedance-2.0")
+	assert.Equal(t, constant.EndpointTypeOpenAIVideo, doubaoSeedanceEndpoints[0])
+
+	// 嵌入模型：首选项必须是 embeddings
+	openaiEmbeddingEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeOpenAI, "text-embedding-3-small")
+	assert.Equal(t, constant.EndpointTypeEmbeddings, openaiEmbeddingEndpoints[0])
+
+	geminiEmbeddingEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "gemini-embedding-2")
+	assert.Equal(t, constant.EndpointTypeEmbeddings, geminiEmbeddingEndpoints[0])
+
+	// 生图模型：首选项必须是 image-generation
+	doubaoSeedreamEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVolcEngine, "doubao-seedream-5.0-lite")
+	assert.Equal(t, constant.EndpointTypeImageGeneration, doubaoSeedreamEndpoints[0])
+
+	// 万相生图模型：首选仍是 image-generation，不能有 openai-video
+	wanImageEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeAli, "wan2.7-image-pro")
+	assert.Equal(t, constant.EndpointTypeImageGeneration, wanImageEndpoints[0])
+	assert.NotContains(t, wanImageEndpoints, constant.EndpointTypeOpenAIVideo)
+
+	// MiniMax 文本模型：保持 openai，绝不能有 openai-video
+	minimaxEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeMiniMax, "minimax-m2.5")
+	assert.Equal(t, constant.EndpointTypeOpenAI, minimaxEndpoints[0])
+	assert.NotContains(t, minimaxEndpoints, constant.EndpointTypeOpenAIVideo)
+}

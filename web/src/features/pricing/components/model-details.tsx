@@ -76,6 +76,7 @@ import {
   taskPricingConditions,
 } from '../lib/task-price-display'
 import type {
+  EndpointItem,
   ModelCapability,
   PriceType,
   PricingModel,
@@ -1460,7 +1461,7 @@ export interface ModelDetailsContentProps {
   model: PricingModel
   groupRatio: Record<string, number>
   usableGroup: Record<string, { desc: string; ratio: number }>
-  endpointMap: Record<string, { path?: string; method?: string }>
+  endpointMap: Record<string, EndpointItem>
   autoGroups: string[]
   priceRate: number
   usdExchangeRate: number
@@ -1693,12 +1694,7 @@ export function ModelDetails() {
           usdExchangeRate={usdExchangeRate ?? 1}
           tokenUnit={tokenUnit}
           showRechargePrice={search.rechargePrice ?? false}
-          endpointMap={
-            (endpointMap as Record<
-              string,
-              { path?: string; method?: string }
-            >) || {}
-          }
+          endpointMap={endpointMap || {}}
         />
       </div>
     </PublicLayout>

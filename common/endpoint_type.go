@@ -2,6 +2,7 @@ package common
 
 // [LLM Hub BEGIN: 字符串处理导入] -- LLM Hub
 import (
+	"slices"
 	"strings"
 
 	"github.com/QuantumNous/new-api/constant"
@@ -68,8 +69,19 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 		}
 	}
 	if IsImageGenerationModel(modelName) {
-		// add to first
-		endpointTypes = append([]constant.EndpointType{constant.EndpointTypeImageGeneration}, endpointTypes...)
+		if !slices.Contains(endpointTypes, constant.EndpointTypeImageGeneration) {
+			endpointTypes = append([]constant.EndpointType{constant.EndpointTypeImageGeneration}, endpointTypes...)
+		}
+	}
+	if IsEmbeddingModel(modelName) {
+		if !slices.Contains(endpointTypes, constant.EndpointTypeEmbeddings) {
+			endpointTypes = append([]constant.EndpointType{constant.EndpointTypeEmbeddings}, endpointTypes...)
+		}
+	}
+	if IsVideoGenerationModel(modelName) {
+		if !slices.Contains(endpointTypes, constant.EndpointTypeOpenAIVideo) {
+			endpointTypes = append([]constant.EndpointType{constant.EndpointTypeOpenAIVideo}, endpointTypes...)
+		}
 	}
 	return endpointTypes
 }

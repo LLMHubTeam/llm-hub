@@ -32,6 +32,8 @@ var (
 		"prefix:imagen-",
 		"flux-",
 		"flux.1-",
+		"prefix:doubao-seedream-",
+		"prefix:seedream-",
 	}
 	OpenAITextModels = []string{
 		"gpt-",
@@ -39,6 +41,31 @@ var (
 		"o3",
 		"o4",
 		"chatgpt",
+	}
+	VideoGenerationModels = []string{
+		"prefix:wan3.0-video",
+		"prefix:wan3.1-video",
+		"prefix:wan-video",
+		"prefix:veo-",
+		"prefix:doubao-seedance-",
+		"prefix:seedance-",
+		"prefix:sora-",
+		"prefix:kling-",
+		"prefix:jimeng_",
+		"prefix:jimeng-",
+		"prefix:minimax-hailuo",
+		"prefix:minimax-h3",
+		"prefix:hailuo",
+		"prefix:t2v-01",
+		"prefix:i2v-01",
+		"prefix:s2v-01",
+		"prefix:vidu",
+	}
+	EmbeddingModels = []string{
+		"prefix:text-embedding-",
+		"prefix:gemini-embedding-",
+		"prefix:doubao-embedding-",
+		"prefix:bge-",
 	}
 )
 
@@ -54,6 +81,49 @@ func IsOpenAIResponseOnlyModel(modelName string) bool {
 func IsImageGenerationModel(modelName string) bool {
 	modelName = strings.ToLower(modelName)
 	for _, m := range ImageGenerationModels {
+		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
+			if strings.HasPrefix(modelName, prefix) {
+				return true
+			}
+			continue
+		}
+		if strings.Contains(modelName, m) {
+			return true
+		}
+	}
+	return false
+}
+
+func IsVideoGenerationModel(modelName string) bool {
+	modelName = strings.ToLower(modelName)
+	for _, m := range VideoGenerationModels {
+		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
+			if strings.HasPrefix(modelName, prefix) {
+				return true
+			}
+			continue
+		}
+		if strings.Contains(modelName, m) {
+			return true
+		}
+	}
+	// wan* 的视频特征匹配：排除逻辑仅限 wan* 前缀，杜绝误伤 wan 生图模型
+	if strings.HasPrefix(modelName, "wan") {
+		if strings.Contains(modelName, "image") || strings.Contains(modelName, "t2i") {
+			return false
+		}
+		for _, tag := range []string{"-video", "-t2v", "-i2v", "-s2v", "-kf2v"} {
+			if strings.Contains(modelName, tag) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func IsEmbeddingModel(modelName string) bool {
+	modelName = strings.ToLower(modelName)
+	for _, m := range EmbeddingModels {
 		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
 			if strings.HasPrefix(modelName, prefix) {
 				return true
