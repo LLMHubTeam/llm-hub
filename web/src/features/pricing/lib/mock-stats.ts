@@ -211,7 +211,13 @@ const APP_TEMPLATES: Array<
 const PROFILE_BY_NAME = (name: string) => {
   const n = name.toLowerCase()
   if (/embed|rerank/.test(n)) return 'embedding'
-  if (/image|sora|veo|kling|pika|jimeng|dalle|imagen/.test(n)) return 'image'
+  if (
+    /image|sora|veo|kling|pika|jimeng|dalle|imagen|seedance|seedream|hailuo|vidu|t2v|i2v/.test(
+      n
+    )
+  ) {
+    return 'image'
+  }
   if (/whisper|tts|voice|audio/.test(n)) return 'audio'
   if (/o1|o3|o4|reasoning|thinking|deepseek-r/.test(n)) return 'reasoning'
   if (/flash|haiku|mini|small|nano|fast/.test(n)) return 'fast'
@@ -487,6 +493,7 @@ export type SupportedParameter = {
     | 'object'
     | 'array'
     | 'enum'
+    | 'file'
   defaultValue?: string | number | boolean
   range?: string
   enumValues?: string[]
@@ -716,6 +723,48 @@ const IMAGE_PARAMS: SupportedParameter[] = [
   },
 ]
 
+const IMAGE_EDIT_PARAMS: SupportedParameter[] = [
+  {
+    name: 'image',
+    type: 'file',
+    required: true,
+    descriptionKey: 'The image to edit',
+  },
+  {
+    name: 'prompt',
+    type: 'string',
+    required: true,
+    descriptionKey: 'Text description of the desired image',
+  },
+  {
+    name: 'mask',
+    type: 'file',
+    descriptionKey:
+      'An additional image whose transparent areas indicate where to edit',
+  },
+  {
+    name: 'size',
+    type: 'enum',
+    enumValues: ['256x256', '512x512', '1024x1024'],
+    defaultValue: '1024x1024',
+    descriptionKey: 'Output image size',
+  },
+  {
+    name: 'n',
+    type: 'integer',
+    defaultValue: 1,
+    range: '1 ~ 10',
+    descriptionKey: 'Number of images to generate',
+  },
+  {
+    name: 'response_format',
+    type: 'enum',
+    enumValues: ['url', 'b64_json'],
+    defaultValue: 'url',
+    descriptionKey: 'How to deliver the resulting image',
+  },
+]
+
 const VIDEO_PARAMS: SupportedParameter[] = [
   {
     name: 'prompt',
@@ -724,17 +773,17 @@ const VIDEO_PARAMS: SupportedParameter[] = [
     descriptionKey: 'Text description of the desired video',
   },
   {
-    name: 'duration',
+    name: 'seconds',
     type: 'integer',
     range: '1 ~ 60',
+    defaultValue: 5,
     descriptionKey: 'Video length in seconds',
   },
   {
-    name: 'aspect_ratio',
-    type: 'enum',
-    enumValues: ['16:9', '9:16', '1:1'],
-    defaultValue: '16:9',
-    descriptionKey: 'Output aspect ratio',
+    name: 'size',
+    type: 'string',
+    defaultValue: '1280x720',
+    descriptionKey: 'Output video resolution',
   },
   {
     name: 'fps',
@@ -743,21 +792,52 @@ const VIDEO_PARAMS: SupportedParameter[] = [
     defaultValue: 24,
     descriptionKey: 'Frames per second',
   },
+  {
+    name: 'aspect_ratio',
+    type: 'enum',
+    enumValues: ['16:9', '9:16', '1:1'],
+    defaultValue: '16:9',
+    descriptionKey: 'Output aspect ratio',
+  },
 ]
 
 type ApiCategory = 'reasoning' | 'embedding' | 'image' | 'video' | 'chat'
 
 /**
- * Refine the broad PROFILE_BY_NAME bucket into an API-shape category. The
- * `image` bucket from `PROFILE_BY_NAME` lumps still-image and video models
- * together (because their performance profiles overlap); for the API tab we
- * need to distinguish them so the request-parameter table is accurate.
+ * Refine the broad PROFILE_BY_NAME bucket into an API-shape category.
+ * Prioritizes objective supported_endpoint_types and custom_endpoints from backend,
+ * falling back to model name regex only when endpoint metadata is absent.
  */
 function apiCategoryOf(model: PricingModel): ApiCategory {
+  const endpoints = model.supported_endpoint_types ?? []
+  if (endpoints.includes('openai-video')) return 'video'
+  if (endpoints.includes('image-generation')) return 'image'
+  if (endpoints.includes('embeddings') || endpoints.includes('jina-rerank')) {
+    return 'embedding'
+  }
+
+  if (model.custom_endpoints) {
+    for (const [key, ep] of Object.entries(model.custom_endpoints)) {
+      const path = (ep.path ?? '').toLowerCase()
+      const k = key.toLowerCase()
+      if (k.includes('video') || path.endsWith('/videos')) return 'video'
+      if (
+        k.includes('image') ||
+        path.endsWith('/images/generations') ||
+        path.endsWith('/images/edits')
+      ) {
+        return 'image'
+      }
+      if (k.includes('embed') || path.endsWith('/embeddings')) return 'embedding'
+    }
+  }
+
   const profile = PROFILE_BY_NAME(model.model_name)
   if (profile === 'embedding' || profile === 'reasoning') return profile
   if (profile === 'image') {
-    return /sora|veo|kling|pika|video|wan-|hunyuanvideo/i.test(model.model_name)
+    return /sora|veo|kling|pika|video|wan-|hunyuanvideo|seedance|vidu|hailuo|t2v|i2v/i.test(
+      model.model_name
+    )
       ? 'video'
       : 'image'
   }
@@ -767,11 +847,31 @@ function apiCategoryOf(model: PricingModel): ApiCategory {
 /**
  * Build the list of request parameters that the model accepts. The list is
  * shaped per-modality so reasoning, embedding, image, video and chat models
- * each show their relevant parameter set.
+ * each show their relevant parameter set. Supports active endpoint awareness.
  */
 export function buildSupportedParameters(
-  model: PricingModel
+  model: PricingModel,
+  activeEndpointType?: string,
+  activeEndpointPath?: string
 ): SupportedParameter[] {
+  const type = (activeEndpointType ?? '').toLowerCase()
+  const path = (activeEndpointPath ?? '').toLowerCase()
+
+  // 1. If explicit active endpoint is provided, align parameter table with current endpoint
+  if (type === 'image-edit' || path.endsWith('/images/edits')) {
+    return IMAGE_EDIT_PARAMS
+  }
+  if (type === 'image-generation' || path.endsWith('/images/generations')) {
+    return IMAGE_PARAMS
+  }
+  if (type === 'openai-video' || path.endsWith('/videos')) {
+    return VIDEO_PARAMS
+  }
+  if (type === 'embeddings' || path.endsWith('/embeddings')) {
+    return EMBEDDING_PARAMS
+  }
+
+  // 2. Otherwise fall back to model category
   const cat = apiCategoryOf(model)
   if (cat === 'reasoning') return REASONING_PARAMS
   if (cat === 'embedding') return EMBEDDING_PARAMS
