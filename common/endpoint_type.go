@@ -1,53 +1,17 @@
 package common
 
-// [LLM Hub BEGIN: 字符串处理导入] -- LLM Hub
 import (
-	"slices"
 	"strings"
 
 	"github.com/QuantumNous/new-api/constant"
 )
 
-// 原上游代码: import "github.com/QuantumNous/new-api/constant"
-// [LLM Hub END: 字符串处理导入] -- LLM Hub
-
-// GetEndpointTypesByChannelType 获取渠道最优先端点类型（所有的渠道都支持 OpenAI 端点）
+// GetEndpointTypesByChannelType 获取渠道支持的端点类型列表（按协议优先级排列）
 func GetEndpointTypesByChannelType(channelType int, modelName string) []constant.EndpointType {
-	var endpointTypes []constant.EndpointType
+	// 1. 聚合/透传渠道：由渠道本身代理全套下游协议，不做模型名过滤
 	switch channelType {
-	case constant.ChannelTypeJina:
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeJinaRerank}
-	//case constant.ChannelTypeMidjourney, constant.ChannelTypeMidjourneyPlus:
-	//	endpointTypes = []constant.EndpointType{constant.EndpointTypeMidjourney}
-	//case constant.ChannelTypeSunoAPI:
-	//	endpointTypes = []constant.EndpointType{constant.EndpointTypeSuno}
-	//case constant.ChannelTypeKling:
-	//	endpointTypes = []constant.EndpointType{constant.EndpointTypeKling}
-	//case constant.ChannelTypeJimeng:
-	//	endpointTypes = []constant.EndpointType{constant.EndpointTypeJimeng}
-	case constant.ChannelTypeAws:
-		fallthrough
-	case constant.ChannelTypeAnthropic:
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}
-	case constant.ChannelTypeVertexAi:
-		// [LLM Hub BEGIN: Vertex AI Claude 模型识别 Anthropic 端点] -- LLM Hub
-		if strings.HasPrefix(strings.ToLower(modelName), "claude-") {
-			endpointTypes = []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}
-			break
-		}
-		// 原上游代码: fallthrough
-		// [LLM Hub END: Vertex AI Claude 模型识别 Anthropic 端点] -- LLM Hub
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}
-	case constant.ChannelTypeGemini:
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}
-	case constant.ChannelTypeOpenRouter: // OpenRouter 只支持 OpenAI 端点
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI}
-	case constant.ChannelTypeXai:
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse}
-	case constant.ChannelTypeSora:
-		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAIVideo}
 	case constant.ChannelTypeSub2API, constant.ChannelTypeNewAPI:
-		endpointTypes = []constant.EndpointType{
+		return []constant.EndpointType{
 			constant.EndpointTypeOpenAI,
 			constant.EndpointTypeOpenAIResponse,
 			constant.EndpointTypeOpenAIResponseCompact,
@@ -56,31 +20,56 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 			constant.EndpointTypeOpenAIAlphaSearch,
 		}
 	case constant.ChannelTypeCodex:
-		endpointTypes = []constant.EndpointType{
+		return []constant.EndpointType{
 			constant.EndpointTypeOpenAIResponse,
 			constant.EndpointTypeOpenAIResponseCompact,
 			constant.EndpointTypeOpenAIAlphaSearch,
 		}
+	}
+
+	// 2. 专属视频渠道兜底：渠道类型已知，无论模型名如何均为视频生成协议
+	switch channelType {
+	case constant.ChannelTypeSora, constant.ChannelTypeKling,
+		constant.ChannelTypeJimeng, constant.ChannelTypeVidu,
+		constant.ChannelTypeDoubaoVideo:
+		return []constant.EndpointType{constant.EndpointTypeOpenAIVideo}
+	}
+
+	// 3. 专用模态模型早返回：通过模型名识别独占端点，杜绝通用文本/对话端点污染
+	if IsVideoGenerationModel(modelName) {
+		return []constant.EndpointType{constant.EndpointTypeOpenAIVideo}
+	}
+	if IsImageGenerationModel(modelName) {
+		return []constant.EndpointType{constant.EndpointTypeImageGeneration}
+	}
+	if IsEmbeddingModel(modelName) {
+		return []constant.EndpointType{constant.EndpointTypeEmbeddings}
+	}
+
+	// 4. 常规渠道文本/对话协议推断
+	var endpointTypes []constant.EndpointType
+	switch channelType {
+	case constant.ChannelTypeJina:
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeJinaRerank}
+	case constant.ChannelTypeAws, constant.ChannelTypeAnthropic:
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}
+	case constant.ChannelTypeVertexAi:
+		if strings.HasPrefix(strings.ToLower(modelName), "claude-") {
+			endpointTypes = []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}
+			break
+		}
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}
+	case constant.ChannelTypeGemini:
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}
+	case constant.ChannelTypeOpenRouter: // OpenRouter 只支持 OpenAI 端点
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI}
+	case constant.ChannelTypeXai:
+		endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse}
 	default:
 		if IsOpenAIResponseOnlyModel(modelName) {
 			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAIResponse}
 		} else {
 			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI}
-		}
-	}
-	if IsImageGenerationModel(modelName) {
-		if !slices.Contains(endpointTypes, constant.EndpointTypeImageGeneration) {
-			endpointTypes = append([]constant.EndpointType{constant.EndpointTypeImageGeneration}, endpointTypes...)
-		}
-	}
-	if IsEmbeddingModel(modelName) {
-		if !slices.Contains(endpointTypes, constant.EndpointTypeEmbeddings) {
-			endpointTypes = append([]constant.EndpointType{constant.EndpointTypeEmbeddings}, endpointTypes...)
-		}
-	}
-	if IsVideoGenerationModel(modelName) {
-		if !slices.Contains(endpointTypes, constant.EndpointTypeOpenAIVideo) {
-			endpointTypes = append([]constant.EndpointType{constant.EndpointTypeOpenAIVideo}, endpointTypes...)
 		}
 	}
 	return endpointTypes

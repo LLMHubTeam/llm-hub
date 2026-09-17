@@ -71,37 +71,67 @@ func TestIsImageGenerationModel(t *testing.T) {
 }
 
 func TestGetEndpointTypesByChannelTypePriorities(t *testing.T) {
-	// 视频模型：首选项必须是 openai-video
+	// 1. 视频模型：必须仅包含独占单一端点 openai-video，不得残留 gemini 或 openai
 	aliWanEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeAli, "wan3.0-video")
-	assert.Equal(t, constant.EndpointTypeOpenAIVideo, aliWanEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, aliWanEndpoints)
 
 	vertexVeoEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVertexAi, "veo-3.1-generate-001")
-	assert.Equal(t, constant.EndpointTypeOpenAIVideo, vertexVeoEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, vertexVeoEndpoints)
 
 	geminiVeoEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "veo-3.1-fast-generate-001")
-	assert.Equal(t, constant.EndpointTypeOpenAIVideo, geminiVeoEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, geminiVeoEndpoints)
 
 	doubaoSeedanceEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVolcEngine, "doubao-seedance-2.0")
-	assert.Equal(t, constant.EndpointTypeOpenAIVideo, doubaoSeedanceEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, doubaoSeedanceEndpoints)
 
-	// 嵌入模型：首选项必须是 embeddings
+	hailuoVideoEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeMiniMax, "MiniMax-Hailuo-2.3")
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, hailuoVideoEndpoints)
+
+	// 2. 专属视频渠道兜底：无论模型名是否已知，均返回 openai-video
+	for _, ch := range []int{
+		constant.ChannelTypeSora,
+		constant.ChannelTypeKling,
+		constant.ChannelTypeJimeng,
+		constant.ChannelTypeVidu,
+		constant.ChannelTypeDoubaoVideo,
+	} {
+		assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, common.GetEndpointTypesByChannelType(ch, "unknown-custom-model"))
+	}
+
+	// 3. 聚合/透传渠道（Sub2API / NewAPI）：直通保留完整协议集，不做模型名截断
+	sub2apiEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeSub2API, "veo-3.1-generate-001")
+	assert.Contains(t, sub2apiEndpoints, constant.EndpointTypeOpenAI)
+	assert.Contains(t, sub2apiEndpoints, constant.EndpointTypeAnthropic)
+	assert.Contains(t, sub2apiEndpoints, constant.EndpointTypeGemini)
+
+	newapiEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeNewAPI, "wan3.0-video")
+	assert.Contains(t, newapiEndpoints, constant.EndpointTypeOpenAI)
+	assert.Contains(t, newapiEndpoints, constant.EndpointTypeAnthropic)
+
+	// 4. 嵌入模型：必须仅包含独占单一端点 embeddings
 	openaiEmbeddingEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeOpenAI, "text-embedding-3-small")
-	assert.Equal(t, constant.EndpointTypeEmbeddings, openaiEmbeddingEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeEmbeddings}, openaiEmbeddingEndpoints)
 
 	geminiEmbeddingEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "gemini-embedding-2")
-	assert.Equal(t, constant.EndpointTypeEmbeddings, geminiEmbeddingEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeEmbeddings}, geminiEmbeddingEndpoints)
 
-	// 生图模型：首选项必须是 image-generation
+	// 5. 生图模型：必须仅包含独占单一端点 image-generation
 	doubaoSeedreamEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVolcEngine, "doubao-seedream-5.0-lite")
-	assert.Equal(t, constant.EndpointTypeImageGeneration, doubaoSeedreamEndpoints[0])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, doubaoSeedreamEndpoints)
 
-	// 万相生图模型：首选仍是 image-generation，不能有 openai-video
 	wanImageEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeAli, "wan2.7-image-pro")
-	assert.Equal(t, constant.EndpointTypeImageGeneration, wanImageEndpoints[0])
-	assert.NotContains(t, wanImageEndpoints, constant.EndpointTypeOpenAIVideo)
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, wanImageEndpoints)
 
-	// MiniMax 文本模型：保持 openai，绝不能有 openai-video
+	// 6. 对话模型与多模态对话生图模型（如 Nano Banana 家族）：正常保留双协议/原生协议
 	minimaxEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeMiniMax, "minimax-m2.5")
-	assert.Equal(t, constant.EndpointTypeOpenAI, minimaxEndpoints[0])
-	assert.NotContains(t, minimaxEndpoints, constant.EndpointTypeOpenAIVideo)
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, minimaxEndpoints)
+
+	vertexClaudeEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVertexAi, "claude-sonnet-5")
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}, vertexClaudeEndpoints)
+
+	geminiChatEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "gemini-2.5-flash")
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}, geminiChatEndpoints)
+
+	nanoBananaEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "gemini-3.1-flash-image")
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}, nanoBananaEndpoints)
 }
