@@ -756,8 +756,8 @@ export function buildSample(
   endpointType: string,
   ctx: SampleContext
 ): string {
-  const type = endpointType.toLowerCase()
-  const path = ctx.endpointPath.toLowerCase()
+  const type = endpointType.toLowerCase().trim()
+  const path = ctx.endpointPath.toLowerCase().split('?')[0].replace(/\/+$/, '')
 
   // 1. Image edit (must precede general image generation)
   if (type === 'image-edit' || path.endsWith('/images/edits')) {
@@ -793,3 +793,4 @@ export function buildSample(
   // 6. Text / Chat fallback
   return buildChatSample(lang, ctx)
 }
+

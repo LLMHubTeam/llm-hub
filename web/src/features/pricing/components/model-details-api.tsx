@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { BundledLanguage } from 'shiki/bundle/web'
 
 import {
   CodeBlock,
@@ -22,20 +23,760 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
 
 import {
-  buildSample,
-  type EndpointOption,
-  LANG_HIGHLIGHT,
-  LANG_LABELS,
-  type Lang,
-  resolveEndpoints,
-} from '../lib/endpoint-samples'
-import {
   buildRateLimits,
   buildSupportedParameters,
   formatRateLimit,
   type SupportedParameter,
 } from '../lib/mock-stats'
+import { replaceModelInPath } from '../lib/model-helpers'
 import type { EndpointItem, PricingModel } from '../types'
+
+// ---------------------------------------------------------------------------
+// Code-sample registry
+// ---------------------------------------------------------------------------
+//
+// Each sample is keyed by language and endpoint type. The endpoint type comes
+// from the model's `supported_endpoint_types`; we render samples only for the
+// types the model actually supports. This keeps copy-pasted code accurate and
+// provider-shaped (OpenAI vs Anthropic vs Gemini, etc.).
+
+type Lang = 'curl' | 'python' | 'typescript' | 'javascript'
+
+const LANG_LABELS: Record<Lang, string> = {
+  curl: 'cURL',
+  python: 'Python',
+  typescript: 'TypeScript',
+  javascript: 'JavaScript',
+}
+
+const LANG_HIGHLIGHT: Record<Lang, BundledLanguage> = {
+  curl: 'bash',
+  python: 'python',
+  typescript: 'typescript',
+  javascript: 'javascript',
+}
+
+type SampleContext = {
+  baseUrl: string
+  apiKeyEnv: string
+  modelName: string
+  endpointType: string
+  endpointPath: string
+}
+
+function buildChatSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const isResponses = ctx.endpointType === 'openai-response'
+  const isReasoning = /^o[1-4]|reasoning|thinking|deepseek-r/i.test(
+    ctx.modelName
+  )
+  const userMessage = 'Explain quantum entanglement in one paragraph.'
+
+  const bodyJson = isResponses
+    ? JSON.stringify({ model: ctx.modelName, input: userMessage }, null, 2)
+    : JSON.stringify(
+        {
+          model: ctx.modelName,
+          messages: [{ role: 'user', content: userMessage }],
+          ...(isReasoning ? {} : { temperature: 0.7 }),
+        },
+        null,
+        2
+      )
+
+  const fnCall = isResponses ? 'responses.create' : 'chat.completions.create'
+
+  if (lang === 'curl') {
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${bodyJson.replace(/\n/g, '\n     ')}'`,
+    ].join('\n')
+  }
+
+  if (lang === 'python') {
+    return [
+      'from openai import OpenAI',
+      '',
+      'client = OpenAI(',
+      `    base_url="${ctx.baseUrl}/v1",`,
+      `    api_key="<YOUR_API_KEY>",`,
+      ')',
+      '',
+      isResponses
+        ? `response = client.${fnCall}(\n    model="${ctx.modelName}",\n    input="${userMessage}",\n)\n\nprint(response.output_text)`
+        : `completion = client.${fnCall}(\n    model="${ctx.modelName}",\n    messages=[\n        {"role": "user", "content": "${userMessage}"}\n    ],\n)\n\nprint(completion.choices[0].message.content)`,
+    ].join('\n')
+  }
+
+  if (lang === 'typescript') {
+    return [
+      `import OpenAI from 'openai'`,
+      '',
+      `const client = new OpenAI({`,
+      `  baseURL: '${ctx.baseUrl}/v1',`,
+      `  apiKey: process.env.${ctx.apiKeyEnv},`,
+      `})`,
+      '',
+      isResponses
+        ? `const response = await client.${fnCall}({\n  model: '${ctx.modelName}',\n  input: '${userMessage}',\n})\n\nconsole.log(response.output_text)`
+        : `const completion = await client.${fnCall}({\n  model: '${ctx.modelName}',\n  messages: [{ role: 'user', content: '${userMessage}' }],\n})\n\nconsole.log(completion.choices[0].message.content)`,
+    ].join('\n')
+  }
+
+  return [
+    `const response = await fetch('${url}', {`,
+    `  method: 'POST',`,
+    `  headers: {`,
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    `    'Content-Type': 'application/json',`,
+    `  },`,
+    `  body: JSON.stringify(${bodyJson}),`,
+    `})`,
+    '',
+    `const data = await response.json()`,
+    `console.log(data)`,
+  ].join('\n')
+}
+
+function buildAnthropicSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const userMessage = 'Explain quantum entanglement in one paragraph.'
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(
+      {
+        model: ctx.modelName,
+        max_tokens: 1024,
+        messages: [{ role: 'user', content: userMessage }],
+      },
+      null,
+      2
+    )
+    return [
+      `curl ${url} \\`,
+      `  -H "x-api-key: $${ctx.apiKeyEnv}" \\`,
+      `  -H "anthropic-version: 2023-06-01" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import anthropic',
+      '',
+      'client = anthropic.Anthropic(',
+      `    base_url="${ctx.baseUrl}",`,
+      `    api_key="<YOUR_API_KEY>",`,
+      ')',
+      '',
+      `message = client.messages.create(`,
+      `    model="${ctx.modelName}",`,
+      `    max_tokens=1024,`,
+      `    messages=[{"role": "user", "content": "${userMessage}"}],`,
+      ')',
+      '',
+      'print(message.content[0].text)',
+    ].join('\n')
+  }
+  if (lang === 'typescript') {
+    return [
+      `import Anthropic from '@anthropic-ai/sdk'`,
+      '',
+      `const client = new Anthropic({`,
+      `  baseURL: '${ctx.baseUrl}',`,
+      `  apiKey: process.env.${ctx.apiKeyEnv},`,
+      `})`,
+      '',
+      `const message = await client.messages.create({`,
+      `  model: '${ctx.modelName}',`,
+      `  max_tokens: 1024,`,
+      `  messages: [{ role: 'user', content: '${userMessage}' }],`,
+      `})`,
+      '',
+      `console.log(message.content[0].text)`,
+    ].join('\n')
+  }
+  return [
+    `const response = await fetch('${url}', {`,
+    `  method: 'POST',`,
+    `  headers: {`,
+    `    'x-api-key': process.env.${ctx.apiKeyEnv},`,
+    `    'anthropic-version': '2023-06-01',`,
+    `    'Content-Type': 'application/json',`,
+    `  },`,
+    `  body: JSON.stringify({`,
+    `    model: '${ctx.modelName}',`,
+    `    max_tokens: 1024,`,
+    `    messages: [{ role: 'user', content: '${userMessage}' }],`,
+    `  }),`,
+    `})`,
+    '',
+    `const data = await response.json()`,
+    `console.log(data.content[0].text)`,
+  ].join('\n')
+}
+
+function buildGeminiSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}?key=$${ctx.apiKeyEnv}`
+  const userMessage = 'Explain quantum entanglement in one paragraph.'
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(
+      { contents: [{ parts: [{ text: userMessage }] }] },
+      null,
+      2
+    )
+    return [
+      `curl '${url}' \\`,
+      `  -H 'Content-Type: application/json' \\`,
+      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'import google.generativeai as genai',
+      '',
+      `genai.configure(api_key="<YOUR_API_KEY>")`,
+      '',
+      `model = genai.GenerativeModel("${ctx.modelName}")`,
+      `response = model.generate_content("${userMessage}")`,
+      '',
+      `print(response.text)`,
+    ].join('\n')
+  }
+  if (lang === 'typescript') {
+    return [
+      `import { GoogleGenerativeAI } from '@google/generative-ai'`,
+      '',
+      `const genAI = new GoogleGenerativeAI(process.env.${ctx.apiKeyEnv}!)`,
+      `const model = genAI.getGenerativeModel({ model: '${ctx.modelName}' })`,
+      '',
+      `const result = await model.generateContent('${userMessage}')`,
+      `console.log(result.response.text())`,
+    ].join('\n')
+  }
+  return [
+    `const response = await fetch('${url}', {`,
+    `  method: 'POST',`,
+    `  headers: { 'Content-Type': 'application/json' },`,
+    `  body: JSON.stringify({`,
+    `    contents: [{ parts: [{ text: '${userMessage}' }] }],`,
+    `  }),`,
+    `})`,
+    '',
+    `const data = await response.json()`,
+    `console.log(data.candidates[0].content.parts[0].text)`,
+  ].join('\n')
+}
+
+function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const text = 'The food was delicious and the waiter…'
+
+  if (lang === 'curl') {
+    const body = JSON.stringify({ model: ctx.modelName, input: text }, null, 2)
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'from openai import OpenAI',
+      '',
+      `client = OpenAI(base_url="${ctx.baseUrl}/v1", api_key="<YOUR_API_KEY>")`,
+      '',
+      'response = client.embeddings.create(',
+      `    model="${ctx.modelName}",`,
+      `    input="${text}",`,
+      ')',
+      '',
+      'print(response.data[0].embedding[:8])',
+    ].join('\n')
+  }
+  if (lang === 'typescript') {
+    return [
+      `import OpenAI from 'openai'`,
+      '',
+      `const client = new OpenAI({`,
+      `  baseURL: '${ctx.baseUrl}/v1',`,
+      `  apiKey: process.env.${ctx.apiKeyEnv},`,
+      `})`,
+      '',
+      `const response = await client.embeddings.create({`,
+      `  model: '${ctx.modelName}',`,
+      `  input: '${text}',`,
+      `})`,
+      '',
+      `console.log(response.data[0].embedding.slice(0, 8))`,
+    ].join('\n')
+  }
+  return [
+    `const response = await fetch('${url}', {`,
+    `  method: 'POST',`,
+    `  headers: {`,
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    `    'Content-Type': 'application/json',`,
+    `  },`,
+    `  body: JSON.stringify({`,
+    `    model: '${ctx.modelName}',`,
+    `    input: '${text}',`,
+    `  }),`,
+    `})`,
+    '',
+    `const data = await response.json()`,
+    `console.log(data.data[0].embedding.slice(0, 8))`,
+  ].join('\n')
+}
+
+function buildImageSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'A serene koi pond at sunset, ukiyo-e style.'
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(
+      { model: ctx.modelName, prompt, size: '1024x1024', n: 1 },
+      null,
+      2
+    )
+    return [
+      `curl ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+    ].join('\n')
+  }
+  if (lang === 'python') {
+    return [
+      'from openai import OpenAI',
+      '',
+      `client = OpenAI(base_url="${ctx.baseUrl}/v1", api_key="<YOUR_API_KEY>")`,
+      '',
+      'response = client.images.generate(',
+      `    model="${ctx.modelName}",`,
+      `    prompt="${prompt}",`,
+      `    size="1024x1024",`,
+      `    n=1,`,
+      ')',
+      '',
+      'print(response.data[0].url)',
+    ].join('\n')
+  }
+  if (lang === 'typescript') {
+    return [
+      `import OpenAI from 'openai'`,
+      '',
+      `const client = new OpenAI({`,
+      `  baseURL: '${ctx.baseUrl}/v1',`,
+      `  apiKey: process.env.${ctx.apiKeyEnv},`,
+      `})`,
+      '',
+      `const response = await client.images.generate({`,
+      `  model: '${ctx.modelName}',`,
+      `  prompt: '${prompt}',`,
+      `  size: '1024x1024',`,
+      `  n: 1,`,
+      `})`,
+      '',
+      `console.log(response.data[0].url)`,
+    ].join('\n')
+  }
+  return [
+    `const response = await fetch('${url}', {`,
+    `  method: 'POST',`,
+    `  headers: {`,
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    `    'Content-Type': 'application/json',`,
+    `  },`,
+    `  body: JSON.stringify({`,
+    `    model: '${ctx.modelName}',`,
+    `    prompt: '${prompt}',`,
+    `    size: '1024x1024',`,
+    `    n: 1,`,
+    `  }),`,
+    `})`,
+    '',
+    `const data = await response.json()`,
+    `console.log(data.data[0].url)`,
+  ].join('\n')
+}
+
+function buildVideoSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'A cute cat playing with a yarn ball in a sunny garden.'
+
+  if (lang === 'curl') {
+    const body = JSON.stringify(
+      { model: ctx.modelName, prompt, seconds: 5, size: '1280x720' },
+      null,
+      2
+    )
+    return [
+      `# 1. Submit video generation task`,
+      `SUBMIT_RES=$(curl -s -X POST ${url} \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -H "Content-Type: application/json" \\`,
+      `  -d '${body.replaceAll('\n', '\n     ')}')`,
+      '',
+      `TASK_ID=$(echo "$SUBMIT_RES" | jq -r '.id // empty')`,
+      `if [ -z "$TASK_ID" ] || [ "$TASK_ID" = "null" ]; then`,
+      `  echo "Task creation failed:" $(echo "$SUBMIT_RES" | jq -r '.error.message // .')`,
+      `  exit 1`,
+      `fi`,
+      '',
+      `echo "Task created: $TASK_ID"`,
+      '',
+      `# 2. Poll task status until completed`,
+      `while true; do`,
+      `  STATUS=$(curl -s ${url}/$TASK_ID \\`,
+      `    -H "Authorization: Bearer $${ctx.apiKeyEnv}")`,
+      `  STATE=$(echo "$STATUS" | jq -r '.status // empty')`,
+      `  PROGRESS=$(echo "$STATUS" | jq -r '.progress // 0')`,
+      `  echo "Status: $STATE ($PROGRESS%)"`,
+      '',
+      `  if [ "$STATE" = "completed" ]; then`,
+      `    echo "Video generation succeeded!"`,
+      `    # 3. Download the generated video`,
+      `    curl -s -L ${url}/$TASK_ID/content \\`,
+      `      -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `      -o output.mp4`,
+      `    echo "Downloaded video to output.mp4"`,
+      `    break`,
+      `  elif [ "$STATE" = "failed" ]; then`,
+      `    echo "Task failed:" $(echo "$STATUS" | jq -r '.error.message // "Unknown error"')`,
+      `    exit 1`,
+      `  elif [ "$STATE" != "in_progress" ] && [ "$STATE" != "queued" ]; then`,
+      `    echo "Unexpected status or error:" $(echo "$STATUS" | jq -r '.error.message // .')`,
+      `    exit 1`,
+      `  fi`,
+      `  sleep 5`,
+      `done`,
+    ].join('\n')
+  }
+
+  if (lang === 'python') {
+    return [
+      'import time',
+      'import requests',
+      '',
+      `base_url = "${ctx.baseUrl}"`,
+      `api_key = "<YOUR_API_KEY>"`,
+      'headers = {',
+      '    "Authorization": f"Bearer {api_key}",',
+      '    "Content-Type": "application/json",',
+      '}',
+      '',
+      '# 1. Submit video generation task',
+      'payload = {',
+      `    "model": "${ctx.modelName}",`,
+      `    "prompt": "${prompt}",`,
+      '    "seconds": 5,',
+      '    "size": "1280x720",',
+      '}',
+      '',
+      `res = requests.post(f"{base_url}${ctx.endpointPath}", headers=headers, json=payload).json()`,
+      'if "id" not in res:',
+      '    err_msg = res.get("error", {}).get("message", res)',
+      '    raise RuntimeError(f"Task creation failed: {err_msg}")',
+      '',
+      'task_id = res["id"]',
+      'print(f"Task created: {task_id}")',
+      '',
+      '# 2. Poll task status until completed',
+      'while True:',
+      `    status_res = requests.get(f"{base_url}${ctx.endpointPath}/{task_id}", headers=headers).json()`,
+      '    status = status_res.get("status")',
+      '    progress = status_res.get("progress", 0)',
+      '    print(f"Status: {status} ({progress}%)")',
+      '',
+      '    if status == "completed":',
+      '        print("Video generation succeeded!")',
+      '        # 3. Download the generated video',
+      `        content_res = requests.get(f"{base_url}${ctx.endpointPath}/{task_id}/content", headers=headers)`,
+      '        with open("output.mp4", "wb") as f:',
+      '            f.write(content_res.content)',
+      '        print("Downloaded video to output.mp4")',
+      '        break',
+      '    elif status == "failed":',
+      '        err_msg = status_res.get("error", {}).get("message", "Unknown error")',
+      '        raise RuntimeError(f"Task failed: {err_msg}")',
+      '    elif status not in ("queued", "in_progress"):',
+      '        err_msg = status_res.get("error", {}).get("message", status_res)',
+      '        raise RuntimeError(f"Unexpected status \'{status}\': {err_msg}")',
+      '',
+      '    time.sleep(5)',
+    ].join('\n')
+  }
+
+  if (lang === 'typescript') {
+    return [
+      `const baseUrl = '${ctx.baseUrl}'`,
+      `const apiKey = process.env.${ctx.apiKeyEnv} || ''`,
+      `const headers = {`,
+      `  Authorization: \`Bearer \${apiKey}\`,`,
+      `  'Content-Type': 'application/json',`,
+      `}`,
+      '',
+      `// 1. Submit video generation task`,
+      `const submitRes = await fetch(\`\${baseUrl}${ctx.endpointPath}\`, {`,
+      `  method: 'POST',`,
+      `  headers,`,
+      `  body: JSON.stringify({`,
+      `    model: '${ctx.modelName}',`,
+      `    prompt: '${prompt}',`,
+      `    seconds: 5,`,
+      `    size: '1280x720',`,
+      `  }),`,
+      `})`,
+      '',
+      `const submitData = await submitRes.json()`,
+      `const taskId = submitData.id`,
+      `if (!taskId) {`,
+      `  throw new Error(\`Task creation failed: \${submitData.error?.message || JSON.stringify(submitData)}\`)`,
+      `}`,
+      '',
+      `console.log(\`Task created: \${taskId}\`)`,
+      '',
+      `// 2. Poll task status until completed`,
+      `while (true) {`,
+      `  const statusRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}\`, {`,
+      `    headers: { Authorization: \`Bearer \${apiKey}\` },`,
+      `  })`,
+      `  const statusData = await statusRes.json()`,
+      `  const { status, progress = 0 } = statusData`,
+      `  console.log(\`Status: \${status} (\${progress}%)\`)`,
+      '',
+      `  if (status === 'completed') {`,
+      `    console.log('Video generation succeeded!')`,
+      `    // 3. Download the generated video`,
+      `    const contentRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}/content\`, {`,
+      `      headers: { Authorization: \`Bearer \${apiKey}\` },`,
+      `    })`,
+      `    const arrayBuffer = await contentRes.arrayBuffer()`,
+      `    const fs = await import('node:fs/promises')`,
+      `    await fs.writeFile('output.mp4', Buffer.from(arrayBuffer))`,
+      `    console.log('Downloaded video to output.mp4')`,
+      `    break`,
+      `  }`,
+      '',
+      `  if (status === 'failed') {`,
+      `    throw new Error(\`Task failed: \${statusData.error?.message || 'Unknown error'}\`)`,
+      `  }`,
+      '',
+      `  if (status !== 'in_progress' && status !== 'queued') {`,
+      `    throw new Error(\`Unexpected status '\${status}': \${statusData.error?.message || JSON.stringify(statusData)}\`)`,
+      `  }`,
+      '',
+      `  await new Promise((resolve) => setTimeout(resolve, 5000))`,
+      `}`,
+    ].join('\n')
+  }
+
+  return [
+    `const baseUrl = '${ctx.baseUrl}'`,
+    `const apiKey = process.env.${ctx.apiKeyEnv} || ''`,
+    `const headers = {`,
+    `  Authorization: \`Bearer \${apiKey}\`,`,
+    `  'Content-Type': 'application/json',`,
+    `}`,
+    '',
+    `// 1. Submit video generation task`,
+    `const submitRes = await fetch(\`\${baseUrl}${ctx.endpointPath}\`, {`,
+    `  method: 'POST',`,
+    `  headers,`,
+    `  body: JSON.stringify({`,
+    `    model: '${ctx.modelName}',`,
+    `    prompt: '${prompt}',`,
+    `    seconds: 5,`,
+    `    size: '1280x720',`,
+    `  }),`,
+    `})`,
+    '',
+    `const submitData = await submitRes.json()`,
+    `const taskId = submitData.id`,
+    `if (!taskId) {`,
+    `  throw new Error(\`Task creation failed: \${submitData.error?.message || JSON.stringify(submitData)}\`)`,
+    `}`,
+    '',
+    `console.log(\`Task created: \${taskId}\`)`,
+    '',
+    `// 2. Poll task status until completed`,
+    `while (true) {`,
+    `  const statusRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}\`, {`,
+    `    headers: { Authorization: \`Bearer \${apiKey}\` },`,
+    `  })`,
+    `  const statusData = await statusRes.json()`,
+    `  const { status, progress = 0 } = statusData`,
+    `  console.log(\`Status: \${status} (\${progress}%)\`)`,
+    '',
+    `  if (status === 'completed') {`,
+    `    console.log('Video generation succeeded!')`,
+    `    // 3. Download the generated video`,
+    `    const contentRes = await fetch(\`\${baseUrl}${ctx.endpointPath}/\${taskId}/content\`, {`,
+    `      headers: { Authorization: \`Bearer \${apiKey}\` },`,
+    `    })`,
+    `    const arrayBuffer = await contentRes.arrayBuffer()`,
+    `    const fs = await import('node:fs/promises')`,
+    `    await fs.writeFile('output.mp4', Buffer.from(arrayBuffer))`,
+    `    console.log('Downloaded video to output.mp4')`,
+    `    break`,
+    `  }`,
+    '',
+    `  if (status === 'failed') {`,
+    `    throw new Error(\`Task failed: \${statusData.error?.message || 'Unknown error'}\`)`,
+    `  }`,
+    '',
+    `  if (status !== 'in_progress' && status !== 'queued') {`,
+    `    throw new Error(\`Unexpected status '\${status}': \${statusData.error?.message || JSON.stringify(statusData)}\`)`,
+    `  }`,
+    '',
+    `  await new Promise((resolve) => setTimeout(resolve, 5000))`,
+    `}`,
+  ].join('\n')
+}
+
+function buildImageEditSample(lang: Lang, ctx: SampleContext): string {
+  const url = `${ctx.baseUrl}${ctx.endpointPath}`
+  const prompt = 'A serene koi pond with cherry blossoms in sunset'
+
+  if (lang === 'curl') {
+    return [
+      `curl "${url}" \\`,
+      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
+      `  -F model="${ctx.modelName}" \\`,
+      `  -F image="@input.png" \\`,
+      `  -F prompt="${prompt}" \\`,
+      `  -F size="1024x1024"`,
+    ].join('\n')
+  }
+
+  if (lang === 'python') {
+    return [
+      'from openai import OpenAI',
+      '',
+      `client = OpenAI(base_url="${ctx.baseUrl}/v1", api_key="<YOUR_API_KEY>")`,
+      '',
+      'response = client.images.edit(',
+      `    model="${ctx.modelName}",`,
+      '    image=open("input.png", "rb"),',
+      `    prompt="${prompt}",`,
+      '    size="1024x1024",',
+      ')',
+      '',
+      'print(response.data[0].url)',
+    ].join('\n')
+  }
+
+  if (lang === 'typescript') {
+    return [
+      `import fs from 'node:fs'`,
+      `import OpenAI from 'openai'`,
+      '',
+      `const client = new OpenAI({`,
+      `  baseURL: '${ctx.baseUrl}/v1',`,
+      `  apiKey: process.env.${ctx.apiKeyEnv},`,
+      `})`,
+      '',
+      `const response = await client.images.edit({`,
+      `  model: '${ctx.modelName}',`,
+      `  image: fs.createReadStream('input.png'),`,
+      `  prompt: '${prompt}',`,
+      `  size: '1024x1024',`,
+      `})`,
+      '',
+      `console.log(response.data[0].url)`,
+    ].join('\n')
+  }
+
+  return [
+    `const formData = new FormData()`,
+    `formData.append('model', '${ctx.modelName}')`,
+    `formData.append('image', fileInput.files[0])`,
+    `formData.append('prompt', '${prompt}')`,
+    `formData.append('size', '1024x1024')`,
+    '',
+    `const response = await fetch('${url}', {`,
+    `  method: 'POST',`,
+    `  headers: {`,
+    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
+    `  },`,
+    `  body: formData,`,
+    `})`,
+    '',
+    `const data = await response.json()`,
+    `console.log(data.data[0].url)`,
+  ].join('\n')
+}
+
+export type EndpointOption = {
+  type: string
+  path: string
+  method: string
+}
+
+export function resolveEndpoints(
+  model: PricingModel,
+  endpointMap: Record<string, EndpointItem>
+): EndpointOption[] {
+  const types = model.supported_endpoint_types || []
+  return types
+    .map((type) => {
+      const info = model.custom_endpoints?.[type] ?? endpointMap[type] ?? {}
+      let path = info.path || ''
+      if (path && path.includes('{model}')) {
+        path = replaceModelInPath(path, model.model_name || '')
+      }
+      return { type, path, method: info.method || 'POST' }
+    })
+    .filter((e) => Boolean(e.path))
+}
+
+function buildSample(
+  lang: Lang,
+  endpointType: string,
+  ctx: SampleContext
+): string {
+  const type = endpointType.toLowerCase()
+  const path = ctx.endpointPath.toLowerCase()
+
+  // 1. Image edit (must precede general image generation)
+  if (type === 'image-edit' || path.endsWith('/images/edits')) {
+    return buildImageEditSample(lang, ctx)
+  }
+
+  // 2. Image generation
+  if (type === 'image-generation' || path.endsWith('/images/generations')) {
+    return buildImageSample(lang, ctx)
+  }
+
+  // 3. Video generation
+  if (type === 'openai-video' || path.endsWith('/videos')) {
+    return buildVideoSample(lang, ctx)
+  }
+
+  // 4. Embeddings & Rerank
+  if (type === 'embeddings' || path.endsWith('/embeddings')) {
+    return buildEmbeddingSample(lang, ctx)
+  }
+  if (type === 'jina-rerank' || path.endsWith('/rerank')) {
+    return buildEmbeddingSample(lang, ctx)
+  }
+
+  // 5. Native protocols
+  if (type === 'anthropic' || path.endsWith('/messages')) {
+    return buildAnthropicSample(lang, ctx)
+  }
+  if (type === 'gemini' || path.toLowerCase().includes(':generatecontent')) {
+    return buildGeminiSample(lang, ctx)
+  }
+
+  // 6. Text / Chat fallback
+  return buildChatSample(lang, ctx)
+}
 
 // ---------------------------------------------------------------------------
 // Code samples section

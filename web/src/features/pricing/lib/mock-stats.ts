@@ -212,7 +212,7 @@ const PROFILE_BY_NAME = (name: string) => {
   const n = name.toLowerCase()
   if (/embed|rerank/.test(n)) return 'embedding'
   if (
-    /image|sora|veo|kling|pika|jimeng|dalle|imagen|seedance|seedream|hailuo|vidu|t2v|i2v/.test(
+    /image|sora|veo|kling|pika|jimeng|dall-?e|imagen|seedance|seedream|hailuo|vidu|t2v|i2v|flux|midjourney|sd|stable-diffusion|recraft|ideogram|cogvideo|hunyuanvideo|gen-?3|runway|wan-/.test(
       n
     )
   ) {
@@ -818,8 +818,8 @@ function apiCategoryOf(model: PricingModel): ApiCategory {
 
   if (model.custom_endpoints) {
     for (const [key, ep] of Object.entries(model.custom_endpoints)) {
-      const path = (ep.path ?? '').toLowerCase()
-      const k = key.toLowerCase()
+      const path = (ep.path ?? '').toLowerCase().split('?')[0].replace(/\/+$/, '')
+      const k = key.toLowerCase().trim()
       if (k.includes('video') || path.endsWith('/videos')) return 'video'
       if (
         k.includes('image') ||
@@ -832,15 +832,24 @@ function apiCategoryOf(model: PricingModel): ApiCategory {
     }
   }
 
+  const name = (model.model_name ?? '').toLowerCase()
+  if (
+    /sora|veo|kling|pika|video|wan-|hunyuanvideo|seedance|vidu|hailuo|cogvideo|gen-?3|runway|t2v|i2v/.test(
+      name
+    )
+  ) {
+    return 'video'
+  }
+  if (
+    /image|dall-?e|imagen|seedream|flux|midjourney|sd|stable-diffusion|recraft|ideogram|jimeng/.test(
+      name
+    )
+  ) {
+    return 'image'
+  }
+
   const profile = PROFILE_BY_NAME(model.model_name)
   if (profile === 'embedding' || profile === 'reasoning') return profile
-  if (profile === 'image') {
-    return /sora|veo|kling|pika|video|wan-|hunyuanvideo|seedance|vidu|hailuo|t2v|i2v/i.test(
-      model.model_name
-    )
-      ? 'video'
-      : 'image'
-  }
   return 'chat'
 }
 
@@ -854,8 +863,8 @@ export function buildSupportedParameters(
   activeEndpointType?: string,
   activeEndpointPath?: string
 ): SupportedParameter[] {
-  const type = (activeEndpointType ?? '').toLowerCase()
-  const path = (activeEndpointPath ?? '').toLowerCase()
+  const type = (activeEndpointType ?? '').toLowerCase().trim()
+  const path = (activeEndpointPath ?? '').toLowerCase().split('?')[0].replace(/\/+$/, '')
 
   // 1. If explicit active endpoint is provided, align parameter table with current endpoint
   if (type === 'image-edit' || path.endsWith('/images/edits')) {

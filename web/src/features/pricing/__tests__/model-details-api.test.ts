@@ -110,6 +110,22 @@ describe('buildSample endpoint dispatch', () => {
     expect(sample).not.toContain('messages')
   })
 
+  it('handles custom endpoint paths with trailing slashes or query strings', () => {
+    const trailingSlashSample = buildSample('curl', 'custom-edit', {
+      ...baseCtx,
+      endpointType: 'custom-edit',
+      endpointPath: '/v1/images/edits/',
+    })
+    expect(trailingSlashSample).toContain('-F image="@input.png"')
+
+    const queryParamSample = buildSample('curl', 'custom-edit', {
+      ...baseCtx,
+      endpointType: 'custom-edit',
+      endpointPath: '/v1/images/edits?v=1',
+    })
+    expect(queryParamSample).toContain('-F image="@input.png"')
+  })
+
   it('builds image-generation sample for /v1/images/generations', () => {
     const sample = buildSample('curl', 'image-generation', {
       ...baseCtx,
@@ -207,11 +223,13 @@ describe('buildSupportedParameters', () => {
     expect(paramNames).not.toContain('image')
   })
 
-  it('infers video parameters for names matching seedance, vidu, hailuo', () => {
+  it('infers video parameters for names matching seedance, vidu, hailuo, cogvideo', () => {
     for (const name of [
       'doubao-seedance-2.5',
       'vidu-v2',
       'minimax-hailuo-01',
+      'cogvideox-5b',
+      'wan-2.1-t2v-14b',
     ]) {
       const model = mockModel({ model_name: name })
       const params = buildSupportedParameters(model)
@@ -222,14 +240,21 @@ describe('buildSupportedParameters', () => {
     }
   })
 
-  it('infers image generation parameters for seedream', () => {
-    const model = mockModel({ model_name: 'doubao-seedream-1.0' })
-    const params = buildSupportedParameters(model)
-    const paramNames = params.map((p) => p.name)
-    expect(paramNames).toContain('prompt')
-    expect(paramNames).toContain('size')
-    expect(paramNames).toContain('quality')
-    expect(paramNames).not.toContain('temperature')
-    expect(paramNames).not.toContain('seconds')
+  it('infers image generation parameters for seedream, dall-e, flux', () => {
+    for (const name of [
+      'doubao-seedream-1.0',
+      'dall-e-3',
+      'flux-dev',
+      'midjourney-v6',
+    ]) {
+      const model = mockModel({ model_name: name })
+      const params = buildSupportedParameters(model)
+      const paramNames = params.map((p) => p.name)
+      expect(paramNames).toContain('prompt')
+      expect(paramNames).toContain('size')
+      expect(paramNames).toContain('quality')
+      expect(paramNames).not.toContain('temperature')
+      expect(paramNames).not.toContain('seconds')
+    }
   })
 })
