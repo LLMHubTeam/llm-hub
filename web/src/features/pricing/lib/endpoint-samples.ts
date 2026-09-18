@@ -72,7 +72,9 @@ function buildChatSample(lang: Lang, ctx: SampleContext): string {
         {
           model: ctx.modelName,
           messages: [{ role: 'user', content: userMessage }],
-          ...(isReasoning ? { reasoning_effort: 'medium' } : { temperature: 0.7 }),
+          ...(isReasoning
+            ? { reasoning_effort: 'medium' }
+            : { temperature: 0.7 }),
         },
         null,
         2
@@ -447,52 +449,23 @@ function buildVideoSample(lang: Lang, ctx: SampleContext): string {
   const prompt =
     'Drone shot of dramatic coastal cliffs at golden hour with crashing waves'
 
+  const body = JSON.stringify(
+    {
+      model: ctx.modelName,
+      prompt,
+      seconds: 5,
+      size: '1280x720',
+    },
+    null,
+    2
+  )
+
   if (lang === 'curl') {
     return [
-      `# 1. Submit video generation task`,
-      `TASK=$(curl -s ${url} \\`,
+      `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '{`,
-      `       "model": "${ctx.modelName}",`,
-      `       "prompt": "${prompt}",`,
-      `       "seconds": 5,`,
-      `       "size": "1280x720"`,
-      `     }')`,
-      '',
-      `TASK_ID=$(echo "$TASK" | jq -r '.id // empty')`,
-      `if [ -z "$TASK_ID" ]; then`,
-      `  echo "Task creation failed: $TASK"`,
-      `  exit 1`,
-      `fi`,
-      '',
-      `echo "Task created: $TASK_ID"`,
-      '',
-      `# 2. Poll task status until completed`,
-      `while true; do`,
-      `  STATUS=$(curl -s ${url}/$TASK_ID \\`,
-      `    -H "Authorization: Bearer $${ctx.apiKeyEnv}")`,
-      `  STATE=$(echo "$STATUS" | jq -r '.status // empty')`,
-      `  PROGRESS=$(echo "$STATUS" | jq -r '.progress // 0')`,
-      `  echo "Status: $STATE ($PROGRESS%)"`,
-      '',
-      `  if [ "$STATE" = "completed" ]; then`,
-      `    echo "Video generation succeeded!"`,
-      `    # 3. Download the generated video`,
-      `    curl -s -L ${url}/$TASK_ID/content \\`,
-      `      -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
-      `      -o output.mp4`,
-      `    echo "Downloaded video to output.mp4"`,
-      `    break`,
-      `  elif [ "$STATE" = "failed" ]; then`,
-      `    echo "Task failed:" $(echo "$STATUS" | jq -r '.error.message // "Unknown error"')`,
-      `    exit 1`,
-      `  elif [ "$STATE" != "in_progress" ] && [ "$STATE" != "queued" ]; then`,
-      `    echo "Unexpected status or error:" $(echo "$STATUS" | jq -r '.error.message // .')`,
-      `    exit 1`,
-      `  fi`,
-      `  sleep 5`,
-      `done`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
 
@@ -793,4 +766,3 @@ export function buildSample(
   // 6. Text / Chat fallback
   return buildChatSample(lang, ctx)
 }
-

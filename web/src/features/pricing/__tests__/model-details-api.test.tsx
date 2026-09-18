@@ -4,10 +4,7 @@ import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { ModelDetailsApi } from '../components/model-details-api'
-import {
-  buildSample,
-  resolveEndpoints,
-} from '../lib/endpoint-samples'
+import { buildSample, resolveEndpoints } from '../lib/endpoint-samples'
 import { buildSupportedParameters } from '../lib/mock-stats'
 import type { PricingModel } from '../types'
 
@@ -150,15 +147,17 @@ describe('buildSample endpoint dispatch', () => {
     expect(sample).not.toContain('messages')
   })
 
-  it('builds video generation polling task sample for openai-video / /v1/videos', () => {
+  it('builds video generation sample for openai-video / /v1/videos', () => {
     const sample = buildSample('curl', 'openai-video', {
       ...baseCtx,
       modelName: 'doubao-seedance-2.5',
       endpointType: 'openai-video',
       endpointPath: '/v1/videos',
     })
-    expect(sample).toContain('TASK_ID=')
-    expect(sample).toContain('/v1/videos/$TASK_ID')
+    expect(sample).toContain('curl https://api.example.com/v1/videos')
+    expect(sample).toContain('"prompt":')
+    expect(sample).toContain('"model": "doubao-seedance-2.5"')
+    expect(sample).not.toContain('TASK_ID=')
     expect(sample).not.toContain('messages')
   })
 
