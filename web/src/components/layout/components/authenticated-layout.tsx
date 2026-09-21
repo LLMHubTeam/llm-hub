@@ -19,22 +19,22 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
   return (
     <LayoutProvider>
       <SearchProvider>
-        <SidebarProvider defaultOpen={defaultOpen} className='flex-col'>
+        <SidebarProvider defaultOpen={defaultOpen} className='bg-background'>
+          <div
+            aria-hidden='true'
+            className='app-grid-backdrop pointer-events-none absolute inset-x-0 top-0 h-80 opacity-45'
+          />
           <SkipToMain />
-          <AppHeader />
-          <div className='flex min-h-0 w-full flex-1'>
-            <AppSidebar />
-            <SidebarInset
-              className={cn(
-                '@container/content',
-                'h-[calc(100svh-var(--app-header-height,0px))]',
-                'min-h-0 overflow-hidden',
-                'peer-data-[variant=inset]:h-[calc(100svh-var(--app-header-height,0px)-(var(--spacing)*4))]'
-              )}
-            >
-              {props.children ?? <AnimatedOutlet />}
-            </SidebarInset>
-          </div>
+          <AppSidebar />
+          <SidebarInset
+            className={cn(
+              '@container/content h-svh min-h-0 overflow-hidden',
+              'border-border/70 md:border md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0'
+            )}
+          >
+            <AppHeader />
+            {props.children ?? <AnimatedOutlet />}
+          </SidebarInset>
         </SidebarProvider>
       </SearchProvider>
     </LayoutProvider>

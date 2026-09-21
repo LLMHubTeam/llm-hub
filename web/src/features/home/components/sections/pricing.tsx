@@ -28,13 +28,13 @@ export function Pricing() {
   ]
 
   return (
-    <section className='border-border/40 relative z-10 border-t px-6 py-24 md:py-32'>
-      <div className='mx-auto max-w-6xl'>
+    <section className='relative z-10 px-5 py-24 sm:px-6 md:py-32'>
+      <div className='mx-auto max-w-7xl'>
         <AnimateInView className='mb-12 md:mb-16'>
           <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
             {t('Pricing')}
           </p>
-          <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
+          <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
             {t('Transparent, pay-as-you-go pricing')}
           </h2>
         </AnimateInView>
@@ -45,7 +45,7 @@ export function Pricing() {
               key={p.title}
               delay={i * 100}
               animation='fade-up'
-              className='border-border/50 bg-card hover:border-border hover:bg-muted/20 flex flex-col rounded-xl border p-6 transition-colors duration-300'
+              className='app-panel hover:border-primary/20 flex flex-col p-6 transition-colors duration-300'
             >
               <div className='text-muted-foreground border-border/50 bg-muted/30 mb-4 flex size-11 items-center justify-center rounded-xl border'>
                 {p.icon}
@@ -73,4 +73,3 @@ export function Pricing() {
   )
 }
 // [LLM Hub END: 官网首页改版 Pricing 板块组件] -- LLM Hub
-

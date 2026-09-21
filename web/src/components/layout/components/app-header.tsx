@@ -3,14 +3,12 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
-import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 
 import { defaultTopNavLinks } from '../config/top-nav.config'
 import type { TopNavLink } from '../types'
 import { Header } from './header'
-import { SystemBrand } from './system-brand'
 import { TopNav } from './top-nav'
 
 /**
@@ -76,45 +74,37 @@ type AppHeaderProps = {
   showProfileDropdown?: boolean
 }
 
-export function AppHeader({
-  navLinks = defaultTopNavLinks,
-  showTopNav = true,
-  leftContent,
-  showSearch = true,
-  rightContent,
-  showNotifications = true,
-  showConfigDrawer = true,
-  showProfileDropdown = true,
-}: AppHeaderProps) {
+export function AppHeader(props: AppHeaderProps) {
   // Prioritize dynamically generated links from backend
   const dynamicLinks = useTopNavLinks()
-  const links = dynamicLinks.length > 0 ? dynamicLinks : navLinks
+  const links =
+    dynamicLinks.length > 0
+      ? dynamicLinks
+      : (props.navLinks ?? defaultTopNavLinks)
 
   // Notifications hook
   const notifications = useNotifications()
+  let leftContent = null
+  if (props.leftContent) {
+    leftContent = <div className='flex items-center'>{props.leftContent}</div>
+  } else if (props.showTopNav !== false) {
+    leftContent = (
+      <div className='hidden lg:block'>
+        <TopNav links={links} />
+      </div>
+    )
+  }
 
   return (
     <Header>
-      <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1'>
-        <SystemBrand variant='inline' />
-        <SystemUpdateAction presentation='version' />
-      </div>
+      <div className='flex min-w-0 flex-1 items-center'>{leftContent}</div>
 
-      {leftContent ? (
-        <div className='ms-2 flex items-center'>{leftContent}</div>
-      ) : null}
-
-      {rightContent ?? (
+      {props.rightContent ?? (
         <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2'>
-          {showTopNav && (
-            <div className='me-1 hidden lg:block'>
-              <TopNav links={links} />
-            </div>
+          {props.showSearch !== false && (
+            <Search className='w-8 flex-none sm:w-auto sm:min-w-52 [&>span]:hidden sm:[&>span]:inline' />
           )}
-          {showSearch && (
-            <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
-          )}
-          {showNotifications && (
+          {props.showNotifications !== false && (
             <NotificationPopover
               open={notifications.popoverOpen}
               onOpenChange={notifications.setPopoverOpen}
@@ -127,8 +117,8 @@ export function AppHeader({
             />
           )}
           <LanguageSwitcher />
-          {showConfigDrawer && <ConfigDrawer />}
-          {showProfileDropdown && <ProfileDropdown />}
+          {props.showConfigDrawer !== false && <ConfigDrawer />}
+          {props.showProfileDropdown !== false && <ProfileDropdown />}
         </div>
       )}
     </Header>

@@ -142,49 +142,54 @@ export function Pricing() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <div className='relative'>
+      <div className='relative isolate'>
         <div
           aria-hidden
-          className='pointer-events-none absolute inset-x-0 top-0 h-[600px] opacity-20 dark:opacity-[0.10]'
-          style={{
-            background: [
-              'radial-gradient(ellipse 60% 50% at 20% 20%, oklch(0.72 0.18 250 / 80%) 0%, transparent 70%)',
-              'radial-gradient(ellipse 50% 40% at 80% 15%, oklch(0.65 0.15 200 / 60%) 0%, transparent 70%)',
-              'radial-gradient(ellipse 40% 35% at 50% 70%, oklch(0.70 0.12 280 / 40%) 0%, transparent 70%)',
-            ].join(', '),
-            maskImage:
-              'linear-gradient(to bottom, black 40%, transparent 100%)',
-            WebkitMaskImage:
-              'linear-gradient(to bottom, black 40%, transparent 100%)',
-          }}
+          className='app-grid-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38rem] opacity-55'
         />
-        <PageTransition className='relative mx-auto w-full max-w-[1800px] px-3 pt-16 pb-8 sm:px-6 sm:pt-20 sm:pb-10 xl:px-8'>
-          <header className='mx-auto mb-5 max-w-3xl pt-5 text-center sm:mb-10 sm:pt-10'>
-            <h1 className='text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.15] font-bold tracking-tight'>
-              {t('Model Square')}
-            </h1>
-            <p className='text-muted-foreground/80 mt-3 text-sm sm:mt-4 sm:text-base'>
-              {t('This site currently has {{count}} models enabled', {
-                count: models?.length || 0,
-              })}
-            </p>
-            <p className='text-muted-foreground/60 mx-auto mt-2 max-w-2xl text-xs leading-relaxed sm:text-sm'>
-              {t(
-                'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
-              )}
-            </p>
-            <SearchBar
-              value={searchInput}
-              onChange={setSearchInput}
-              onClear={clearSearch}
-              placeholder={t(
-                'Search model name, provider, endpoint, or tag...'
-              )}
-              className='mx-auto mt-4 max-w-2xl sm:mt-6'
-            />
+        <PageTransition className='relative mx-auto w-full max-w-[1800px] px-3 pt-20 pb-8 sm:px-6 sm:pt-24 sm:pb-10 xl:px-8'>
+          <header className='bg-card/72 mb-6 grid overflow-hidden rounded-[2rem] border shadow-sm backdrop-blur-xl lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,.55fr)]'>
+            <div className='flex min-h-64 flex-col justify-between gap-8 p-6 sm:p-9 lg:p-12'>
+              <div>
+                <div className='text-primary mb-4 text-xs font-semibold tracking-[0.2em] uppercase'>
+                  {t('Model Marketplace')}
+                </div>
+                <h1 className='max-w-3xl text-[clamp(2.75rem,6vw,5.75rem)] leading-[0.9] font-semibold tracking-[-0.065em]'>
+                  {t('Model Square')}
+                </h1>
+              </div>
+              <p className='text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base'>
+                {t(
+                  'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
+                )}
+              </p>
+            </div>
+            <div className='bg-primary/[0.045] border-t p-6 lg:border-t-0 lg:border-l lg:p-9'>
+              <div className='flex h-full flex-col justify-between gap-8'>
+                <div>
+                  <div className='font-mono text-5xl font-semibold tracking-[-0.06em] tabular-nums sm:text-6xl'>
+                    {models?.length || 0}
+                  </div>
+                  <p className='text-muted-foreground mt-2 text-sm'>
+                    {t('This site currently has {{count}} models enabled', {
+                      count: models?.length || 0,
+                    })}
+                  </p>
+                </div>
+                <SearchBar
+                  value={searchInput}
+                  onChange={setSearchInput}
+                  onClear={clearSearch}
+                  placeholder={t(
+                    'Search model name, provider, endpoint, or tag...'
+                  )}
+                  className='w-full'
+                />
+              </div>
+            </div>
           </header>
 
-          <div className='grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]'>
+          <div className='grid gap-4 xl:grid-cols-[296px_minmax(0,1fr)]'>
             <PricingSidebar
               quotaTypeFilter={quotaTypeFilter}
               endpointTypeFilter={endpointTypeFilter}
@@ -203,7 +208,7 @@ export function Pricing() {
               models={models || []}
               hasActiveFilters={hasActiveFilters}
               onClearFilters={clearFilters}
-              className='hover-scrollbar sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start overflow-y-auto xl:block'
+              className='hover-scrollbar sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start overflow-y-auto rounded-[1.5rem] xl:block'
             />
 
             <main className='min-w-0 space-y-4'>

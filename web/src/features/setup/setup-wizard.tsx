@@ -8,14 +8,7 @@ import { toast } from 'sonner'
 import { ErrorState } from '@/components/error-state'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { LoadingState } from '@/components/loading-state'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
+import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Form } from '@/components/ui/form'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSystemConfig } from '@/hooks/use-system-config'
@@ -265,66 +258,56 @@ export function SetupWizard() {
   }
 
   return (
-    <div className='bg-muted/40 relative min-h-svh py-10'>
-      <div className='absolute top-4 right-4 sm:top-6 sm:right-6'>
+    <div className='app-grid-backdrop bg-background relative min-h-svh overflow-hidden p-3 sm:p-6'>
+      <div className='absolute top-5 right-5 z-10 sm:top-8 sm:right-8'>
         <LanguageSwitcher />
       </div>
-      <div className='container mx-auto flex max-w-5xl flex-col gap-8 px-4 sm:px-6'>
-        <div className='flex flex-col items-center gap-3'>
-          <div className='relative h-12 w-12'>
-            {systemConfigLoading ? (
-              <Skeleton className='absolute inset-0 rounded-full' />
-            ) : (
-              <img
-                src={logo}
-                alt={t('System logo')}
-                className='h-12 w-12 rounded-full object-cover shadow-sm'
-              />
-            )}
-          </div>
-          {systemConfigLoading ? (
-            <Skeleton className='h-7 w-40' />
-          ) : (
-            <h1 className='text-2xl font-semibold tracking-tight'>
-              {t('Initialize')} {systemName}
-            </h1>
-          )}
-          <p className='text-muted-foreground text-center text-sm sm:text-base'>
-            {t(
-              'Follow the guided steps to prepare your workspace before the first login.'
-            )}
-          </p>
-        </div>
+      <div className='bg-card/88 relative mx-auto grid min-h-[calc(100svh-1.5rem)] max-w-7xl overflow-hidden rounded-[2rem] border shadow-2xl backdrop-blur-xl sm:min-h-[calc(100svh-3rem)] lg:grid-cols-[22rem_minmax(0,1fr)]'>
+        <aside className='bg-primary/[0.045] flex flex-col justify-between gap-12 border-b p-6 sm:p-9 lg:border-r lg:border-b-0 lg:p-10'>
+          <div className='space-y-10'>
+            <div className='flex items-center gap-3'>
+              <div className='relative size-11 shrink-0'>
+                {systemConfigLoading ? (
+                  <Skeleton className='absolute inset-0 rounded-xl' />
+                ) : (
+                  <img
+                    src={logo}
+                    alt={t('System logo')}
+                    className='size-11 rounded-xl object-cover shadow-sm'
+                  />
+                )}
+              </div>
+              <div className='min-w-0'>
+                <p className='text-muted-foreground text-[11px] font-semibold tracking-[0.16em] uppercase'>
+                  {t('System setup wizard')}
+                </p>
+                {systemConfigLoading ? (
+                  <Skeleton className='mt-1 h-5 w-32' />
+                ) : (
+                  <h1 className='truncate text-lg font-semibold tracking-tight'>
+                    {t('Initialize')} {systemName}
+                  </h1>
+                )}
+              </div>
+            </div>
 
-        <Card className='shadow-lg'>
-          <CardHeader className='space-y-2'>
-            <CardTitle className='text-xl font-semibold'>
-              {t('System setup wizard')}
-            </CardTitle>
-            <CardDescription>
-              {t('Complete these steps to finish the initial installation.')}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className='space-y-6'>
-            <ol className='grid gap-3 sm:grid-cols-4'>
+            <ol className='space-y-1'>
               {STEPS.map((step, index) => {
                 const isActive = currentStep === index
                 const isCompleted = currentStep > index
                 return (
                   <li
                     key={step.titleKey}
-                    className={cn('rounded-xl border p-3', {
-                      'border-primary ring-primary/20 ring-2': isActive,
-                      'border-primary/40 bg-primary/5':
-                        !isActive && isCompleted,
-                      'border-muted bg-card': !isActive && !isCompleted,
+                    className={cn('rounded-xl p-3 transition-colors', {
+                      'bg-background text-foreground shadow-sm': isActive,
+                      'text-foreground': !isActive && isCompleted,
+                      'text-muted-foreground': !isActive && !isCompleted,
                     })}
                   >
                     <div className='flex items-start gap-3'>
                       <span
                         className={cn(
-                          'flex size-6 items-center justify-center rounded-md border text-xs font-semibold',
+                          'flex size-7 items-center justify-center rounded-lg border text-xs font-semibold',
                           isActive || isCompleted
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-muted-foreground/40 text-muted-foreground'
@@ -332,7 +315,7 @@ export function SetupWizard() {
                       >
                         {index + 1}
                       </span>
-                      <div className='space-y-1'>
+                      <div className='min-w-0 space-y-0.5'>
                         <p className='text-sm font-semibold'>
                           {t(step.titleKey)}
                         </p>
@@ -345,39 +328,67 @@ export function SetupWizard() {
                 )
               })}
             </ol>
-
-            {isLoading && <LoadingState message={t('Loading setup status…')} />}
-            {!isLoading && isError && (
-              <ErrorState
-                title={t('We could not load the setup status.')}
-                onRetry={() => refetch()}
-              />
+          </div>
+          <p className='text-muted-foreground max-w-xs text-sm leading-relaxed'>
+            {t(
+              'Follow the guided steps to prepare your workspace before the first login.'
             )}
-            {!isLoading && !isError && (
-              <Form {...form}>
-                <form
-                  className='space-y-6'
-                  onSubmit={(event) => event.preventDefault()}
-                >
-                  {currentStepComponent}
-                </form>
-              </Form>
-            )}
-          </CardContent>
+          </p>
+        </aside>
 
-          {!isLoading && !isError && (
-            <CardFooter className='w-full justify-end border-t'>
-              <StepNavigation
-                currentStep={currentStep}
-                totalSteps={STEPS.length}
-                onBack={handlePreviousStep}
-                onNext={handleNextStep}
-                onSubmit={handleSubmit}
-                isSubmitting={mutation.isPending}
-              />
-            </CardFooter>
-          )}
-        </Card>
+        <main className='flex min-w-0 flex-col px-5 pt-20 sm:px-10 sm:pt-24 lg:px-14 lg:pt-16'>
+          <div className='mx-auto flex w-full max-w-3xl flex-1 flex-col'>
+            <header className='mb-8 border-b pb-7'>
+              <p className='text-primary text-xs font-semibold tracking-[0.16em] uppercase'>
+                {String(currentStep + 1).padStart(2, '0')} /{' '}
+                {String(STEPS.length).padStart(2, '0')}
+              </p>
+              <h2 className='mt-3 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl'>
+                {t(STEPS[currentStep].titleKey)}
+              </h2>
+              <p className='text-muted-foreground mt-2 text-sm'>
+                {t(STEPS[currentStep].descriptionKey)}
+              </p>
+            </header>
+
+            <Card className='flex flex-1 flex-col border-0 bg-transparent shadow-none'>
+              <CardContent className='flex-1 p-0'>
+                {isLoading && (
+                  <LoadingState message={t('Loading setup status…')} />
+                )}
+                {!isLoading && isError && (
+                  <ErrorState
+                    title={t('We could not load the setup status.')}
+                    onRetry={() => refetch()}
+                  />
+                )}
+                {!isLoading && !isError && (
+                  <Form {...form}>
+                    <form
+                      className='space-y-6'
+                      onSubmit={(event) => event.preventDefault()}
+                    >
+                      {currentStepComponent}
+                    </form>
+                  </Form>
+                )}
+              </CardContent>
+
+              {!isLoading && !isError && (
+                <CardFooter className='mt-10 w-full justify-end border-t px-0 py-6'>
+                  <StepNavigation
+                    currentStep={currentStep}
+                    totalSteps={STEPS.length}
+                    onBack={handlePreviousStep}
+                    onNext={handleNextStep}
+                    onSubmit={handleSubmit}
+                    isSubmitting={mutation.isPending}
+                  />
+                </CardFooter>
+              )}
+            </Card>
+          </div>
+        </main>
       </div>
     </div>
   )

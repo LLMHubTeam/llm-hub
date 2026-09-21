@@ -183,8 +183,8 @@ export function Features(_props: FeaturesProps) {
   // [LLM Hub END: 官网首页改版核心特性列表] -- LLM Hub
 
   return (
-    <section className='relative z-10 px-6 py-24 md:py-32'>
-      <div className='mx-auto max-w-6xl'>
+    <section className='relative z-10 px-5 py-24 sm:px-6 md:py-32'>
+      <div className='mx-auto max-w-7xl'>
         {/* [LLM Hub BEGIN: 官网首页改版 Features 标题更新] -- LLM Hub */}
         {/* 原上游代码: */}
         {/* <AnimateInView className='mb-16 max-w-lg'> */}
@@ -201,7 +201,7 @@ export function Features(_props: FeaturesProps) {
           <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
             {t('Core Features')}
           </p>
-          <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
+          <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
             {t('Everything you need,')}
             <br />
             {t('one API away')}

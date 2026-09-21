@@ -18,7 +18,7 @@ export function CTA(props: CTAProps) {
   }
 
   return (
-    <section className='relative z-10 overflow-hidden px-6 py-24 md:py-32'>
+    <section className='relative z-10 overflow-hidden px-5 py-24 sm:px-6 md:py-32'>
       {/* Gradient mesh background */}
       <div
         aria-hidden
@@ -32,7 +32,7 @@ export function CTA(props: CTAProps) {
       />
 
       <AnimateInView
-        className='mx-auto max-w-2xl text-center'
+        className='app-panel mx-auto max-w-5xl px-6 py-14 text-center sm:px-12 sm:py-20'
         animation='scale-in'
       >
         {/* [LLM Hub BEGIN: 官网首页改版 CTA 文案更新] -- LLM Hub */}
@@ -49,7 +49,7 @@ export function CTA(props: CTAProps) {
         {/*     'Deploy your own gateway and start routing requests through your configured upstream services.' */}
         {/*   )} */}
         {/* </p> */}
-        <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-4xl'>
+        <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
           {t('Start building with')}
           <br />
           <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>

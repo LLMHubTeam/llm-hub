@@ -1,253 +1,181 @@
-// [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
-// 原上游代码: import { CherryStudio } from '@lobehub/icons'
 import { Claude, OpenAI } from '@lobehub/icons'
-// [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BookOpen } from 'lucide-react'
+import { ArrowRight, BookOpen, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
+import { cn } from '@/lib/utils'
 
-// [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
-// 原上游代码: import { HeroTerminalDemo } from '../hero-terminal-demo'
 import { ApiKeyCard } from '../api-key-card'
-// [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
 
 interface HeroProps {
   className?: string
   isAuthenticated?: boolean
 }
 
-// Stylized three-dots indicator representing "More"
-const MoreIcon = () => (
-  <svg
-    className='text-muted-foreground/60 group-hover:text-foreground size-6 shrink-0 transition-colors'
-    viewBox='0 0 24 24'
-    fill='none'
-    xmlns='http://www.w3.org/2000/svg'
-  >
-    <circle cx='6' cy='12' r='2' fill='currentColor' />
-    <circle cx='12' cy='12' r='2' fill='currentColor' />
-    <circle cx='18' cy='12' r='2' fill='currentColor' />
-  </svg>
-)
-
-export function Hero(props: HeroProps) {
+function DocsButton(props: { href: string }) {
   const { t } = useTranslation()
-  const { status } = useStatus()
-  // [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
-  // 原上游代码: const docsUrl = (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
-  const docsUrl =
-    (status?.docs_link as string | undefined) || 'https://github.com/LLMHubTeam/llm-hub'
-  // [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
+  const content = (
+    <>
+      <BookOpen data-icon='inline-start' />
+      {t('Docs')}
+    </>
+  )
 
-  const renderDocsButton = () => {
-    const isExternal = docsUrl.startsWith('http')
-    if (isExternal) {
-      return (
-        <Button
-          variant='outline'
-          className='group border-border/50 hover:border-border hover:bg-muted/50 inline-flex h-11 items-center gap-1.5 rounded-lg px-5 text-sm font-medium'
-          render={
-            <a href={docsUrl} target='_blank' rel='noopener noreferrer' />
-          }
-        >
-          <BookOpen className='text-muted-foreground/80 group-hover:text-foreground size-4 transition-colors duration-200' />
-          <span>{t('Docs')}</span>
-        </Button>
-      )
-    }
+  if (props.href.startsWith('http')) {
     return (
       <Button
         variant='outline'
-        className='group border-border/50 hover:border-border hover:bg-muted/50 inline-flex h-11 items-center gap-1.5 rounded-lg px-5 text-sm font-medium'
-        render={<Link to={docsUrl} />}
+        size='lg'
+        render={
+          <a href={props.href} target='_blank' rel='noopener noreferrer' />
+        }
       >
-        <BookOpen className='text-muted-foreground/80 group-hover:text-foreground size-4 transition-colors duration-200' />
-        <span>{t('Docs')}</span>
+        {content}
       </Button>
     )
   }
 
   return (
-    <section className='relative z-10 overflow-hidden px-6 pt-24 pb-16 md:pt-32 md:pb-24 lg:pt-36 lg:pb-28'>
-      {/* Radial gradient background */}
+    <Button variant='outline' size='lg' render={<Link to={props.href} />}>
+      {content}
+    </Button>
+  )
+}
+
+function AppPill(props: {
+  href?: string
+  icon: React.ReactNode
+  label: string
+}) {
+  const content = (
+    <>
+      {props.icon}
+      <span>{props.label}</span>
+    </>
+  )
+
+  if (!props.href) {
+    return (
+      <div className='bg-background/70 text-muted-foreground flex items-center gap-2 rounded-full border px-4 py-2 text-sm shadow-xs backdrop-blur'>
+        {content}
+      </div>
+    )
+  }
+
+  return (
+    <a
+      href={props.href}
+      target='_blank'
+      rel='noopener noreferrer'
+      className='bg-background/70 text-muted-foreground hover:text-foreground hover:border-primary/30 flex items-center gap-2 rounded-full border px-4 py-2 text-sm shadow-xs backdrop-blur transition-[color,border-color,transform] hover:-translate-y-0.5'
+    >
+      {content}
+    </a>
+  )
+}
+
+export function Hero(props: HeroProps) {
+  const { t } = useTranslation()
+  const { status } = useStatus()
+  const docsUrl =
+    (status?.docs_link as string | undefined) ||
+    'https://github.com/LLMHubTeam/llm-hub'
+
+  return (
+    <section
+      className={cn(
+        'relative isolate overflow-hidden px-5 pt-28 pb-20 sm:px-6 md:pt-36 md:pb-28',
+        props.className
+      )}
+    >
       <div
-        aria-hidden
-        className='pointer-events-none absolute inset-0 -z-10 opacity-25 dark:opacity-[0.12]'
-        style={{
-          background: [
-            'radial-gradient(ellipse 60% 50% at 20% 20%, oklch(0.72 0.18 250 / 80%) 0%, transparent 70%)',
-            'radial-gradient(ellipse 50% 40% at 80% 15%, oklch(0.65 0.15 200 / 60%) 0%, transparent 70%)',
-            'radial-gradient(ellipse 40% 35% at 40% 80%, oklch(0.70 0.12 280 / 40%) 0%, transparent 70%)',
-          ].join(', '),
-        }}
+        aria-hidden='true'
+        className='app-grid-backdrop pointer-events-none absolute inset-x-0 top-0 -z-20 h-[44rem] opacity-70'
       />
-      {/* Grid pattern */}
       <div
-        aria-hidden
-        className='absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_30%,black_20%,transparent_100%)] bg-[size:4rem_4rem] opacity-[0.08]'
+        aria-hidden='true'
+        className='bg-primary/12 pointer-events-none absolute top-0 left-[8%] -z-10 size-[32rem] rounded-full blur-[120px]'
+      />
+      <div
+        aria-hidden='true'
+        className='bg-chart-2/10 pointer-events-none absolute top-24 right-[4%] -z-10 size-[28rem] rounded-full blur-[120px]'
       />
 
-      <div className='mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-8'>
-        {/* Left Column: Title, description, action buttons and application support */}
-        <div className='flex flex-col items-start text-left lg:col-span-6'>
-          {/* Top Pill Badge */}
-          <div
-            className='landing-animate-fade-up mb-5 inline-flex items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/5 px-3 py-1.5 text-[11px] font-medium text-blue-600 opacity-0 shadow-xs dark:border-blue-400/20 dark:bg-blue-400/5 dark:text-blue-400'
-            style={{ animationDelay: '0ms' }}
-          >
-            <span className='relative flex size-1.5'>
-              <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75' />
-              <span className='relative inline-flex size-1.5 rounded-full bg-blue-500 dark:bg-blue-400' />
-            </span>
-            {/* [LLM Hub BEGIN: 官网首页改版 Hero 文案更新] -- LLM Hub */}
-            {/* 原上游代码: <span>{t('AI Application Infrastructure Foundation')}</span> */}
+      <div className='mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(24rem,0.95fr)] lg:gap-16'>
+        <div className='flex min-w-0 flex-col items-start'>
+          <div className='landing-animate-fade-up border-primary/20 bg-primary/8 text-primary mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold opacity-0 shadow-xs'>
+            <Sparkles className='size-3.5' aria-hidden='true' />
             <span>{t('One API Key for Every Model')}</span>
-            {/* [LLM Hub END: 官网首页改版 Hero 文案更新] -- LLM Hub */}
           </div>
 
-          <h1
-            className='landing-animate-fade-up text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.15] font-bold tracking-tight'
-            style={{ animationDelay: '60ms' }}
-          >
-            {/* [LLM Hub BEGIN: 官网首页改版 Hero 标题更新] -- LLM Hub */}
-            {/* 原上游代码: */}
-            {/* {t('Unified API Gateway for')} */}
-            {/* <br /> */}
-            {/* <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'> */}
-            {/*   {t('Vast Range of AI Models')} */}
-            {/* </span> */}
+          <h1 className='landing-animate-fade-up max-w-3xl text-[clamp(2.85rem,7vw,5.6rem)] leading-[0.98] font-semibold tracking-[-0.065em] opacity-0 [animation-delay:60ms]'>
             {t('One Key,')}
             <br />
-            <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>
+            <span className='from-primary via-chart-3 to-chart-2 bg-linear-to-r bg-clip-text text-transparent'>
               {t('Access Every AI Model')}
             </span>
-            {/* [LLM Hub END: 官网首页改版 Hero 标题更新] -- LLM Hub */}
           </h1>
-          <p
-            className='landing-animate-fade-up text-muted-foreground/80 mt-5 max-w-xl text-base leading-relaxed opacity-0 md:text-[15px]'
-            style={{ animationDelay: '120ms' }}
-          >
-            {/* [LLM Hub BEGIN: 官网首页改版 Hero 简介更新] -- LLM Hub */}
-            {/* 原上游代码: {t('Access a vast selection of models via a standard, unified API protocol. Power AI applications, manage digital assets, and connect the Future.')} */}
+
+          <p className='landing-animate-fade-up text-muted-foreground mt-7 max-w-2xl text-base leading-7 opacity-0 [animation-delay:120ms] sm:text-lg'>
             {t(
               'Call GPT, Claude, Gemini, DeepSeek and 100+ models through a single API key. Pay as you go, top up and start instantly, with low-latency access optimized for China.'
             )}
-            {/* [LLM Hub END: 官网首页改版 Hero 简介更新] -- LLM Hub */}
           </p>
 
-          <div
-            className='landing-animate-fade-up mt-8 flex flex-wrap items-center gap-3 opacity-0'
-            style={{ animationDelay: '180ms' }}
-          >
-            {props.isAuthenticated ? (
-              <>
-                <Button
-                  className='group h-11 rounded-lg px-5 text-sm font-medium'
-                  render={<Link to='/dashboard' />}
-                >
-                  {t('Go to Dashboard')}
-                  <ArrowRight className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
-                </Button>
-                {renderDocsButton()}
-              </>
-            ) : (
-              <>
-                <Button
-                  className='group h-11 rounded-lg px-5 text-sm font-medium'
-                  render={<Link to='/sign-up' />}
-                >
-                  {t('Get Started')}
-                  <ArrowRight className='ml-1.5 size-4 transition-transform duration-200 group-hover:translate-x-0.5' />
-                </Button>
-                <Button
-                  variant='outline'
-                  className='border-border/50 hover:border-border hover:bg-muted/50 h-11 rounded-lg px-5 text-sm font-medium'
-                  render={<Link to='/pricing' />}
-                >
-                  {t('View Pricing')}
-                </Button>
-                {renderDocsButton()}
-              </>
+          <div className='landing-animate-fade-up mt-8 flex flex-wrap items-center gap-3 opacity-0 [animation-delay:180ms]'>
+            <Button
+              size='lg'
+              render={
+                <Link to={props.isAuthenticated ? '/dashboard' : '/sign-up'} />
+              }
+            >
+              {props.isAuthenticated ? t('Go to Dashboard') : t('Get Started')}
+              <ArrowRight data-icon='inline-end' />
+            </Button>
+            {!props.isAuthenticated && (
+              <Button
+                variant='outline'
+                size='lg'
+                render={<Link to='/pricing' />}
+              >
+                {t('View Pricing')}
+              </Button>
             )}
+            <DocsButton href={docsUrl} />
           </div>
 
-          {/* Supported Apps */}
-          <div
-            className='landing-animate-fade-up mt-10 w-full max-w-xl opacity-0'
-            style={{ animationDelay: '240ms' }}
-          >
-            <div className='mb-4 flex flex-col gap-1'>
-              <span className='text-muted-foreground/50 text-[10px] font-bold tracking-[0.15em] uppercase'>
-                {t('Supported Applications')}
-              </span>
-              <p className='text-muted-foreground/60 text-xs leading-relaxed'>
-                {/* [LLM Hub BEGIN: 官网首页改版客户端说明] -- LLM Hub */}
-                {/* 原上游代码: {t('Supports one-click configuration and perfectly adapts to LLM Hub multi-protocol configuration.')} */}
-                {t(
-                  'Use one API key directly in these clients — no per-provider setup needed.'
-                )}
-                {/* [LLM Hub END: 官网首页改版客户端说明] -- LLM Hub */}
-              </p>
-            </div>
-            {/* [LLM Hub BEGIN: 官网首页改版支持客户端徽标更新] -- LLM Hub */}
-            {/* 原上游代码: */}
-            {/* <div className='flex flex-wrap items-center gap-3'> */}
-            {/*   <a href='https://cherry-ai.com' ...>Cherry Studio</a> */}
-            {/*   <a href='https://ccswitch.io' ...>CC Switch</a> */}
-            {/*   ... */}
-            {/* </div> */}
-            <div className='flex flex-wrap items-center gap-3'>
-              {/* Claude */}
-              <a
+          <div className='landing-animate-fade-up mt-10 opacity-0 [animation-delay:240ms]'>
+            <p className='text-muted-foreground mb-3 text-xs font-medium tracking-[0.16em] uppercase'>
+              {t('Supported Applications')}
+            </p>
+            <div className='flex flex-wrap gap-2.5'>
+              <AppPill
                 href='https://claude.ai/download'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='group border-border/40 bg-muted/15 text-foreground/80 hover:border-border hover:bg-muted/30 hover:text-foreground flex items-center gap-3 rounded-full border px-5 py-2.5 text-sm font-medium shadow-[0_1px_2.5px_rgba(0,0,0,0.01)] backdrop-blur-xs transition-all duration-300 hover:scale-[1.02]'
-              >
-                <Claude.Color size={24} className='shrink-0' />
-                <span>Claude</span>
-              </a>
-
-              {/* ChatGPT */}
-              <a
+                icon={<Claude.Color size={20} />}
+                label='Claude'
+              />
+              <AppPill
                 href='https://openai.com/chatgpt/download/'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='group border-border/40 bg-muted/15 text-foreground/80 hover:border-border hover:bg-muted/30 hover:text-foreground flex items-center gap-3 rounded-full border px-5 py-2.5 text-sm font-medium shadow-[0_1px_2.5px_rgba(0,0,0,0.01)] backdrop-blur-xs transition-all duration-300 hover:scale-[1.02]'
-              >
-                <OpenAI size={22} className='shrink-0' />
-                <span>ChatGPT</span>
-              </a>
-
-              {/* "更多" */}
-              <div className='group border-border/40 bg-muted/15 text-foreground/55 hover:border-border hover:bg-muted/30 hover:text-foreground flex cursor-default items-center gap-2.5 rounded-full border px-5 py-2.5 text-sm font-medium shadow-[0_1px_2.5px_rgba(0,0,0,0.01)] backdrop-blur-xs transition-all duration-300 hover:scale-[1.02]'>
-                <MoreIcon />
-                <span>{t('More Apps')}</span>
-              </div>
+                icon={<OpenAI size={18} />}
+                label='ChatGPT'
+              />
+              <AppPill
+                icon={<span className='font-mono text-xs'>+∞</span>}
+                label={t('More Apps')}
+              />
             </div>
-            {/* [LLM Hub END: 官网首页改版支持客户端徽标更新] -- LLM Hub */}
           </div>
         </div>
 
-        {/* Right Column: API key showcase card */}
-        {/* [LLM Hub BEGIN: 官网首页改版 ApiKeyCard 挂载] -- LLM Hub */}
-        {/* 原上游代码: */}
-        {/* <div */}
-        {/*   className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6' */}
-        {/*   style={{ animationDelay: '320ms' }} */}
-        {/* > */}
-        {/*   <HeroTerminalDemo className='mt-8 lg:mt-0' /> */}
-        {/* </div> */}
-        <div
-          className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6 lg:justify-end'
-          style={{ animationDelay: '320ms' }}
-        >
-          <ApiKeyCard className='mt-8 lg:mt-0' />
+        <div className='landing-animate-fade-up relative flex justify-center opacity-0 [animation-delay:300ms] lg:justify-end'>
+          <div
+            aria-hidden='true'
+            className='border-primary/15 bg-primary/5 absolute inset-x-8 top-12 bottom-12 -z-10 rotate-3 rounded-[2rem] border'
+          />
+          <ApiKeyCard />
         </div>
-        {/* [LLM Hub END: 官网首页改版 ApiKeyCard 挂载] -- LLM Hub */}
       </div>
     </section>
   )

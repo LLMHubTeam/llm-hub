@@ -71,13 +71,13 @@ export function ModelMarketplace() {
   const { t } = useTranslation()
 
   return (
-    <section className='border-border/40 relative z-10 border-t px-6 py-24 md:py-32'>
-      <div className='mx-auto max-w-6xl'>
+    <section className='relative z-10 px-5 py-24 sm:px-6 md:py-32'>
+      <div className='mx-auto max-w-7xl'>
         <AnimateInView className='mb-12 md:mb-16'>
           <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
             {t('Model Marketplace')}
           </p>
-          <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
+          <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
             {t('All the models you love,')}
             <br />
             {t('behind one API')}
@@ -91,21 +91,19 @@ export function ModelMarketplace() {
 
         <div className='grid gap-4 md:grid-cols-3'>
           {CURATED_MODELS.map((m, i) => (
-            <AnimateInView
-              key={m.id}
-              delay={i * 100}
-              animation='fade-up'
-            >
+            <AnimateInView key={m.id} delay={i * 100} animation='fade-up'>
               <Link
                 to='/pricing'
-                className='group border-border/50 bg-card hover:border-border hover:bg-muted/20 relative flex h-full flex-col rounded-xl border p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)]'
+                className='app-panel hover:border-primary/25 group relative flex h-full flex-col p-6 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-lg'
               >
                 <div className='flex items-center gap-3'>
-                  <div className='border-border/40 bg-background flex size-12 shrink-0 items-center justify-center rounded-xl border'>
+                  <div className='from-primary/10 to-chart-2/8 border-primary/10 flex size-12 shrink-0 items-center justify-center rounded-xl border bg-linear-to-br'>
                     {m.icon}
                   </div>
                   <div className='min-w-0'>
-                    <h3 className='truncate text-base font-semibold'>{m.name}</h3>
+                    <h3 className='truncate text-base font-semibold'>
+                      {m.name}
+                    </h3>
                     <p className='text-muted-foreground truncate text-xs'>
                       {m.provider}
                     </p>
@@ -142,4 +140,3 @@ export function ModelMarketplace() {
   )
 }
 // [LLM Hub END: 官网首页改版 ModelMarketplace 组件] -- LLM Hub
-

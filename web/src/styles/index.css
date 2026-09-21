@@ -88,6 +88,22 @@
      * (defined in theme.css, swapped by `[data-theme-font='...']` blocks
      * in theme-presets.css). Defaults to the project's humanist sans. */
     font-family: var(--font-body);
+    background-image:
+      radial-gradient(
+        circle at 12% -8%,
+        color-mix(in oklch, var(--primary) 8%, transparent),
+        transparent 28rem
+      ),
+      radial-gradient(
+        circle at 88% 0%,
+        color-mix(in oklch, var(--chart-2) 6%, transparent),
+        transparent 24rem
+      );
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
   }
 
   /* Keep sticky headers stable while primitives lock body scrolling. */
@@ -108,6 +124,28 @@
     textarea {
       font-size: 16px !important;
     }
+  }
+}
+
+@layer components {
+  .app-grid-backdrop {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in oklch, var(--border) 48%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklch, var(--border) 48%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 3.5rem 3.5rem;
+    mask-image: linear-gradient(to bottom, black, transparent 78%);
+  }
+
+  .app-panel {
+    @apply bg-card/92 border-border/80 rounded-2xl border shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_4%,transparent),0_16px_40px_-32px_color-mix(in_oklch,var(--foreground)_24%,transparent)] backdrop-blur-sm;
   }
 }
 

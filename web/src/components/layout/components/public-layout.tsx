@@ -17,6 +17,10 @@ type PublicLayoutProps = {
 export function PublicLayout(props: PublicLayoutProps) {
   return (
     <div className='bg-background text-foreground relative min-h-svh overflow-x-clip'>
+      <div
+        aria-hidden='true'
+        className='from-primary/5 pointer-events-none fixed inset-x-0 top-0 h-96 bg-linear-to-b to-transparent'
+      />
       <PublicHeader
         navContent={props.navContent}
         navLinks={props.navLinks}
