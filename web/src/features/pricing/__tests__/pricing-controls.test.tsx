@@ -41,6 +41,12 @@ function toolbarProps(): PricingToolbarProps {
 }
 
 describe('pricing controls', () => {
+  it('keeps catalog controls pinned below the public navigation', () => {
+    const { container } = render(<PricingToolbar {...toolbarProps()} />)
+
+    expect(container.firstElementChild).toHaveClass('sticky', 'top-16')
+  })
+
   it('changes the token unit and keeps the selected unit pressed when clicked again', async () => {
     const props = toolbarProps()
     const user = userEvent.setup()

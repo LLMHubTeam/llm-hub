@@ -133,7 +133,7 @@ export function Pricing() {
   if (isLoading) {
     return (
       <PublicLayout showMainContainer={false}>
-        <div className='mx-auto w-full max-w-[1800px] px-3 pt-16 pb-8 sm:px-6 sm:pt-20 sm:pb-10 xl:px-8'>
+        <div className='mx-auto w-full max-w-[1800px] px-3 pt-20 pb-8 sm:px-6 sm:pt-24 sm:pb-10 xl:px-8'>
           <LoadingSkeleton viewMode={viewMode} />
         </div>
       </PublicLayout>
@@ -142,39 +142,46 @@ export function Pricing() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <div className='relative isolate'>
-        <div
-          aria-hidden
-          className='app-grid-backdrop pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38rem] opacity-55'
-        />
-        <PageTransition className='relative mx-auto w-full max-w-[1800px] px-3 pt-20 pb-8 sm:px-6 sm:pt-24 sm:pb-10 xl:px-8'>
-          <header className='bg-card/72 mb-6 grid overflow-hidden rounded-[2rem] border shadow-sm backdrop-blur-xl lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,.55fr)]'>
-            <div className='flex min-h-64 flex-col justify-between gap-8 p-6 sm:p-9 lg:p-12'>
-              <div>
-                <div className='text-primary mb-4 text-xs font-semibold tracking-[0.2em] uppercase'>
+      <div className='bg-muted/20 relative isolate min-h-svh pt-16'>
+        <PageTransition className='relative w-full'>
+          <header className='bg-foreground text-background border-background/10 border-b'>
+            <div className='mx-auto grid max-w-[1800px] lg:grid-cols-[minmax(0,1.25fr)_minmax(26rem,.75fr)]'>
+              <div className='border-background/15 flex min-h-[22rem] flex-col justify-between p-6 sm:p-10 lg:border-r lg:p-14 xl:p-16'>
+                <div className='text-background/45 flex items-center gap-3 font-mono text-[11px] tracking-[0.18em] uppercase'>
+                  <span>01</span>
+                  <span className='bg-background/20 h-px w-10' />
                   {t('Model Marketplace')}
                 </div>
-                <h1 className='max-w-3xl text-[clamp(2.75rem,6vw,5.75rem)] leading-[0.9] font-semibold tracking-[-0.065em]'>
-                  {t('Model Square')}
-                </h1>
-              </div>
-              <p className='text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base'>
-                {t(
-                  'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
-                )}
-              </p>
-            </div>
-            <div className='bg-primary/[0.045] border-t p-6 lg:border-t-0 lg:border-l lg:p-9'>
-              <div className='flex h-full flex-col justify-between gap-8'>
                 <div>
-                  <div className='font-mono text-5xl font-semibold tracking-[-0.06em] tabular-nums sm:text-6xl'>
-                    {models?.length || 0}
-                  </div>
-                  <p className='text-muted-foreground mt-2 text-sm'>
-                    {t('This site currently has {{count}} models enabled', {
-                      count: models?.length || 0,
-                    })}
+                  <h1 className='text-[clamp(4rem,9vw,9rem)] leading-[0.76] font-semibold tracking-[-0.085em]'>
+                    {t('Model Square')}
+                  </h1>
+                  <p className='text-background/55 mt-8 max-w-2xl text-sm leading-7 sm:text-base'>
+                    {t(
+                      'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
+                    )}
                   </p>
+                </div>
+              </div>
+
+              <div className='border-background/15 flex min-h-72 flex-col justify-between gap-10 border-t p-6 sm:p-10 lg:border-t-0 lg:p-12'>
+                <div className='grid grid-cols-2 gap-6'>
+                  <div>
+                    <div className='font-mono text-5xl font-medium tracking-[-0.06em] tabular-nums'>
+                      {models?.length || 0}
+                    </div>
+                    <p className='text-background/45 mt-2 text-xs'>
+                      {t('models')}
+                    </p>
+                  </div>
+                  <div>
+                    <div className='font-mono text-5xl font-medium tracking-[-0.06em] tabular-nums'>
+                      {vendors?.length || 0}
+                    </div>
+                    <p className='text-background/45 mt-2 text-xs'>
+                      {t('model providers')}
+                    </p>
+                  </div>
                 </div>
                 <SearchBar
                   value={searchInput}
@@ -183,13 +190,13 @@ export function Pricing() {
                   placeholder={t(
                     'Search model name, provider, endpoint, or tag...'
                   )}
-                  className='w-full'
+                  className='[&_input]:border-background/20 [&_input]:bg-background/10 [&_input]:text-background [&_input]:placeholder:text-background/35 [&_input]:h-14 [&_input]:rounded-none'
                 />
               </div>
             </div>
           </header>
 
-          <div className='grid gap-4 xl:grid-cols-[296px_minmax(0,1fr)]'>
+          <div className='bg-background mx-auto grid min-h-[60rem] max-w-[1800px] border-x xl:grid-cols-[320px_minmax(0,1fr)]'>
             <PricingSidebar
               quotaTypeFilter={quotaTypeFilter}
               endpointTypeFilter={endpointTypeFilter}
@@ -208,10 +215,10 @@ export function Pricing() {
               models={models || []}
               hasActiveFilters={hasActiveFilters}
               onClearFilters={clearFilters}
-              className='hover-scrollbar sticky top-20 hidden max-h-[calc(100dvh-6rem)] self-start overflow-y-auto rounded-[1.5rem] xl:block'
+              className='hover-scrollbar sticky top-16 hidden max-h-[calc(100dvh-4rem)] self-start overflow-y-auto border-0 border-r xl:block'
             />
 
-            <main className='min-w-0 space-y-4'>
+            <main className='min-w-0'>
               <PricingToolbar
                 filteredCount={filteredModels.length}
                 totalCount={models?.length}
@@ -243,7 +250,7 @@ export function Pricing() {
                 onClearFilters={clearFilters}
               />
 
-              {renderPricingContent()}
+              <div className='p-3 sm:p-5 lg:p-7'>{renderPricingContent()}</div>
             </main>
           </div>
 

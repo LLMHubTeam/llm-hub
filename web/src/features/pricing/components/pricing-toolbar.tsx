@@ -68,7 +68,7 @@ export function PricingToolbar(props: PricingToolbarProps) {
   const sortLabels = getSortLabels(t)
 
   return (
-    <div className='app-panel sticky top-20 z-20 p-3'>
+    <div className='bg-background/92 sticky top-16 z-20 border-b p-4 backdrop-blur-xl sm:px-6'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <div className='flex items-center gap-2'>
           <Button

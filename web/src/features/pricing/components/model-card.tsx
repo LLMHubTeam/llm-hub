@@ -236,11 +236,11 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   }
 
   return (
-    <Card className='hover:border-primary/25 h-full min-w-0 gap-3 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lg'>
-      <CardHeader className='flex flex-row items-start gap-3'>
+    <Card className='group bg-background hover:bg-primary/[0.025] h-full min-w-0 gap-4 rounded-none border-0 shadow-none transition-colors'>
+      <CardHeader className='flex flex-row items-start gap-4 border-b pb-4'>
         <div
           aria-hidden
-          className='from-primary/12 to-chart-2/8 border-primary/10 flex size-11 shrink-0 items-center justify-center rounded-xl border bg-linear-to-br'
+          className='bg-muted/40 flex size-12 shrink-0 items-center justify-center border'
         >
           {modelIcon || (
             <span className='text-muted-foreground text-sm font-bold'>
@@ -250,7 +250,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         </div>
         <div className='min-w-0 flex-1'>
           <h3
-            className='line-clamp-2 font-mono text-[15px] leading-snug font-semibold [overflow-wrap:anywhere]'
+            className='line-clamp-2 font-mono text-base leading-snug font-semibold tracking-tight [overflow-wrap:anywhere]'
             title={props.model.model_name}
           >
             {props.model.model_name}
@@ -271,7 +271,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           iconClassName='size-3.5'
         />
       </CardHeader>
-      <CardContent className='flex flex-1 flex-col gap-3'>
+      <CardContent className='flex flex-1 flex-col gap-4'>
         <div className='flex min-w-0 flex-col gap-1.5'>
           <p className='text-muted-foreground line-clamp-2 text-[13px] leading-5 break-words'>
             {props.model.description || t('No description available.')}
@@ -366,9 +366,14 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       <CardFooter className='mt-auto border-0 bg-transparent pt-0'>
         <ModelPerfBadge
           perf={props.perf}
-          className='border-border/60 border-t pt-2'
+          className='border-border/60 border-t pt-3'
         >
-          <Button variant='ghost' size='sm' onClick={props.onClick}>
+          <Button
+            variant='ghost'
+            size='sm'
+            className='group-hover:bg-primary group-hover:text-primary-foreground rounded-none'
+            onClick={props.onClick}
+          >
             {t('Details')}
             <ChevronRight aria-hidden className='size-3.5' />
           </Button>

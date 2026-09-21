@@ -82,11 +82,14 @@ function FilterChip(props: {
   return (
     <Button
       type='button'
-      variant={props.active ? 'secondary' : 'outline'}
+      variant='ghost'
       size='sm'
       onClick={props.onClick}
       aria-pressed={props.active}
-      className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
+      className={cn(
+        'h-auto max-w-full justify-start gap-1.5 rounded-none border-l-2 border-transparent px-2.5 py-1.5 text-xs shadow-none',
+        props.active && 'border-primary bg-primary/8 text-primary'
+      )}
       title={props.option.label}
     >
       {props.option.icon && (
@@ -96,7 +99,7 @@ function FilterChip(props: {
       {(props.option.suffix || props.option.count != null) && (
         <span
           className={cn(
-            'rounded-md px-1.5 py-0.5 text-[12px]',
+            'ml-auto px-1.5 py-0.5 font-mono text-[11px]',
             props.active
               ? 'bg-background text-foreground'
               : 'bg-muted text-muted-foreground'
@@ -122,7 +125,7 @@ function FilterSection(props: FilterSectionProps) {
         <ChevronDown className='text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-180' />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className='flex flex-wrap gap-1.5'>
+        <div className='flex flex-col gap-0.5'>
           {props.options.map((option) => (
             <FilterChip
               key={option.value}
@@ -238,10 +241,12 @@ export function PricingSidebar(props: PricingSidebarProps) {
   ]
 
   return (
-    <aside className={cn('bg-card rounded-xl border p-3', props.className)}>
-      <div className='mb-2.5 flex items-center justify-between gap-2'>
+    <aside className={cn('bg-card border p-5', props.className)}>
+      <div className='mb-5 flex items-start justify-between gap-2 border-b pb-5'>
         <div>
-          <h2 className='text-foreground text-sm font-bold'>{t('Filter')}</h2>
+          <h2 className='text-foreground text-base font-semibold'>
+            {t('Filter')}
+          </h2>
           <p className='text-muted-foreground mt-1 text-xs'>
             {t('Refine models by provider, group, type, and tags.')}
           </p>
@@ -260,7 +265,7 @@ export function PricingSidebar(props: PricingSidebarProps) {
       </div>
 
       {props.hasActiveFilters && (
-        <Badge variant='secondary' className='mb-3'>
+        <Badge variant='secondary' className='mb-4 rounded-none'>
           {t('Filters active')}
         </Badge>
       )}
