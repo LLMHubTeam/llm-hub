@@ -184,18 +184,13 @@ export function PublicHeader(props: PublicHeaderProps) {
       <header className='pointer-events-none fixed inset-x-0 top-0 z-50'>
         <div
           className={cn(
-            'pointer-events-auto mx-auto transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            scrolled ? 'max-w-5xl px-3 pt-3' : 'max-w-7xl px-4 pt-3 md:px-6'
+            'pointer-events-auto border-b transition-all duration-500',
+            scrolled
+              ? 'border-border/70 bg-background/88 shadow-sm backdrop-blur-2xl'
+              : 'border-transparent bg-background/72 backdrop-blur-xl'
           )}
         >
-          <nav
-            className={cn(
-              'flex items-center justify-between gap-2 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
-              scrolled
-                ? 'bg-background/76 border-border/70 h-12 rounded-2xl border pr-1.5 pl-4 shadow-lg backdrop-blur-2xl'
-                : 'bg-background/58 border-border/60 h-14 rounded-2xl border px-3 shadow-sm backdrop-blur-xl'
-            )}
-          >
+          <nav className='mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-5 sm:px-8 xl:px-12'>
             {/* Logo */}
             <div className='@container/system-brand flex min-w-0 flex-1 items-center gap-1 lg:min-w-36'>
               <Link

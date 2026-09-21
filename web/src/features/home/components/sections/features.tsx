@@ -183,69 +183,56 @@ export function Features(_props: FeaturesProps) {
   // [LLM Hub END: 官网首页改版核心特性列表] -- LLM Hub
 
   return (
-    <section className='relative z-10 px-5 py-24 sm:px-6 md:py-32'>
-      <div className='mx-auto max-w-7xl'>
-        {/* [LLM Hub BEGIN: 官网首页改版 Features 标题更新] -- LLM Hub */}
-        {/* 原上游代码: */}
-        {/* <AnimateInView className='mb-16 max-w-lg'> */}
-        {/*   <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'> */}
-        {/*     {t('Core Features')} */}
-        {/*   </p> */}
-        {/*   <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'> */}
-        {/*     {t('Built for developers,')} */}
-        {/*     <br /> */}
-        {/*     {t('designed for scale')} */}
-        {/*   </h2> */}
-        {/* </AnimateInView> */}
-        <AnimateInView className='mb-16'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('Core Features')}
+    <section className='bg-muted/30 relative z-10 border-b px-5 py-24 sm:px-8 md:py-36 xl:px-12'>
+      <div className='mx-auto max-w-[1600px]'>
+        <AnimateInView className='mb-20 grid gap-8 lg:grid-cols-[1fr_1.35fr] lg:items-end'>
+          <p className='text-primary font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
+            02 / {t('Core Features')}
           </p>
-          <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
-            {t('Everything you need,')}
-            <br />
-            {t('one API away')}
+          <h2 className='text-5xl leading-[0.92] font-semibold tracking-[-0.06em] md:text-7xl'>
+            {t('Everything you need,')}{' '}
+            <span className='text-muted-foreground'>{t('one API away')}</span>
           </h2>
         </AnimateInView>
-        {/* [LLM Hub END: 官网首页改版 Features 标题更新] -- LLM Hub */}
 
-        {/* Bento grid */}
-        <div className='border-border/40 bg-border/40 grid gap-px overflow-hidden rounded-xl border md:grid-cols-3'>
+        <div className='border-t'>
           {features.map((f, i) => (
             <AnimateInView
               key={f.id}
               delay={i * 100}
-              animation='scale-in'
-              className={`bg-background group hover:bg-muted/20 p-7 transition-colors duration-300 md:p-8 ${f.span}`}
+              animation='fade-up'
+              className='group hover:bg-background/70 grid gap-6 border-b py-8 transition-colors sm:px-5 lg:grid-cols-[5rem_minmax(14rem,.7fr)_minmax(0,1fr)] lg:items-center lg:py-10'
             >
-              <div className='mb-3 flex items-center gap-3'>
-                <span className='border-border/40 bg-muted text-muted-foreground flex size-7 items-center justify-center rounded-md border text-[10px] font-semibold tabular-nums'>
-                  {f.num}
-                </span>
-                <h3 className='text-sm font-semibold'>{f.title}</h3>
+              <span className='text-muted-foreground font-mono text-xs'>
+                / {f.num}
+              </span>
+              <div>
+                <div className='bg-background mb-4 flex size-10 items-center justify-center border'>
+                  {f.icon}
+                </div>
+                <h3 className='text-xl font-semibold tracking-tight'>
+                  {f.title}
+                </h3>
+                <p className='text-muted-foreground mt-2 max-w-sm text-sm leading-relaxed'>
+                  {f.desc}
+                </p>
               </div>
-              <p className='text-muted-foreground text-sm leading-relaxed'>
-                {f.desc}
-              </p>
-              {f.visual}
+              <div className='lg:border-l lg:pl-10'>{f.visual}</div>
             </AnimateInView>
           ))}
         </div>
 
-        {/* Additional features row */}
-        <div className='mt-12 grid grid-cols-2 gap-8 md:grid-cols-4 md:gap-12'>
+        <div className='mt-16 grid grid-cols-2 border-t md:grid-cols-4'>
           {additionalFeatures.map((f, i) => (
             <AnimateInView
               key={f.title}
               delay={i * 100}
               animation='fade-up'
-              className='flex flex-col items-center text-center'
+              className='border-r px-4 py-8 last:border-r-0 md:px-7'
             >
-              <div className='text-muted-foreground border-border/50 bg-muted/30 group-hover:text-foreground mb-3 flex size-12 items-center justify-center rounded-xl border transition-colors'>
-                {f.icon}
-              </div>
-              <h3 className='mb-1.5 text-sm font-semibold'>{f.title}</h3>
-              <p className='text-muted-foreground max-w-[200px] text-xs leading-relaxed'>
+              <div className='text-primary mb-8'>{f.icon}</div>
+              <h3 className='mb-2 text-sm font-semibold'>{f.title}</h3>
+              <p className='text-muted-foreground max-w-[220px] text-xs leading-relaxed'>
                 {f.desc}
               </p>
             </AnimateInView>

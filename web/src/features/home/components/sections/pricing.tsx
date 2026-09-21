@@ -28,46 +28,46 @@ export function Pricing() {
   ]
 
   return (
-    <section className='relative z-10 px-5 py-24 sm:px-6 md:py-32'>
-      <div className='mx-auto max-w-7xl'>
-        <AnimateInView className='mb-12 md:mb-16'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('Pricing')}
+    <section className='bg-primary text-primary-foreground relative z-10 px-5 py-24 sm:px-8 md:py-36 xl:px-12'>
+      <div className='mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(24rem,.8fr)] lg:items-start'>
+        <AnimateInView>
+          <p className='text-primary-foreground/55 mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
+            04 / {t('Pricing')}
           </p>
-          <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
+          <h2 className='max-w-4xl text-5xl leading-[0.9] font-semibold tracking-[-0.065em] md:text-8xl'>
             {t('Transparent, pay-as-you-go pricing')}
           </h2>
+          <Button
+            variant='secondary'
+            size='lg'
+            className='mt-10 rounded-none'
+            render={<Link to='/pricing' />}
+          >
+            {t('See full pricing')}
+            <ArrowRight className='ml-1 size-3.5' />
+          </Button>
         </AnimateInView>
 
-        <div className='grid gap-4 md:grid-cols-3'>
+        <div className='border-primary-foreground/25 border-t'>
           {points.map((p, i) => (
             <AnimateInView
               key={p.title}
               delay={i * 100}
               animation='fade-up'
-              className='app-panel hover:border-primary/20 flex flex-col p-6 transition-colors duration-300'
+              className='border-primary-foreground/25 grid grid-cols-[3rem_minmax(0,1fr)] gap-5 border-b py-8'
             >
-              <div className='text-muted-foreground border-border/50 bg-muted/30 mb-4 flex size-11 items-center justify-center rounded-xl border'>
+              <div className='border-primary-foreground/25 flex size-10 items-center justify-center border'>
                 {p.icon}
               </div>
-              <h3 className='mb-1.5 text-base font-semibold'>{p.title}</h3>
-              <p className='text-muted-foreground text-sm leading-relaxed'>
-                {p.desc}
-              </p>
+              <div>
+                <h3 className='mb-2 text-lg font-semibold'>{p.title}</h3>
+                <p className='text-primary-foreground/65 text-sm leading-relaxed'>
+                  {p.desc}
+                </p>
+              </div>
             </AnimateInView>
           ))}
         </div>
-
-        <AnimateInView delay={120} className='mt-10 flex justify-center'>
-          <Button
-            variant='outline'
-            className='border-border/50 hover:border-border hover:bg-muted/50 group rounded-lg'
-            render={<Link to='/pricing' />}
-          >
-            {t('See full pricing')}
-            <ArrowRight className='ml-1 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
-          </Button>
-        </AnimateInView>
       </div>
     </section>
   )

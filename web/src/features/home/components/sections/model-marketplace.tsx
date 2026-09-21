@@ -71,33 +71,43 @@ export function ModelMarketplace() {
   const { t } = useTranslation()
 
   return (
-    <section className='relative z-10 px-5 py-24 sm:px-6 md:py-32'>
-      <div className='mx-auto max-w-7xl'>
-        <AnimateInView className='mb-12 md:mb-16'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('Model Marketplace')}
+    <section className='relative z-10 border-b px-5 py-24 sm:px-8 md:py-36 xl:px-12'>
+      <div className='mx-auto grid max-w-[1600px] gap-14 lg:grid-cols-[minmax(18rem,.65fr)_minmax(0,1.35fr)] lg:gap-24'>
+        <AnimateInView className='lg:sticky lg:top-28 lg:self-start'>
+          <p className='text-primary mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
+            01 / {t('Model Marketplace')}
           </p>
-          <h2 className='text-3xl leading-tight font-semibold tracking-[-0.04em] md:text-5xl'>
-            {t('All the models you love,')}
-            <br />
-            {t('behind one API')}
+          <h2 className='max-w-xl text-5xl leading-[0.92] font-semibold tracking-[-0.06em] md:text-7xl'>
+            {t('All the models you love,')}{' '}
+            <span className='text-muted-foreground'>{t('behind one API')}</span>
           </h2>
-          <p className='text-muted-foreground/80 mt-4 max-w-2xl text-sm leading-relaxed'>
+          <p className='text-muted-foreground mt-8 max-w-md text-sm leading-7'>
             {t(
               'Switch between providers without changing your code — one key works with them all.'
             )}
           </p>
+          <Button
+            variant='outline'
+            className='mt-8 rounded-none'
+            render={<Link to='/pricing' />}
+          >
+            {t('Browse all models')}
+            <ArrowRight className='ml-1 size-3.5' />
+          </Button>
         </AnimateInView>
 
-        <div className='grid gap-4 md:grid-cols-3'>
+        <div className='border-t'>
           {CURATED_MODELS.map((m, i) => (
             <AnimateInView key={m.id} delay={i * 100} animation='fade-up'>
               <Link
                 to='/pricing'
-                className='app-panel hover:border-primary/25 group relative flex h-full flex-col p-6 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-lg'
+                className='group hover:bg-primary/[0.035] grid min-h-28 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-4 border-b py-5 transition-colors sm:grid-cols-[3rem_minmax(12rem,1fr)_minmax(10rem,.7fr)_auto] sm:px-5'
               >
-                <div className='flex items-center gap-3'>
-                  <div className='from-primary/10 to-chart-2/8 border-primary/10 flex size-12 shrink-0 items-center justify-center rounded-xl border bg-linear-to-br'>
+                <span className='text-muted-foreground font-mono text-xs'>
+                  0{i + 1}
+                </span>
+                <div className='flex min-w-0 items-center gap-4'>
+                  <div className='bg-background flex size-11 shrink-0 items-center justify-center border'>
                     {m.icon}
                   </div>
                   <div className='min-w-0'>
@@ -109,32 +119,14 @@ export function ModelMarketplace() {
                     </p>
                   </div>
                 </div>
-
-                <p className='text-muted-foreground/80 mt-5 text-sm leading-relaxed'>
+                <p className='text-muted-foreground hidden text-sm sm:block'>
                   {t(m.tagKey)}
                 </p>
-
-                <div className='mt-auto pt-5'>
-                  <span className='text-muted-foreground/50 group-hover:text-foreground/70 inline-flex items-center gap-1 text-xs font-medium transition-colors'>
-                    {t('Available now')}
-                    <ArrowRight className='size-3 transition-transform duration-200 group-hover:translate-x-0.5' />
-                  </span>
-                </div>
+                <ArrowRight className='text-muted-foreground group-hover:text-foreground size-4 transition-transform group-hover:translate-x-1' />
               </Link>
             </AnimateInView>
           ))}
         </div>
-
-        <AnimateInView delay={120} className='mt-10 flex justify-center'>
-          <Button
-            variant='outline'
-            className='border-border/50 hover:border-border hover:bg-muted/50 group rounded-lg'
-            render={<Link to='/pricing' />}
-          >
-            {t('Browse all models')}
-            <ArrowRight className='ml-1 size-3.5 transition-transform duration-200 group-hover:translate-x-0.5' />
-          </Button>
-        </AnimateInView>
       </div>
     </section>
   )

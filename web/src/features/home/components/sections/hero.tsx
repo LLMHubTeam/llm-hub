@@ -1,78 +1,82 @@
-import { Claude, OpenAI } from '@lobehub/icons'
+import { Claude, DeepSeek, Gemini, OpenAI, Qwen } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, BookOpen, Sparkles } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  Circle,
+  Route,
+  Terminal,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 import { cn } from '@/lib/utils'
 
-import { ApiKeyCard } from '../api-key-card'
-
 interface HeroProps {
   className?: string
   isAuthenticated?: boolean
 }
 
-function DocsButton(props: { href: string }) {
+const ROUTES = [
+  { name: 'GPT-5.6', provider: 'OpenAI', Icon: OpenAI, latency: '428 ms' },
+  {
+    name: 'Claude Fable 5',
+    provider: 'Anthropic',
+    Icon: Claude.Color,
+    latency: '391 ms',
+  },
+  {
+    name: 'Gemini 3.1 Pro',
+    provider: 'Google',
+    Icon: Gemini.Color,
+    latency: '462 ms',
+  },
+  {
+    name: 'DeepSeek V4',
+    provider: 'DeepSeek',
+    Icon: DeepSeek.Color,
+    latency: '307 ms',
+  },
+  {
+    name: 'Qwen3.8 Max',
+    provider: 'Alibaba',
+    Icon: Qwen.Color,
+    latency: '344 ms',
+  },
+]
+
+function DocsLink(props: { href: string }) {
   const { t } = useTranslation()
+  const className =
+    'inline-flex h-11 items-center gap-2 border-b border-background/35 text-sm font-medium text-background/75 transition-colors hover:border-background hover:text-background'
   const content = (
     <>
-      <BookOpen data-icon='inline-start' />
+      <BookOpen className='size-4' aria-hidden='true' />
       {t('Docs')}
+      <ArrowUpRight className='size-3.5' aria-hidden='true' />
     </>
   )
 
   if (props.href.startsWith('http')) {
     return (
-      <Button
-        variant='outline'
-        size='lg'
-        render={
-          <a href={props.href} target='_blank' rel='noopener noreferrer' />
-        }
+      <a
+        href={props.href}
+        target='_blank'
+        rel='noopener noreferrer'
+        className={className}
       >
         {content}
-      </Button>
+      </a>
     )
   }
 
   return (
-    <Button variant='outline' size='lg' render={<Link to={props.href} />}>
+    <Link to={props.href} className={className}>
       {content}
-    </Button>
-  )
-}
-
-function AppPill(props: {
-  href?: string
-  icon: React.ReactNode
-  label: string
-}) {
-  const content = (
-    <>
-      {props.icon}
-      <span>{props.label}</span>
-    </>
-  )
-
-  if (!props.href) {
-    return (
-      <div className='bg-background/70 text-muted-foreground flex items-center gap-2 rounded-full border px-4 py-2 text-sm shadow-xs backdrop-blur'>
-        {content}
-      </div>
-    )
-  }
-
-  return (
-    <a
-      href={props.href}
-      target='_blank'
-      rel='noopener noreferrer'
-      className='bg-background/70 text-muted-foreground hover:text-foreground hover:border-primary/30 flex items-center gap-2 rounded-full border px-4 py-2 text-sm shadow-xs backdrop-blur transition-[color,border-color,transform] hover:-translate-y-0.5'
-    >
-      {content}
-    </a>
+    </Link>
   )
 }
 
@@ -82,99 +86,175 @@ export function Hero(props: HeroProps) {
   const docsUrl =
     (status?.docs_link as string | undefined) ||
     'https://github.com/LLMHubTeam/llm-hub'
+  const stats = [
+    ['100+', t('models available')],
+    ['20+', t('model providers')],
+    ['3', t('compatible protocols')],
+    ['99.9%', t('service availability')],
+  ]
 
   return (
     <section
       className={cn(
-        'relative isolate overflow-hidden px-5 pt-28 pb-20 sm:px-6 md:pt-36 md:pb-28',
+        'bg-foreground text-background relative isolate min-h-svh overflow-hidden pt-24',
         props.className
       )}
     >
       <div
         aria-hidden='true'
-        className='app-grid-backdrop pointer-events-none absolute inset-x-0 top-0 -z-20 h-[44rem] opacity-70'
+        className='pointer-events-none absolute inset-0 opacity-[0.13]'
+        style={{
+          backgroundImage:
+            'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
+          backgroundSize: '72px 72px',
+        }}
       />
       <div
         aria-hidden='true'
-        className='bg-primary/12 pointer-events-none absolute top-0 left-[8%] -z-10 size-[32rem] rounded-full blur-[120px]'
-      />
-      <div
-        aria-hidden='true'
-        className='bg-chart-2/10 pointer-events-none absolute top-24 right-[4%] -z-10 size-[28rem] rounded-full blur-[120px]'
+        className='bg-primary/40 pointer-events-none absolute -top-40 right-[-12rem] size-[48rem] rounded-full blur-[180px]'
       />
 
-      <div className='mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(24rem,0.95fr)] lg:gap-16'>
-        <div className='flex min-w-0 flex-col items-start'>
-          <div className='landing-animate-fade-up border-primary/20 bg-primary/8 text-primary mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold opacity-0 shadow-xs'>
-            <Sparkles className='size-3.5' aria-hidden='true' />
-            <span>{t('One API Key for Every Model')}</span>
+      <div className='relative mx-auto flex min-h-[calc(100svh-6rem)] max-w-[1600px] flex-col px-5 sm:px-8 xl:px-12'>
+        <div className='grid flex-1 items-stretch gap-12 py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,.85fr)] lg:gap-16 lg:py-16'>
+          <div className='flex min-w-0 flex-col justify-between gap-14'>
+            <div className='text-background/55 flex items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase'>
+              <span className='flex items-center gap-2 text-emerald-400'>
+                <span className='relative flex size-2'>
+                  <span className='absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50' />
+                  <span className='relative inline-flex size-2 rounded-full bg-emerald-400' />
+                </span>
+                {t('Account active')}
+              </span>
+              <span className='bg-background/20 h-px w-10' />
+              {t('AI Application Infrastructure Foundation')}
+            </div>
+
+            <div>
+              <p className='text-background/45 mb-5 font-mono text-xs tracking-[0.18em] uppercase'>
+                {t('One API Key for Every Model')}
+              </p>
+              <h1 className='max-w-5xl text-[clamp(4rem,10vw,9.5rem)] leading-[0.78] font-semibold tracking-[-0.085em]'>
+                {t('One Key,')}
+                <span className='text-primary block'>
+                  {t('Access Every AI Model')}
+                </span>
+              </h1>
+              <div className='border-background/15 mt-10 grid gap-8 border-t pt-8 sm:grid-cols-[minmax(0,34rem)_auto] sm:items-end'>
+                <p className='text-background/62 text-base leading-7'>
+                  {t(
+                    'Call GPT, Claude, Gemini, DeepSeek and 100+ models through a single API key. Pay as you go, top up and start instantly, with low-latency access optimized for China.'
+                  )}
+                </p>
+                <div className='flex items-center gap-5 sm:justify-end'>
+                  <Button
+                    size='lg'
+                    className='bg-primary text-primary-foreground hover:bg-primary/90 rounded-none px-6'
+                    render={
+                      <Link
+                        to={props.isAuthenticated ? '/dashboard' : '/sign-up'}
+                      />
+                    }
+                  >
+                    {props.isAuthenticated
+                      ? t('Go to Dashboard')
+                      : t('Get Started')}
+                    <ArrowRight data-icon='inline-end' />
+                  </Button>
+                  <DocsLink href={docsUrl} />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <h1 className='landing-animate-fade-up max-w-3xl text-[clamp(2.85rem,7vw,5.6rem)] leading-[0.98] font-semibold tracking-[-0.065em] opacity-0 [animation-delay:60ms]'>
-            {t('One Key,')}
-            <br />
-            <span className='from-primary via-chart-3 to-chart-2 bg-linear-to-r bg-clip-text text-transparent'>
-              {t('Access Every AI Model')}
-            </span>
-          </h1>
+          <div className='border-background/15 bg-background/[0.045] flex min-h-[34rem] flex-col border backdrop-blur-md'>
+            <div className='border-background/15 flex items-center justify-between border-b px-5 py-4'>
+              <div className='text-background/65 flex items-center gap-2 font-mono text-xs'>
+                <Route className='text-primary size-4' aria-hidden='true' />
+                gateway.live / routes
+              </div>
+              <span className='flex items-center gap-2 font-mono text-[10px] text-emerald-400'>
+                <Check className='size-3' aria-hidden='true' />
+                OPERATIONAL
+              </span>
+            </div>
 
-          <p className='landing-animate-fade-up text-muted-foreground mt-7 max-w-2xl text-base leading-7 opacity-0 [animation-delay:120ms] sm:text-lg'>
-            {t(
-              'Call GPT, Claude, Gemini, DeepSeek and 100+ models through a single API key. Pay as you go, top up and start instantly, with low-latency access optimized for China.'
-            )}
-          </p>
+            <div className='border-background/15 border-b p-5'>
+              <div className='text-background/40 flex items-center gap-2 text-[10px] tracking-[0.14em] uppercase'>
+                <Terminal className='size-3.5' aria-hidden='true' />
+                POST /v1/chat/completions
+              </div>
+              <code className='text-background/65 mt-4 block font-mono text-xs leading-6'>
+                <span className='text-primary'>const</span> response ={' '}
+                <span className='text-amber-300'>await</span> client.chat
+                <br />
+                {'  '}.completions.create(&#123;
+                <br />
+                {'    '}model:{' '}
+                <span className='text-emerald-300'>&quot;auto&quot;</span>,
+                <br />
+                {'    '}messages
+                <br />
+                {'  '}&#125;)
+              </code>
+            </div>
 
-          <div className='landing-animate-fade-up mt-8 flex flex-wrap items-center gap-3 opacity-0 [animation-delay:180ms]'>
-            <Button
-              size='lg'
-              render={
-                <Link to={props.isAuthenticated ? '/dashboard' : '/sign-up'} />
-              }
-            >
-              {props.isAuthenticated ? t('Go to Dashboard') : t('Get Started')}
-              <ArrowRight data-icon='inline-end' />
-            </Button>
-            {!props.isAuthenticated && (
-              <Button
-                variant='outline'
-                size='lg'
-                render={<Link to='/pricing' />}
-              >
-                {t('View Pricing')}
-              </Button>
-            )}
-            <DocsButton href={docsUrl} />
-          </div>
+            <div className='divide-background/10 flex-1 divide-y'>
+              {ROUTES.map(({ name, provider, Icon, latency }, index) => (
+                <div
+                  key={name}
+                  className='group hover:bg-background/[0.06] grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 transition-colors'
+                >
+                  <div className='border-background/15 bg-background/[0.06] flex size-8 items-center justify-center border'>
+                    <Icon size={17} />
+                  </div>
+                  <div className='min-w-0'>
+                    <div className='truncate text-sm font-medium'>{name}</div>
+                    <div className='text-background/38 font-mono text-[10px]'>
+                      0{index + 1} / {provider}
+                    </div>
+                  </div>
+                  <div className='text-background/45 flex items-center gap-2 font-mono text-[10px]'>
+                    <Circle className='size-1.5 fill-emerald-400 text-emerald-400' />
+                    {latency}
+                  </div>
+                </div>
+              ))}
+            </div>
 
-          <div className='landing-animate-fade-up mt-10 opacity-0 [animation-delay:240ms]'>
-            <p className='text-muted-foreground mb-3 text-xs font-medium tracking-[0.16em] uppercase'>
-              {t('Supported Applications')}
-            </p>
-            <div className='flex flex-wrap gap-2.5'>
-              <AppPill
-                href='https://claude.ai/download'
-                icon={<Claude.Color size={20} />}
-                label='Claude'
-              />
-              <AppPill
-                href='https://openai.com/chatgpt/download/'
-                icon={<OpenAI size={18} />}
-                label='ChatGPT'
-              />
-              <AppPill
-                icon={<span className='font-mono text-xs'>+∞</span>}
-                label={t('More Apps')}
-              />
+            <div className='border-background/15 grid grid-cols-3 border-t'>
+              {[
+                ['24.8M', 'TOKENS'],
+                ['842', 'RPM'],
+                ['0.03%', 'ERROR'],
+              ].map(([value, label]) => (
+                <div
+                  key={label}
+                  className='border-background/15 border-r p-4 last:border-r-0'
+                >
+                  <div className='font-mono text-lg font-medium'>{value}</div>
+                  <div className='text-background/35 mt-1 font-mono text-[9px] tracking-[0.12em]'>
+                    {label}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        <div className='landing-animate-fade-up relative flex justify-center opacity-0 [animation-delay:300ms] lg:justify-end'>
-          <div
-            aria-hidden='true'
-            className='border-primary/15 bg-primary/5 absolute inset-x-8 top-12 bottom-12 -z-10 rotate-3 rounded-[2rem] border'
-          />
-          <ApiKeyCard />
+        <div className='border-background/15 grid border-t sm:grid-cols-2 lg:grid-cols-4'>
+          {stats.map(([value, label], index) => (
+            <div
+              key={label}
+              className='border-background/15 flex items-end justify-between gap-4 border-b px-1 py-6 first:pl-0 last:border-r-0 last:pr-0 sm:border-r sm:px-5 lg:border-b-0'
+            >
+              <span className='text-3xl font-semibold tracking-[-0.05em] tabular-nums'>
+                {value}
+              </span>
+              <span className='text-background/40 max-w-24 text-right text-[10px] tracking-[0.1em] uppercase'>
+                0{index + 1} / {label}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
     </section>
