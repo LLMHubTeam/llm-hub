@@ -114,17 +114,19 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <Hero isAuthenticated={isAuthenticated} />
-      {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
-      <ModelMarketplace />
-      {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
-      <Features />
-      <HowItWorks />
-      {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
-      <Pricing />
-      {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
-      <CTA isAuthenticated={isAuthenticated} />
-      <Footer />
+      <div className='cloudflare-home bg-background text-foreground'>
+        <Hero isAuthenticated={isAuthenticated} />
+        {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
+        <ModelMarketplace />
+        {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
+        <Features />
+        <HowItWorks />
+        {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
+        <Pricing />
+        {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
+        <CTA isAuthenticated={isAuthenticated} />
+        <Footer />
+      </div>
     </PublicLayout>
   )
 }

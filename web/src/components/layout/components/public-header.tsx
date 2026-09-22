@@ -75,6 +75,7 @@ export function PublicHeader(props: PublicHeaderProps) {
   const notifications = useNotifications()
   const routerState = useRouterState()
   const pathname = routerState.location.pathname
+  const isHomePage = pathname === '/'
 
   const user = auth.user
   const isAuthenticated = !!user
@@ -95,7 +96,11 @@ export function PublicHeader(props: PublicHeaderProps) {
   let authContent = (
     <Button
       size='sm'
-      className='h-8 rounded-lg px-3.5 text-xs font-medium'
+      className={cn(
+        'h-8 px-3.5 text-xs font-medium',
+        isHomePage &&
+          'rounded-none bg-orange-500 text-white hover:bg-orange-600'
+      )}
       render={<Link to='/sign-in' />}
     >
       {t('Sign in')}
@@ -103,6 +108,18 @@ export function PublicHeader(props: PublicHeaderProps) {
   )
   if (isAuthenticated) authContent = <ProfileDropdown />
   if (loading) authContent = <Skeleton className='h-8 w-20 rounded-lg' />
+
+  let headerSurfaceClass = scrolled
+    ? 'border-border/70 bg-background/88 shadow-sm backdrop-blur-2xl'
+    : 'border-transparent bg-background/72 backdrop-blur-xl'
+  if (isHomePage && scrolled) {
+    headerSurfaceClass =
+      'border-black/20 bg-[#f7f3eb]/94 text-[#171717] shadow-sm backdrop-blur-2xl dark:border-white/15 dark:bg-[#171717]/94 dark:text-[#f7f3eb]'
+  }
+  if (isHomePage && !scrolled) {
+    headerSurfaceClass =
+      'border-black/15 bg-[#f7f3eb]/88 text-[#171717] backdrop-blur-xl dark:border-white/15 dark:bg-[#171717]/88 dark:text-[#f7f3eb]'
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -185,9 +202,7 @@ export function PublicHeader(props: PublicHeaderProps) {
         <div
           className={cn(
             'pointer-events-auto border-b transition-all duration-500',
-            scrolled
-              ? 'border-border/70 bg-background/88 shadow-sm backdrop-blur-2xl'
-              : 'border-transparent bg-background/72 backdrop-blur-xl'
+            headerSurfaceClass
           )}
         >
           <nav className='mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-5 sm:px-8 xl:px-12'>
@@ -238,6 +253,16 @@ export function PublicHeader(props: PublicHeaderProps) {
                     </a>
                   )
                 }
+                let linkStateClass = isActive
+                  ? 'bg-primary/8 text-primary'
+                  : 'text-muted-foreground hover:text-foreground'
+                if (isHomePage && isActive) {
+                  linkStateClass = 'rounded-none bg-orange-500 text-white'
+                }
+                if (isHomePage && !isActive) {
+                  linkStateClass =
+                    'rounded-none text-[#555] hover:bg-orange-500/10 hover:text-black dark:text-[#c9c4ba] dark:hover:text-white'
+                }
                 return (
                   <Link
                     key={`${link.title}:${link.href}`}
@@ -247,9 +272,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                     onClick={(event) => handleNavLinkClick(event, link)}
                     className={cn(
                       'min-w-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200',
-                      isActive
-                        ? 'bg-primary/8 text-primary'
-                        : 'text-muted-foreground hover:text-foreground',
+                      linkStateClass,
                       link.disabled && 'pointer-events-none opacity-50'
                     )}
                   >

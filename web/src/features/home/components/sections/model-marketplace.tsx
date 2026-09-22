@@ -1,5 +1,13 @@
 // [LLM Hub BEGIN: 官网首页改版 ModelMarketplace 组件] -- LLM Hub
-import { Claude, DeepSeek, Doubao, Gemini, OpenAI, Qwen } from '@lobehub/icons'
+import {
+  Claude,
+  DeepSeek,
+  Doubao,
+  Gemini,
+  Grok,
+  OpenAI,
+  Qwen,
+} from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
@@ -65,6 +73,13 @@ const CURATED_MODELS: CuratedModel[] = [
     icon: brand(DeepSeek.Color),
     tagKey: 'Massive context window',
   },
+  {
+    id: 'grok-4',
+    name: 'Grok 4',
+    provider: 'xAI',
+    icon: brand(Grok),
+    tagKey: 'Flagship multimodal',
+  },
 ]
 
 export function ModelMarketplace() {
@@ -78,12 +93,14 @@ export function ModelMarketplace() {
             01 / {t('Model Marketplace')}
           </p>
           <h2 className='max-w-xl text-5xl leading-[0.92] font-semibold tracking-[-0.06em] md:text-7xl'>
-            {t('All the models you love,')}{' '}
-            <span className='text-muted-foreground'>{t('behind one API')}</span>
+            {t('Choose the model.')}{' '}
+            <span className='text-muted-foreground'>
+              {t('Keep the interface.')}
+            </span>
           </h2>
           <p className='text-muted-foreground mt-8 max-w-md text-sm leading-7'>
             {t(
-              'Switch between providers without changing your code — one key works with them all.'
+              'Compare leading models and switch providers without rewriting your application.'
             )}
           </p>
           <Button

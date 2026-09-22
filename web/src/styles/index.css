@@ -147,6 +147,35 @@
   .app-panel {
     @apply bg-card/92 border-border/80 rounded-2xl border shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_4%,transparent),0_16px_40px_-32px_color-mix(in_oklch,var(--foreground)_24%,transparent)] backdrop-blur-sm;
   }
+
+  .cloudflare-home {
+    --background: oklch(0.975 0.012 77);
+    --foreground: oklch(0.19 0.012 65);
+    --card: oklch(0.995 0.004 77);
+    --card-foreground: oklch(0.19 0.012 65);
+    --muted: oklch(0.93 0.016 75);
+    --muted-foreground: oklch(0.48 0.018 65);
+    --primary: oklch(0.69 0.2 48);
+    --primary-foreground: oklch(0.99 0.004 77);
+    --border: oklch(0.3 0.014 65 / 24%);
+    --ring: oklch(0.69 0.2 48);
+    background-image:
+      linear-gradient(to right, oklch(0.3 0.014 65 / 8%) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.3 0.014 65 / 8%) 1px, transparent 1px);
+    background-size: 5rem 5rem;
+  }
+
+  .dark .cloudflare-home {
+    --background: oklch(0.16 0.01 65);
+    --foreground: oklch(0.95 0.01 77);
+    --card: oklch(0.2 0.012 65);
+    --card-foreground: oklch(0.95 0.01 77);
+    --muted: oklch(0.24 0.014 65);
+    --muted-foreground: oklch(0.7 0.014 77);
+    --primary: oklch(0.72 0.19 48);
+    --primary-foreground: oklch(0.14 0.01 65);
+    --border: oklch(0.92 0.01 77 / 22%);
+  }
 }
 
 /* Vercel Geist-style skeleton shimmer */

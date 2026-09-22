@@ -35,7 +35,7 @@ export function Pricing() {
             04 / {t('Pricing')}
           </p>
           <h2 className='max-w-4xl text-5xl leading-[0.9] font-semibold tracking-[-0.065em] md:text-8xl'>
-            {t('Transparent, pay-as-you-go pricing')}
+            {t('One balance. Clear usage-based pricing.')}
           </h2>
           <Button
             variant='secondary'
