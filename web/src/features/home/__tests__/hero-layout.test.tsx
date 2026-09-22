@@ -55,7 +55,11 @@ it('presents the aggregation platform as an infrastructure routing workspace', (
   ).not.toBeInTheDocument()
   expect(screen.getByTestId('model-routing-panel')).toHaveClass(
     'bg-white',
-    'text-slate-950'
+    'text-slate-950',
+    'self-start'
+  )
+  expect(screen.getByTestId('model-routing-panel').className).not.toContain(
+    'min-h-'
   )
 })
 

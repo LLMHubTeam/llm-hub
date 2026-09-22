@@ -166,7 +166,7 @@ export function Hero(props: HeroProps) {
 
           <div
             data-testid='model-routing-panel'
-            className='flex min-h-[32rem] flex-col border border-blue-950/20 bg-white text-slate-950 shadow-[16px_16px_0_0_var(--primary)]'
+            className='flex self-start flex-col border border-blue-950/20 bg-white text-slate-950 shadow-[16px_16px_0_0_var(--primary)]'
           >
             <div className='flex-1 divide-y divide-blue-950/10'>
               {ROUTES.map(({ name, provider, Icon, latency }, index) => (
