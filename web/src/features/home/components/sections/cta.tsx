@@ -27,7 +27,7 @@ export function CTA(props: CTAProps) {
           <p className='text-background/45 mb-6 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             05 / LLM Hub
           </p>
-          <h2 className='max-w-5xl text-5xl leading-[0.9] font-semibold tracking-[-0.065em] md:text-8xl'>
+          <h2 className='max-w-5xl text-4xl leading-[0.94] font-semibold tracking-[-0.055em] md:text-6xl'>
             {t("Ship with the world's leading AI models.")}
           </h2>
         </div>

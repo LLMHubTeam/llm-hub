@@ -98,8 +98,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       size='sm'
       className={cn(
         'h-8 px-3.5 text-xs font-medium',
-        isHomePage &&
-          'rounded-none bg-orange-500 text-white hover:bg-orange-600'
+        isHomePage && 'rounded-none bg-blue-600 text-white hover:bg-blue-700'
       )}
       render={<Link to='/sign-in' />}
     >
@@ -114,11 +113,11 @@ export function PublicHeader(props: PublicHeaderProps) {
     : 'border-transparent bg-background/72 backdrop-blur-xl'
   if (isHomePage && scrolled) {
     headerSurfaceClass =
-      'border-black/20 bg-[#f7f3eb]/94 text-[#171717] shadow-sm backdrop-blur-2xl dark:border-white/15 dark:bg-[#171717]/94 dark:text-[#f7f3eb]'
+      'border-blue-950/20 bg-[#f5f8ff]/94 text-[#151923] shadow-sm backdrop-blur-2xl dark:border-white/15 dark:bg-[#141821]/94 dark:text-[#f5f8ff]'
   }
   if (isHomePage && !scrolled) {
     headerSurfaceClass =
-      'border-black/15 bg-[#f7f3eb]/88 text-[#171717] backdrop-blur-xl dark:border-white/15 dark:bg-[#171717]/88 dark:text-[#f7f3eb]'
+      'border-blue-950/15 bg-[#f5f8ff]/88 text-[#151923] backdrop-blur-xl dark:border-white/15 dark:bg-[#141821]/88 dark:text-[#f5f8ff]'
   }
 
   useEffect(() => {
@@ -257,11 +256,11 @@ export function PublicHeader(props: PublicHeaderProps) {
                   ? 'bg-primary/8 text-primary'
                   : 'text-muted-foreground hover:text-foreground'
                 if (isHomePage && isActive) {
-                  linkStateClass = 'rounded-none bg-orange-500 text-white'
+                  linkStateClass = 'rounded-none bg-blue-600 text-white'
                 }
                 if (isHomePage && !isActive) {
                   linkStateClass =
-                    'rounded-none text-[#555] hover:bg-orange-500/10 hover:text-black dark:text-[#c9c4ba] dark:hover:text-white'
+                    'rounded-none text-[#4b5568] hover:bg-blue-600/10 hover:text-black dark:text-[#c6cedd] dark:hover:text-white'
                 }
                 return (
                   <Link

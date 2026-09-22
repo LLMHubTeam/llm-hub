@@ -34,7 +34,7 @@ export function Pricing() {
           <p className='text-primary-foreground/55 mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             04 / {t('Pricing')}
           </p>
-          <h2 className='max-w-4xl text-5xl leading-[0.9] font-semibold tracking-[-0.065em] md:text-8xl'>
+          <h2 className='max-w-4xl text-4xl leading-[0.94] font-semibold tracking-[-0.055em] md:text-6xl'>
             {t('One balance. Clear usage-based pricing.')}
           </h2>
           <Button

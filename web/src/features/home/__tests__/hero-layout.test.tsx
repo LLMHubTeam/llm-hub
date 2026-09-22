@@ -1,7 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import { vi, expect, it } from 'vitest'
 
+import { CTA } from '../components/sections/cta'
+import { Features } from '../components/sections/features'
 import { Hero } from '../components/sections/hero'
+import { HowItWorks } from '../components/sections/how-it-works'
+import { ModelMarketplace } from '../components/sections/model-marketplace'
+import { Pricing } from '../components/sections/pricing'
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -26,16 +31,60 @@ it('presents the aggregation platform as an infrastructure routing workspace', (
     screen.getByRole('heading', { name: /Every model.*One reliable API/i })
   ).toBeVisible()
   for (const model of [
-    'GPT-5.6',
-    'Claude Fable 5',
-    'Gemini 3.1 Pro',
-    'DeepSeek V4',
+    'GPT-6 Astra',
+    'Claude Fable 5.1',
+    'Gemini 3.8 Flash',
+    'DeepSeek V4.1 Flash',
     'Qwen3.8 Max',
-    'Grok 4',
     'Doubao Seed 2.1',
   ]) {
     expect(screen.getByText(model)).toBeVisible()
   }
+  expect(screen.queryByText('Grok 4')).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('heading', { name: /Every model.*One reliable API/i })
+  ).toHaveClass('text-[clamp(3.25rem,8vw,7rem)]')
   expect(container.firstElementChild).toHaveClass('bg-background', 'min-h-svh')
   expect(screen.getByText('gateway.live / routes').closest('div')).toBeVisible()
+})
+
+it('uses the updated curated model lineup without Grok 4', () => {
+  render(<ModelMarketplace />)
+
+  for (const model of [
+    'GPT-6 Astra',
+    'Claude Fable 5.1',
+    'Gemini 3.8 Flash',
+    'DeepSeek V4.1 Flash',
+    'Qwen3.8 Max',
+    'Doubao-Seed-2.1 Pro',
+  ]) {
+    expect(screen.getByText(model)).toBeInTheDocument()
+  }
+  expect(screen.queryByText('Grok 4')).not.toBeInTheDocument()
+})
+
+it('keeps the supporting section headlines at the reduced display size', () => {
+  render(
+    <>
+      <ModelMarketplace />
+      <Features />
+      <HowItWorks />
+      <Pricing />
+      <CTA />
+    </>
+  )
+
+  for (const heading of [
+    /Choose the model.*Keep the interface/i,
+    /Infrastructure for every model.*Control it from one place/i,
+    /From account to first request in minutes/i,
+    /One balance.*Clear usage-based pricing/i,
+    /Ship with the world's leading AI models/i,
+  ]) {
+    expect(screen.getByRole('heading', { name: heading })).toHaveClass(
+      'text-4xl',
+      'md:text-6xl'
+    )
+  }
 })

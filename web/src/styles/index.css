@@ -149,32 +149,32 @@
   }
 
   .cloudflare-home {
-    --background: oklch(0.975 0.012 77);
-    --foreground: oklch(0.19 0.012 65);
-    --card: oklch(0.995 0.004 77);
-    --card-foreground: oklch(0.19 0.012 65);
-    --muted: oklch(0.93 0.016 75);
-    --muted-foreground: oklch(0.48 0.018 65);
-    --primary: oklch(0.69 0.2 48);
-    --primary-foreground: oklch(0.99 0.004 77);
-    --border: oklch(0.3 0.014 65 / 24%);
-    --ring: oklch(0.69 0.2 48);
+    --background: oklch(0.975 0.012 250);
+    --foreground: oklch(0.19 0.018 255);
+    --card: oklch(0.995 0.005 250);
+    --card-foreground: oklch(0.19 0.018 255);
+    --muted: oklch(0.93 0.02 250);
+    --muted-foreground: oklch(0.46 0.025 255);
+    --primary: oklch(0.57 0.22 255);
+    --primary-foreground: oklch(0.99 0.004 250);
+    --border: oklch(0.3 0.025 255 / 24%);
+    --ring: oklch(0.57 0.22 255);
     background-image:
-      linear-gradient(to right, oklch(0.3 0.014 65 / 8%) 1px, transparent 1px),
-      linear-gradient(to bottom, oklch(0.3 0.014 65 / 8%) 1px, transparent 1px);
+      linear-gradient(to right, oklch(0.3 0.025 255 / 8%) 1px, transparent 1px),
+      linear-gradient(to bottom, oklch(0.3 0.025 255 / 8%) 1px, transparent 1px);
     background-size: 5rem 5rem;
   }
 
   .dark .cloudflare-home {
-    --background: oklch(0.16 0.01 65);
-    --foreground: oklch(0.95 0.01 77);
-    --card: oklch(0.2 0.012 65);
-    --card-foreground: oklch(0.95 0.01 77);
-    --muted: oklch(0.24 0.014 65);
-    --muted-foreground: oklch(0.7 0.014 77);
-    --primary: oklch(0.72 0.19 48);
-    --primary-foreground: oklch(0.14 0.01 65);
-    --border: oklch(0.92 0.01 77 / 22%);
+    --background: oklch(0.16 0.016 255);
+    --foreground: oklch(0.95 0.01 250);
+    --card: oklch(0.2 0.02 255);
+    --card-foreground: oklch(0.95 0.01 250);
+    --muted: oklch(0.24 0.024 255);
+    --muted-foreground: oklch(0.72 0.025 250);
+    --primary: oklch(0.68 0.19 250);
+    --primary-foreground: oklch(0.14 0.018 255);
+    --border: oklch(0.92 0.015 250 / 22%);
   }
 }
 

@@ -1,12 +1,4 @@
-import {
-  Claude,
-  DeepSeek,
-  Doubao,
-  Gemini,
-  Grok,
-  OpenAI,
-  Qwen,
-} from '@lobehub/icons'
+import { Claude, DeepSeek, Doubao, Gemini, OpenAI, Qwen } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -29,21 +21,21 @@ interface HeroProps {
 }
 
 const ROUTES = [
-  { name: 'GPT-5.6', provider: 'OpenAI', Icon: OpenAI, latency: '428 ms' },
+  { name: 'GPT-6 Astra', provider: 'OpenAI', Icon: OpenAI, latency: '428 ms' },
   {
-    name: 'Claude Fable 5',
+    name: 'Claude Fable 5.1',
     provider: 'Anthropic',
     Icon: Claude.Color,
     latency: '391 ms',
   },
   {
-    name: 'Gemini 3.1 Pro',
+    name: 'Gemini 3.8 Flash',
     provider: 'Google',
     Icon: Gemini.Color,
     latency: '462 ms',
   },
   {
-    name: 'DeepSeek V4',
+    name: 'DeepSeek V4.1 Flash',
     provider: 'DeepSeek',
     Icon: DeepSeek.Color,
     latency: '307 ms',
@@ -54,7 +46,6 @@ const ROUTES = [
     Icon: Qwen.Color,
     latency: '344 ms',
   },
-  { name: 'Grok 4', provider: 'xAI', Icon: Grok, latency: '419 ms' },
   {
     name: 'Doubao Seed 2.1',
     provider: 'Volcengine',
@@ -148,7 +139,7 @@ export function Hero(props: HeroProps) {
               <p className='text-muted-foreground mb-5 font-mono text-xs tracking-[0.18em] uppercase'>
                 {t('One API Key for Every Model')}
               </p>
-              <h1 className='max-w-5xl text-[clamp(4rem,10vw,9.5rem)] leading-[0.78] font-semibold tracking-[-0.085em]'>
+              <h1 className='max-w-5xl text-[clamp(3.25rem,8vw,7rem)] leading-[0.82] font-semibold tracking-[-0.075em]'>
                 {t('Every model.')}
                 <span className='text-primary block'>
                   {t('One reliable API.')}

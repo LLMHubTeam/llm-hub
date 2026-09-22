@@ -1,13 +1,5 @@
 // [LLM Hub BEGIN: 官网首页改版 ModelMarketplace 组件] -- LLM Hub
-import {
-  Claude,
-  DeepSeek,
-  Doubao,
-  Gemini,
-  Grok,
-  OpenAI,
-  Qwen,
-} from '@lobehub/icons'
+import { Claude, DeepSeek, Doubao, Gemini, OpenAI, Qwen } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
@@ -32,22 +24,22 @@ const brand = (Icon: ComponentType<{ size?: number }>): ReactNode => (
 // Curated flagship models — static showcase, not fetched from the backend.
 const CURATED_MODELS: CuratedModel[] = [
   {
-    id: 'claude-fable-5',
-    name: 'Claude Fable 5',
+    id: 'claude-fable-5-1',
+    name: 'Claude Fable 5.1',
     provider: 'Anthropic',
     icon: brand(Claude.Color),
     tagKey: 'Long context & coding',
   },
   {
-    id: 'gpt-5-6-sol',
-    name: 'GPT-5.6 Sol',
+    id: 'gpt-6-astra',
+    name: 'GPT-6 Astra',
     provider: 'OpenAI',
     icon: brand(OpenAI),
     tagKey: 'Flagship multimodal',
   },
   {
-    id: 'gemini-3-1-pro',
-    name: 'Gemini 3.1 Pro',
+    id: 'gemini-3-8-flash',
+    name: 'Gemini 3.8 Flash',
     provider: 'Google',
     icon: brand(Gemini.Color),
     tagKey: 'Massive context window',
@@ -67,18 +59,11 @@ const CURATED_MODELS: CuratedModel[] = [
     tagKey: 'Massive context window',
   },
   {
-    id: 'deepseek-v4-pro',
-    name: 'DeepSeek V4 Pro',
+    id: 'deepseek-v4-1-flash',
+    name: 'DeepSeek V4.1 Flash',
     provider: 'DeepSeek',
     icon: brand(DeepSeek.Color),
     tagKey: 'Massive context window',
-  },
-  {
-    id: 'grok-4',
-    name: 'Grok 4',
-    provider: 'xAI',
-    icon: brand(Grok),
-    tagKey: 'Flagship multimodal',
   },
 ]
 
@@ -92,7 +77,7 @@ export function ModelMarketplace() {
           <p className='text-primary mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             01 / {t('Model Marketplace')}
           </p>
-          <h2 className='max-w-xl text-5xl leading-[0.92] font-semibold tracking-[-0.06em] md:text-7xl'>
+          <h2 className='max-w-xl text-4xl leading-[0.96] font-semibold tracking-[-0.05em] md:text-6xl'>
             {t('Choose the model.')}{' '}
             <span className='text-muted-foreground'>
               {t('Keep the interface.')}

@@ -171,8 +171,8 @@ export function Features(_props: FeaturesProps) {
     },
     {
       icon: <Layers className='size-5' strokeWidth={1.5} />,
-      title: t('Low Latency in China'),
-      desc: t('Optimized routes for fast, stable domestic access'),
+      title: t('Low Latency'),
+      desc: t('Optimized routes for fast, stable access'),
     },
     {
       icon: <Unlock className='size-5' strokeWidth={1.5} />,
@@ -189,7 +189,7 @@ export function Features(_props: FeaturesProps) {
           <p className='text-primary font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             02 / {t('Core Features')}
           </p>
-          <h2 className='text-5xl leading-[0.92] font-semibold tracking-[-0.06em] md:text-7xl'>
+          <h2 className='text-4xl leading-[0.96] font-semibold tracking-[-0.05em] md:text-6xl'>
             {t('Infrastructure for every model.')}{' '}
             <span className='text-muted-foreground'>
               {t('Control it from one place.')}
