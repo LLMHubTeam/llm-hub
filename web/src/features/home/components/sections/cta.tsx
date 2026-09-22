@@ -20,19 +20,19 @@ export function CTA(props: CTAProps) {
   return (
     <section className='relative z-10 px-5 py-24 sm:px-8 md:py-36 xl:px-12'>
       <AnimateInView
-        className='bg-foreground text-background border-foreground mx-auto grid max-w-[1600px] overflow-hidden border lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,.75fr)]'
+        className='bg-card text-foreground mx-auto grid max-w-[1600px] overflow-hidden border lg:grid-cols-[minmax(0,1.25fr)_minmax(20rem,.75fr)]'
         animation='scale-in'
       >
         <div className='p-8 sm:p-12 lg:p-16'>
-          <p className='text-background/45 mb-6 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
+          <p className='text-primary mb-6 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             05 / LLM Hub
           </p>
-          <h2 className='max-w-5xl text-4xl leading-[0.94] font-semibold tracking-[-0.055em] md:text-6xl'>
+          <h2 className='max-w-5xl text-3xl leading-[0.98] font-semibold tracking-[-0.045em] md:text-5xl'>
             {t("Ship with the world's leading AI models.")}
           </h2>
         </div>
-        <div className='border-background/20 bg-background/[0.04] flex flex-col justify-between border-t p-8 lg:border-t-0 lg:border-l lg:p-12'>
-          <p className='text-background/60 max-w-md text-sm leading-7 md:text-base'>
+        <div className='bg-primary/[0.035] flex flex-col justify-between border-t p-8 lg:border-t-0 lg:border-l lg:p-12'>
+          <p className='text-muted-foreground max-w-md text-sm leading-7 md:text-base'>
             {t(
               'Create an account, fund one balance, and start calling any supported model in minutes.'
             )}
@@ -47,7 +47,7 @@ export function CTA(props: CTAProps) {
             </Button>
             <Button
               variant='outline'
-              className='border-background/30 text-background hover:bg-background hover:text-foreground rounded-none bg-transparent'
+              className='rounded-none bg-transparent'
               render={<Link to='/pricing' />}
             >
               {t('View Pricing')}

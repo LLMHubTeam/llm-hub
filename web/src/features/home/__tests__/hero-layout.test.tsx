@@ -43,9 +43,20 @@ it('presents the aggregation platform as an infrastructure routing workspace', (
   expect(screen.queryByText('Grok 4')).not.toBeInTheDocument()
   expect(
     screen.getByRole('heading', { name: /Every model.*One reliable API/i })
-  ).toHaveClass('text-[clamp(3.25rem,8vw,7rem)]')
+  ).toHaveClass('text-[clamp(2.75rem,6vw,5.5rem)]')
+  expect(
+    screen.getByRole('heading', { name: /Every model.*One reliable API/i })
+      .parentElement?.parentElement
+  ).toHaveClass('justify-start', 'gap-20')
   expect(container.firstElementChild).toHaveClass('bg-background', 'min-h-svh')
-  expect(screen.getByText('gateway.live / routes').closest('div')).toBeVisible()
+  expect(screen.queryByText('gateway.live / routes')).not.toBeInTheDocument()
+  expect(
+    screen.queryByText('POST /v1/chat/completions')
+  ).not.toBeInTheDocument()
+  expect(screen.getByTestId('model-routing-panel')).toHaveClass(
+    'bg-white',
+    'text-slate-950'
+  )
 })
 
 it('uses the updated curated model lineup without Grok 4', () => {
@@ -83,8 +94,15 @@ it('keeps the supporting section headlines at the reduced display size', () => {
     /Ship with the world's leading AI models/i,
   ]) {
     expect(screen.getByRole('heading', { name: heading })).toHaveClass(
-      'text-4xl',
-      'md:text-6xl'
+      'text-3xl',
+      'md:text-5xl'
     )
   }
+  expect(
+    screen
+      .getByRole('heading', {
+        name: /Ship with the world's leading AI models/i,
+      })
+      .closest('.bg-card')
+  ).toHaveClass('bg-card', 'text-foreground')
 })

@@ -1,14 +1,6 @@
 import { Claude, DeepSeek, Doubao, Gemini, OpenAI, Qwen } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  Circle,
-  Route,
-  Terminal,
-} from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen, Circle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -122,7 +114,7 @@ export function Hero(props: HeroProps) {
 
       <div className='relative mx-auto flex min-h-[calc(100svh-6rem)] max-w-[1600px] flex-col px-5 sm:px-8 xl:px-12'>
         <div className='grid flex-1 items-stretch gap-12 py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,.85fr)] lg:gap-16 lg:py-16'>
-          <div className='flex min-w-0 flex-col justify-between gap-14'>
+          <div className='flex min-w-0 flex-col justify-start gap-20'>
             <div className='text-muted-foreground flex items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase'>
               <span className='flex items-center gap-2 text-emerald-600 dark:text-emerald-400'>
                 <span className='relative flex size-2'>
@@ -139,7 +131,7 @@ export function Hero(props: HeroProps) {
               <p className='text-muted-foreground mb-5 font-mono text-xs tracking-[0.18em] uppercase'>
                 {t('One API Key for Every Model')}
               </p>
-              <h1 className='max-w-5xl text-[clamp(3.25rem,8vw,7rem)] leading-[0.82] font-semibold tracking-[-0.075em]'>
+              <h1 className='max-w-5xl text-[clamp(2.75rem,6vw,5.5rem)] leading-[0.86] font-semibold tracking-[-0.065em]'>
                 {t('Every model.')}
                 <span className='text-primary block'>
                   {t('One reliable API.')}
@@ -172,54 +164,26 @@ export function Hero(props: HeroProps) {
             </div>
           </div>
 
-          <div className='flex min-h-[34rem] flex-col border border-black/70 bg-[#161616] text-[#f7f3eb] shadow-[16px_16px_0_0_var(--primary)]'>
-            <div className='flex items-center justify-between border-b border-white/15 px-5 py-4'>
-              <div className='flex items-center gap-2 font-mono text-xs text-white/65'>
-                <Route className='text-primary size-4' aria-hidden='true' />
-                gateway.live / routes
-              </div>
-              <span className='flex items-center gap-2 font-mono text-[10px] text-emerald-400'>
-                <Check className='size-3' aria-hidden='true' />
-                {t('Available now')}
-              </span>
-            </div>
-
-            <div className='border-b border-white/15 p-5'>
-              <div className='flex items-center gap-2 text-[10px] tracking-[0.14em] text-white/40 uppercase'>
-                <Terminal className='size-3.5' aria-hidden='true' />
-                POST /v1/chat/completions
-              </div>
-              <code className='mt-4 block font-mono text-xs leading-6 text-white/65'>
-                <span className='text-primary'>const</span> response ={' '}
-                <span className='text-amber-300'>await</span> client.chat
-                <br />
-                {'  '}.completions.create(&#123;
-                <br />
-                {'    '}model:{' '}
-                <span className='text-emerald-300'>&quot;auto&quot;</span>,
-                <br />
-                {'    '}messages
-                <br />
-                {'  '}&#125;)
-              </code>
-            </div>
-
-            <div className='flex-1 divide-y divide-white/10'>
+          <div
+            data-testid='model-routing-panel'
+            className='flex min-h-[32rem] flex-col border border-blue-950/20 bg-white text-slate-950 shadow-[16px_16px_0_0_var(--primary)]'
+          >
+            <div className='flex-1 divide-y divide-blue-950/10'>
               {ROUTES.map(({ name, provider, Icon, latency }, index) => (
                 <div
                   key={name}
-                  className='group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 transition-colors hover:bg-white/[0.06]'
+                  className='group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-5 transition-colors hover:bg-blue-950/[0.035]'
                 >
-                  <div className='flex size-8 items-center justify-center border border-white/15 bg-white/[0.06]'>
+                  <div className='flex size-8 items-center justify-center border border-blue-950/15 bg-blue-50/70'>
                     <Icon size={17} />
                   </div>
                   <div className='min-w-0'>
                     <div className='truncate text-sm font-medium'>{name}</div>
-                    <div className='font-mono text-[10px] text-white/38'>
+                    <div className='font-mono text-[10px] text-slate-500'>
                       0{index + 1} / {provider}
                     </div>
                   </div>
-                  <div className='flex items-center gap-2 font-mono text-[10px] text-white/45'>
+                  <div className='flex items-center gap-2 font-mono text-[10px] text-slate-500'>
                     <Circle className='size-1.5 fill-emerald-400 text-emerald-400' />
                     {latency}
                   </div>
@@ -227,7 +191,7 @@ export function Hero(props: HeroProps) {
               ))}
             </div>
 
-            <div className='grid grid-cols-3 border-t border-white/15'>
+            <div className='grid grid-cols-3 border-t border-blue-950/15'>
               {[
                 ['24.8M', t('tokens')],
                 ['842', 'RPM'],
@@ -235,10 +199,10 @@ export function Hero(props: HeroProps) {
               ].map(([value, label]) => (
                 <div
                   key={label}
-                  className='border-r border-white/15 p-4 last:border-r-0'
+                  className='border-r border-blue-950/15 p-4 last:border-r-0'
                 >
                   <div className='font-mono text-lg font-medium'>{value}</div>
-                  <div className='mt-1 font-mono text-[9px] tracking-[0.12em] text-white/35'>
+                  <div className='mt-1 font-mono text-[9px] tracking-[0.12em] text-slate-500'>
                     {label}
                   </div>
                 </div>

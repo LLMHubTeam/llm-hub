@@ -189,7 +189,7 @@ export function Features(_props: FeaturesProps) {
           <p className='text-primary font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             02 / {t('Core Features')}
           </p>
-          <h2 className='text-4xl leading-[0.96] font-semibold tracking-[-0.05em] md:text-6xl'>
+          <h2 className='text-3xl leading-[1] font-semibold tracking-[-0.045em] md:text-5xl'>
             {t('Infrastructure for every model.')}{' '}
             <span className='text-muted-foreground'>
               {t('Control it from one place.')}

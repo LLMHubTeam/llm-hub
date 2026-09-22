@@ -46,7 +46,7 @@ export function HowItWorks() {
           <p className='text-primary mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             03 / {t('How It Works')}
           </p>
-          <h2 className='text-4xl leading-[0.96] font-semibold tracking-[-0.05em] md:text-6xl'>
+          <h2 className='text-3xl leading-[1] font-semibold tracking-[-0.045em] md:text-5xl'>
             {t('From account to first request in minutes.')}
           </h2>
         </AnimateInView>

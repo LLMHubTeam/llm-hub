@@ -77,7 +77,7 @@ export function ModelMarketplace() {
           <p className='text-primary mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>
             01 / {t('Model Marketplace')}
           </p>
-          <h2 className='max-w-xl text-4xl leading-[0.96] font-semibold tracking-[-0.05em] md:text-6xl'>
+          <h2 className='max-w-xl text-3xl leading-[1] font-semibold tracking-[-0.045em] md:text-5xl'>
             {t('Choose the model.')}{' '}
             <span className='text-muted-foreground'>
               {t('Keep the interface.')}
