@@ -94,7 +94,7 @@ export function Hero(props: HeroProps) {
   return (
     <section
       className={cn(
-        'bg-background text-foreground relative isolate min-h-svh overflow-hidden pt-20',
+        'bg-background text-foreground relative isolate overflow-hidden pt-20',
         props.className
       )}
     >
@@ -112,8 +112,8 @@ export function Hero(props: HeroProps) {
         className='bg-primary/24 pointer-events-none absolute -top-52 right-[-10rem] size-[46rem] rounded-full blur-[140px]'
       />
 
-      <div className='relative mx-auto flex min-h-[calc(100svh-6rem)] max-w-[1600px] flex-col px-5 sm:px-8 xl:px-12'>
-        <div className='grid flex-1 items-stretch gap-12 py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,.85fr)] lg:gap-16 lg:py-16'>
+      <div className='relative mx-auto flex max-w-[1600px] flex-col px-5 sm:px-8 xl:px-12'>
+        <div className='grid items-stretch gap-12 py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,.85fr)] lg:gap-16 lg:py-16'>
           <div className='flex min-w-0 flex-col justify-start gap-20'>
             <div className='text-muted-foreground flex items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase'>
               <span className='flex items-center gap-2 text-emerald-600 dark:text-emerald-400'>
