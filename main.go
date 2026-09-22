@@ -187,7 +187,7 @@ func main() {
 		common.SysLog(fmt.Sprintf("panic detected: %v", err))
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": gin.H{
-				"message": fmt.Sprintf("Internal server error, please contact administrator or support.", err),
+				"message": "Internal server error, please contact administrator or support.",
 				"type":    "new_api_panic",
 			},
 		})
