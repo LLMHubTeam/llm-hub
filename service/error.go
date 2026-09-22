@@ -44,7 +44,7 @@ func MidjourneyErrorWithStatusCodeWrapper(code int, desc string, statusCode int)
 //	}
 //	openAIError := dto.OpenAIError{
 //		Message: text,
-//		Type:    "new_api_error",
+//		Type:    "llm_hub_error",
 //		Code:    code,
 //	}
 //	return &dto.OpenAIErrorWithStatusCode{
