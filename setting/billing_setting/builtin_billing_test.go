@@ -219,3 +219,119 @@ func TestImageModelBuiltinPricesAndOverrides(t *testing.T) {
 		})
 	}
 }
+
+func TestGPT6SolAndLunaBuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	t.Run("gpt-6-sol", func(t *testing.T) {
+		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("gpt-6-sol"))
+		expr, ok := billing_setting.GetBillingExpr("gpt-6-sol")
+		require.True(t, ok)
+
+		for _, tc := range []struct {
+			name                           string
+			input, output, cached, written int
+			quota                          int
+			wantTier                       string
+		}{
+			{"standard", 1000, 100, 0, 0, 1500, "standard"},
+			{"cache at context boundary", 272000, 1000, 200000, 20000, 102000, "standard"},
+			{"whole request above boundary", 272001, 1000, 200000, 20000, 201502, "long_context"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				usage := &dto.Usage{
+					PromptTokens: tc.input, CompletionTokens: tc.output,
+					PromptTokensDetails: dto.InputTokenDetails{CachedTokens: tc.cached, CacheWriteTokens: tc.written},
+				}
+				params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
+				result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+					ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+				}, params)
+				require.NoError(t, err)
+				assert.Equal(t, tc.quota, result.ActualQuotaAfterGroup)
+				assert.Equal(t, tc.wantTier, result.MatchedTier)
+			})
+		}
+	})
+
+	t.Run("gpt-6-luna", func(t *testing.T) {
+		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("gpt-6-luna"))
+		expr, ok := billing_setting.GetBillingExpr("gpt-6-luna")
+		require.True(t, ok)
+
+		for _, tc := range []struct {
+			name                           string
+			input, output, cached, written int
+			quota                          int
+			wantTier                       string
+		}{
+			{"standard", 1000, 100, 0, 0, 75, "standard"},
+			{"cache at context boundary", 272000, 1000, 200000, 20000, 5100, "standard"},
+			{"whole request above boundary", 272001, 1000, 200000, 20000, 10075, "long_context"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				usage := &dto.Usage{
+					PromptTokens: tc.input, CompletionTokens: tc.output,
+					PromptTokensDetails: dto.InputTokenDetails{CachedTokens: tc.cached, CacheWriteTokens: tc.written},
+				}
+				params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
+				result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+					ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+				}, params)
+				require.NoError(t, err)
+				assert.Equal(t, tc.quota, result.ActualQuotaAfterGroup)
+				assert.Equal(t, tc.wantTier, result.MatchedTier)
+			})
+		}
+	})
+}
+
+func TestClaudeOpus55BuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-opus-5-5"))
+	expr, ok := billing_setting.GetBillingExpr("claude-opus-5-5")
+	require.True(t, ok)
+
+	usage := &dto.Usage{
+		UsageSemantic:               "anthropic",
+		PromptTokens:                1000,
+		CompletionTokens:            200,
+		ClaudeCacheCreation5mTokens: 300,
+		ClaudeCacheCreation1hTokens: 100,
+		PromptTokensDetails: dto.InputTokenDetails{
+			CachedTokens: 500,
+		},
+	}
+	params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
+	result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+		ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+	}, params)
+	require.NoError(t, err)
+	assert.Equal(t, 5200, result.ActualQuotaAfterGroup)
+	assert.Equal(t, "base", result.MatchedTier)
+}

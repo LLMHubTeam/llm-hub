@@ -49,6 +49,7 @@ var claudeModelMap = map[string]string{
 	"claude-fable-5":   "claude-fable-5",
 	"claude-fable-5-1": "claude-fable-5-1",
 	"claude-opus-5":    "claude-opus-5",
+	"claude-opus-5-5":  "claude-opus-5-5",
 	"claude-sonnet-5":  "claude-sonnet-5",
 	// [LLM Hub END: Claude 5 与 5.1 Vertex 模型映射] -- LLM Hub
 }
