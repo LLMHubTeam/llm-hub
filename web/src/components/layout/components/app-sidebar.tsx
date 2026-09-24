@@ -65,7 +65,10 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className='border-sidebar-border/80 border-t p-2.5'>
-        <SystemUpdateAction compact={false} />
+        <SystemUpdateAction
+          compact={false}
+          className='text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground'
+        />
       </SidebarFooter>
 
       <SidebarRail />

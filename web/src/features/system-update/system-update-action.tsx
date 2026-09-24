@@ -21,6 +21,7 @@ type SystemUpdateActionProps = {
   /** Version labels expand when the header's system-brand container has room. */
   presentation?: 'action' | 'version'
   compact?: boolean
+  className?: string
 }
 
 export function SystemUpdateAction(props: SystemUpdateActionProps) {
@@ -117,6 +118,7 @@ function AdminSystemUpdateAction(props: SystemUpdateActionProps) {
           aria-busy={update.checking}
           className={cn(
             'relative',
+            props.className,
             versionPresentation &&
               'text-muted-foreground size-8 px-0 @min-[22rem]/system-brand:h-7 @min-[22rem]/system-brand:w-auto @min-[22rem]/system-brand:gap-1.5 @min-[22rem]/system-brand:px-1.5',
             !versionPresentation &&

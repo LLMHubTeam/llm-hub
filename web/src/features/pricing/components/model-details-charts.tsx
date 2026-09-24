@@ -34,6 +34,7 @@ function formatDayLabel(date: string): string {
 
 function getChartThemeTokens(resolvedTheme: string) {
   return {
+    brandColor: resolvedTheme === 'dark' ? '#a6edb2' : '#315a4d',
     textColor:
       resolvedTheme === 'dark'
         ? 'rgba(255, 255, 255, 0.68)'
@@ -179,7 +180,8 @@ export function UptimeTrendChart(props: {
 }) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const { brandColor, textColor, gridColor } =
+    getChartThemeTokens(resolvedTheme)
 
   const spec = useMemo(() => {
     if (props.series.length === 0) return null
@@ -206,7 +208,7 @@ export function UptimeTrendChart(props: {
       yField: 'uptime',
       smooth: true,
       line: {
-        style: { stroke: '#10b981', lineWidth: 2 },
+        style: { stroke: brandColor, lineWidth: 2 },
       },
       point: {
         visible: true,
@@ -265,7 +267,7 @@ export function UptimeTrendChart(props: {
         },
       ],
     }
-  }, [gridColor, props.series, t, textColor])
+  }, [brandColor, gridColor, props.series, t, textColor])
 
   if (props.series.length === 0) {
     return (
@@ -307,7 +309,8 @@ export function ThroughputBarChart(props: {
 }) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const { brandColor, textColor, gridColor } =
+    getChartThemeTokens(resolvedTheme)
   const { customization } = useThemeCustomization()
   const barRadius = useThemeRadiusPx(
     '--radius-sm',
@@ -329,7 +332,7 @@ export function ThroughputBarChart(props: {
       yField: 'group',
       bar: {
         style: {
-          fill: '#6366f1',
+          fill: brandColor,
           ...(barRadius == null ? {} : { cornerRadius: barRadius }),
         },
       },
@@ -367,7 +370,7 @@ export function ThroughputBarChart(props: {
         },
       },
     }
-  }, [barRadius, filtered, gridColor, t, textColor])
+  }, [barRadius, brandColor, filtered, gridColor, t, textColor])
 
   if (filtered.length === 0) {
     return null
