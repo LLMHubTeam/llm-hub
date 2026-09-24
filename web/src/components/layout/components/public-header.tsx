@@ -98,7 +98,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       size='sm'
       className={cn(
         'h-8 px-3.5 text-xs font-medium',
-        isHomePage && 'rounded-none bg-blue-600 text-white hover:bg-blue-700'
+        isHomePage && 'rounded-none'
       )}
       render={<Link to='/sign-in' />}
     >
@@ -113,11 +113,11 @@ export function PublicHeader(props: PublicHeaderProps) {
     : 'border-transparent bg-background/72 backdrop-blur-xl'
   if (isHomePage && scrolled) {
     headerSurfaceClass =
-      'border-blue-950/20 bg-[#f5f8ff]/94 text-[#151923] shadow-sm backdrop-blur-2xl dark:border-white/15 dark:bg-[#141821]/94 dark:text-[#f5f8ff]'
+      'border-border bg-background/94 text-foreground shadow-sm backdrop-blur-2xl'
   }
   if (isHomePage && !scrolled) {
     headerSurfaceClass =
-      'border-blue-950/15 bg-[#f5f8ff]/88 text-[#151923] backdrop-blur-xl dark:border-white/15 dark:bg-[#141821]/88 dark:text-[#f5f8ff]'
+      'border-border bg-background/88 text-foreground backdrop-blur-xl'
   }
 
   useEffect(() => {
@@ -201,7 +201,8 @@ export function PublicHeader(props: PublicHeaderProps) {
         <div
           className={cn(
             'pointer-events-auto border-b transition-all duration-500',
-            headerSurfaceClass
+            headerSurfaceClass,
+            isHomePage && 'home-public-header'
           )}
         >
           <nav className='mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-5 sm:px-8 xl:px-12'>
@@ -256,11 +257,12 @@ export function PublicHeader(props: PublicHeaderProps) {
                   ? 'bg-primary/8 text-primary'
                   : 'text-muted-foreground hover:text-foreground'
                 if (isHomePage && isActive) {
-                  linkStateClass = 'rounded-none bg-blue-600 text-white'
+                  linkStateClass =
+                    'rounded-none bg-primary text-primary-foreground'
                 }
                 if (isHomePage && !isActive) {
                   linkStateClass =
-                    'rounded-none text-[#4b5568] hover:bg-blue-600/10 hover:text-black dark:text-[#c6cedd] dark:hover:text-white'
+                    'rounded-none text-muted-foreground hover:bg-primary/10 hover:text-foreground'
                 }
                 return (
                   <Link
@@ -353,6 +355,7 @@ export function PublicHeader(props: PublicHeaderProps) {
       <div
         className={cn(
           'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pointer-events-none lg:hidden',
+          isHomePage && 'home-public-header',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
@@ -418,7 +421,12 @@ export function PublicHeader(props: PublicHeaderProps) {
               <Link
                 to={isAuthenticated ? '/dashboard' : '/sign-in'}
                 onClick={() => setMobileOpen(false)}
-                className='bg-foreground text-background inline-flex h-10 items-center justify-center rounded-lg text-sm font-medium transition-opacity hover:opacity-90 active:opacity-80'
+                className={cn(
+                  'inline-flex h-10 items-center justify-center rounded-lg text-sm font-medium transition-opacity hover:opacity-90 active:opacity-80',
+                  isHomePage
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-foreground text-background'
+                )}
               >
                 {isAuthenticated ? t('Go to Dashboard') : t('Sign in')}
               </Link>

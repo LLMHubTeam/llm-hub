@@ -116,10 +116,10 @@ export function Hero(props: HeroProps) {
         <div className='grid items-stretch gap-12 py-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(28rem,.85fr)] lg:gap-16 lg:py-16'>
           <div className='flex min-w-0 flex-col justify-start gap-20'>
             <div className='text-muted-foreground flex items-center gap-3 text-[11px] font-semibold tracking-[0.18em] uppercase'>
-              <span className='flex items-center gap-2 text-emerald-600 dark:text-emerald-400'>
+              <span className='text-primary flex items-center gap-2'>
                 <span className='relative flex size-2'>
-                  <span className='absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-50' />
-                  <span className='relative inline-flex size-2 rounded-full bg-emerald-400' />
+                  <span className='bg-primary/50 absolute inline-flex size-full animate-ping rounded-full opacity-50' />
+                  <span className='bg-primary relative inline-flex size-2 rounded-full' />
                 </span>
                 {t('Account active')}
               </span>
@@ -166,43 +166,40 @@ export function Hero(props: HeroProps) {
 
           <div
             data-testid='model-routing-panel'
-            className='flex self-start flex-col border border-blue-950/20 bg-white text-slate-950 shadow-[16px_16px_0_0_var(--primary)]'
+            className='bg-card text-card-foreground flex flex-col self-start border shadow-[16px_16px_0_0_var(--brand-light)]'
           >
-            <div className='flex-1 divide-y divide-blue-950/10'>
+            <div className='divide-border flex-1 divide-y'>
               {ROUTES.map(({ name, provider, Icon, latency }, index) => (
                 <div
                   key={name}
-                  className='group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-5 transition-colors hover:bg-blue-950/[0.035]'
+                  className='hover:bg-primary/5 group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 px-5 py-5 transition-colors'
                 >
-                  <div className='flex size-8 items-center justify-center border border-blue-950/15 bg-blue-50/70'>
+                  <div className='bg-background flex size-8 items-center justify-center border'>
                     <Icon size={17} />
                   </div>
                   <div className='min-w-0'>
                     <div className='truncate text-sm font-medium'>{name}</div>
-                    <div className='font-mono text-[10px] text-slate-500'>
+                    <div className='text-muted-foreground font-mono text-[10px]'>
                       0{index + 1} / {provider}
                     </div>
                   </div>
-                  <div className='flex items-center gap-2 font-mono text-[10px] text-slate-500'>
-                    <Circle className='size-1.5 fill-emerald-400 text-emerald-400' />
+                  <div className='text-muted-foreground flex items-center gap-2 font-mono text-[10px]'>
+                    <Circle className='fill-primary text-primary size-1.5' />
                     {latency}
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className='grid grid-cols-3 border-t border-blue-950/15'>
+            <div className='grid grid-cols-3 border-t'>
               {[
                 ['24.8M', t('tokens')],
                 ['842', 'RPM'],
                 ['0.03%', t('Error')],
               ].map(([value, label]) => (
-                <div
-                  key={label}
-                  className='border-r border-blue-950/15 p-4 last:border-r-0'
-                >
+                <div key={label} className='border-r p-4 last:border-r-0'>
                   <div className='font-mono text-lg font-medium'>{value}</div>
-                  <div className='mt-1 font-mono text-[9px] tracking-[0.12em] text-slate-500'>
+                  <div className='text-muted-foreground mt-1 font-mono text-[9px] tracking-[0.12em]'>
                     {label}
                   </div>
                 </div>

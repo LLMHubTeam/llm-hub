@@ -28,7 +28,7 @@ export function Pricing() {
   ]
 
   return (
-    <section className='bg-primary text-primary-foreground relative z-10 px-5 py-24 sm:px-8 md:py-36 xl:px-12'>
+    <section className='relative z-10 bg-[var(--brand-dark)] px-5 py-24 text-[var(--surface)] sm:px-8 md:py-36 xl:px-12'>
       <div className='mx-auto grid max-w-[1600px] gap-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(24rem,.8fr)] lg:items-start'>
         <AnimateInView>
           <p className='text-primary-foreground/55 mb-5 font-mono text-xs font-semibold tracking-[0.16em] uppercase'>

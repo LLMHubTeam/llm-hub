@@ -55,8 +55,8 @@ it('presents the aggregation platform as an infrastructure routing workspace', (
     screen.queryByText('POST /v1/chat/completions')
   ).not.toBeInTheDocument()
   expect(screen.getByTestId('model-routing-panel')).toHaveClass(
-    'bg-white',
-    'text-slate-950',
+    'bg-card',
+    'text-card-foreground',
     'self-start'
   )
   expect(screen.getByTestId('model-routing-panel').className).not.toContain(
@@ -110,4 +110,9 @@ it('keeps the supporting section headlines at the reduced display size', () => {
       })
       .closest('.bg-card')
   ).toHaveClass('bg-card', 'text-foreground')
+  expect(
+    screen
+      .getByRole('heading', { name: /One balance.*Clear usage-based pricing/i })
+      .closest('section')
+  ).toHaveClass('bg-[var(--brand-dark)]')
 })

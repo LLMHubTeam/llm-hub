@@ -82,9 +82,9 @@ export function Features(_props: FeaturesProps) {
             <div className='border-primary/25 bg-primary/5 flex size-16 items-center justify-center border'>
               <Route className='text-primary size-7' strokeWidth={1.5} />
             </div>
-            <div className='absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500'>
+            <div className='bg-primary absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full'>
               <svg
-                className='size-2.5 text-white'
+                className='text-primary-foreground size-2.5'
                 fill='none'
                 viewBox='0 0 24 24'
                 stroke='currentColor'
