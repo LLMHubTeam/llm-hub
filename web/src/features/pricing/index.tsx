@@ -144,19 +144,19 @@ export function Pricing() {
     <PublicLayout showMainContainer={false}>
       <div className='bg-muted/20 relative isolate min-h-svh pt-16'>
         <PageTransition className='relative w-full'>
-          <header className='bg-foreground text-background border-background/10 border-b'>
+          <header className='bg-background text-foreground border-b'>
             <div className='mx-auto grid max-w-[1800px] lg:grid-cols-[minmax(0,1.25fr)_minmax(26rem,.75fr)]'>
-              <div className='border-background/15 flex min-h-[22rem] flex-col justify-between p-6 sm:p-10 lg:border-r lg:p-14 xl:p-16'>
-                <div className='text-background/45 flex items-center gap-3 font-mono text-[11px] tracking-[0.18em] uppercase'>
+              <div className='flex min-h-56 flex-col justify-between border-b p-6 sm:p-8 lg:border-r lg:border-b-0 lg:p-10'>
+                <div className='text-muted-foreground flex items-center gap-3 font-mono text-[11px] tracking-[0.18em] uppercase'>
                   <span>01</span>
-                  <span className='bg-background/20 h-px w-10' />
+                  <span className='bg-border h-px w-10' />
                   {t('Model Marketplace')}
                 </div>
                 <div>
-                  <h1 className='text-[clamp(4rem,9vw,9rem)] leading-[0.76] font-semibold tracking-[-0.085em]'>
+                  <h1 className='text-[clamp(3rem,5vw,5.5rem)] leading-[0.94] font-semibold tracking-[-0.065em]'>
                     {t('Model Square')}
                   </h1>
-                  <p className='text-background/55 mt-8 max-w-2xl text-sm leading-7 sm:text-base'>
+                  <p className='text-muted-foreground mt-4 max-w-2xl text-sm leading-6'>
                     {t(
                       'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
                     )}
@@ -164,21 +164,21 @@ export function Pricing() {
                 </div>
               </div>
 
-              <div className='border-background/15 flex min-h-72 flex-col justify-between gap-10 border-t p-6 sm:p-10 lg:border-t-0 lg:p-12'>
-                <div className='grid grid-cols-2 gap-6'>
+              <div className='flex min-h-56 flex-col justify-between gap-6 p-6 sm:p-8 lg:p-10'>
+                <div className='grid grid-cols-2 gap-5'>
                   <div>
-                    <div className='font-mono text-5xl font-medium tracking-[-0.06em] tabular-nums'>
+                    <div className='font-mono text-3xl font-medium tracking-[-0.06em] tabular-nums'>
                       {models?.length || 0}
                     </div>
-                    <p className='text-background/45 mt-2 text-xs'>
+                    <p className='text-muted-foreground mt-1 text-xs'>
                       {t('models')}
                     </p>
                   </div>
                   <div>
-                    <div className='font-mono text-5xl font-medium tracking-[-0.06em] tabular-nums'>
+                    <div className='font-mono text-3xl font-medium tracking-[-0.06em] tabular-nums'>
                       {vendors?.length || 0}
                     </div>
-                    <p className='text-background/45 mt-2 text-xs'>
+                    <p className='text-muted-foreground mt-1 text-xs'>
                       {t('model providers')}
                     </p>
                   </div>
@@ -190,7 +190,7 @@ export function Pricing() {
                   placeholder={t(
                     'Search model name, provider, endpoint, or tag...'
                   )}
-                  className='[&_input]:border-background/20 [&_input]:bg-background/10 [&_input]:text-background [&_input]:placeholder:text-background/35 [&_input]:h-14 [&_input]:rounded-none'
+                  className='[&_input]:bg-card [&_input]:h-10 [&_input]:rounded-none'
                 />
               </div>
             </div>

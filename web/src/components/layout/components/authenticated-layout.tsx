@@ -29,7 +29,7 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
           <SidebarInset
             className={cn(
               '@container/content h-svh min-h-0 overflow-hidden',
-              'border-border/70 md:border md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0'
+              'border-border/70 md:border md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-t-none'
             )}
           >
             <AppHeader />

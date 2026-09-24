@@ -97,7 +97,9 @@ export function AppHeader(props: AppHeaderProps) {
 
   return (
     <Header>
-      <div className='flex min-w-0 flex-1 items-center'>{leftContent}</div>
+      <div className='flex min-w-0 flex-1 items-center justify-end'>
+        {leftContent}
+      </div>
 
       {props.rightContent ?? (
         <div className='ms-auto flex shrink-0 items-center gap-1 sm:gap-2'>

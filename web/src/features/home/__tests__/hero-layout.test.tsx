@@ -48,8 +48,11 @@ it('presents the aggregation platform as an infrastructure routing workspace', (
     screen.getByRole('heading', { name: /Every model.*One reliable API/i })
       .parentElement?.parentElement
   ).toHaveClass('justify-start', 'gap-20')
-  expect(container.firstElementChild).toHaveClass('bg-background')
+  expect(container.firstElementChild).not.toHaveClass('bg-background')
   expect(container.firstElementChild).not.toHaveClass('min-h-svh')
+  expect(
+    container.querySelector('[style*="background-size: 72px"]')
+  ).not.toBeInTheDocument()
   expect(screen.queryByText('gateway.live / routes')).not.toBeInTheDocument()
   expect(
     screen.queryByText('POST /v1/chat/completions')

@@ -21,5 +21,6 @@ it('uses the approved brand palette for every page in the default theme', () => 
   expect(rootTheme).toContain('--border: #dee7df;')
   expect(rootTheme).toContain('--focus: #7bbb8c;')
   expect(rootTheme).toContain('--primary: var(--brand);')
-  expect(rootTheme).toContain('--sidebar: var(--brand-dark);')
+  expect(rootTheme).toContain('--sidebar: #edf4ed;')
+  expect(rootTheme).toContain('--app-header-height: 4rem;')
 })

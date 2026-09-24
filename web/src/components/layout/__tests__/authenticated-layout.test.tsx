@@ -58,6 +58,7 @@ it('keeps navigation full-height beside the command workspace', () => {
     Node.DOCUMENT_POSITION_FOLLOWING
   )
   expect(workspace).toHaveClass('h-svh', 'overflow-hidden')
+  expect(workspace).toHaveClass('md:peer-data-[variant=inset]:mt-0')
   expect(screen.getByText('Command bar')).toBeVisible()
   expect(screen.getByText('Dashboard content')).toBeVisible()
 })

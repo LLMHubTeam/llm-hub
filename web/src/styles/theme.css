@@ -86,7 +86,7 @@
   --border: #dee7df;
   --focus: #7bbb8c;
   --radius: 0.875rem;
-  --app-header-height: 3.5rem;
+  --app-header-height: 4rem;
   /* Static build-channel fallback consumed when JS hasn't booted yet. */
   --app-rev: '2k6e8r7p';
   /* Currently active body font. The font axis swaps this between
@@ -128,21 +128,13 @@
   --overview-accent-1: var(--brand);
   --overview-accent-2: #5f9473;
   --overview-accent-3: #82b18c;
-  --sidebar: var(--brand-dark);
-  --sidebar-foreground: var(--page);
-  --sidebar-primary: var(--brand-light);
-  --sidebar-primary-foreground: var(--brand-dark);
-  --sidebar-accent: color-mix(
-    in srgb,
-    var(--brand-light) 14%,
-    var(--brand-dark)
-  );
-  --sidebar-accent-foreground: var(--page);
-  --sidebar-border: color-mix(
-    in srgb,
-    var(--brand-light) 22%,
-    var(--brand-dark)
-  );
+  --sidebar: #edf4ed;
+  --sidebar-foreground: var(--text);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--surface);
+  --sidebar-accent: #dcebe0;
+  --sidebar-accent-foreground: var(--text);
+  --sidebar-border: var(--border);
   --sidebar-ring: var(--focus);
   --skeleton-base: oklch(0.97 0 0);
   --skeleton-highlight: oklch(0.985 0 0);

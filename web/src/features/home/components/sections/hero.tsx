@@ -94,19 +94,10 @@ export function Hero(props: HeroProps) {
   return (
     <section
       className={cn(
-        'bg-background text-foreground relative isolate overflow-hidden pt-20',
+        'text-foreground relative isolate overflow-hidden pt-20',
         props.className
       )}
     >
-      <div
-        aria-hidden='true'
-        className='pointer-events-none absolute inset-0 opacity-[0.13]'
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
-          backgroundSize: '72px 72px',
-        }}
-      />
       <div
         aria-hidden='true'
         className='bg-primary/24 pointer-events-none absolute -top-52 right-[-10rem] size-[46rem] rounded-full blur-[140px]'
