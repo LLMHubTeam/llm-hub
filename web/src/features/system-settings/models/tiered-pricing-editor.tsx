@@ -105,6 +105,11 @@ const PRESET_GROUPS: PresetGroup[] = [
     presets: [
       { key: 'flat', label: 'Flat', expr: 'tier("base", p * 2 + c * 4)' },
       {
+        key: 'claude-opus-5-5',
+        label: 'Claude Opus 5.5',
+        expr: 'tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)',
+      },
+      {
         key: 'claude-opus',
         label: 'Claude Opus 4.6',
         expr: 'tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)',
@@ -119,6 +124,16 @@ const PRESET_GROUPS: PresetGroup[] = [
   {
     group: 'Tiered',
     presets: [
+      {
+        key: 'gpt-6-sol',
+        label: 'GPT-6 Sol',
+        expr: 'len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.2 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.4 + cc * 5)',
+      },
+      {
+        key: 'gpt-6-luna',
+        label: 'GPT-6 Luna',
+        expr: 'len <= 272000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125) : tier("long_context", p * 0.2 + c * 0.75 + cr * 0.02 + cc * 0.25)',
+      },
       {
         key: 'claude-sonnet',
         label: 'Claude Sonnet 4.5',
@@ -741,6 +756,18 @@ function CostEstimator({ effectiveExpr, fullExpr, currency }: EstimatorProps) {
       }),
     [effectiveExpr, promptTokens, completionTokens, extras, tokens, billingTime]
   )
+
+  if (result.error === 'task usage') {
+    return (
+      <Alert>
+        <AlertDescription>
+          {t(
+            "Task usage data is required to estimate this expression. Check the model's task plugin configuration."
+          )}
+        </AlertDescription>
+      </Alert>
+    )
+  }
 
   return (
     <div className='bg-muted/30 space-y-3 rounded-md border p-3'>
