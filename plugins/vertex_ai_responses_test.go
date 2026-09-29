@@ -193,6 +193,31 @@ func TestVertexAIResponsesProtocol(t *testing.T) {
 	})
 }
 
+func TestVertexAIContentRequestFetchesVideoBytes(t *testing.T) {
+	source, err := builtinplugins.Source("vertex-ai")
+	require.NoError(t, err)
+	plugin, err := jsplugin.NewRegistry().RegisterFactory(source, jsplugin.Options{Key: "vertex-ai"})
+	require.NoError(t, err)
+
+	value, err := plugin.Engine.Call(t.Context(), "listArtifacts", map[string]any{"status": "SUCCESS", "data": map[string]any{"response": map[string]any{"videos": []any{map[string]any{"mimeType": "video/mp4"}}}}})
+	require.NoError(t, err)
+	encoded, err := common.Marshal(value)
+	require.NoError(t, err)
+	assert.Contains(t, string(encoded), `"key":"video"`)
+
+	operation := "projects/project-1/locations/us-central1/publishers/google/models/veo-3.1-lite-generate-001/operations/123"
+	value, err = plugin.Engine.Call(t.Context(), "buildContentRequest", map[string]any{
+		"artifactKey": "video", "upstreamTaskId": "cHJvamVjdHMvcHJvamVjdC0xL2xvY2F0aW9ucy91cy1jZW50cmFsMS9wdWJsaXNoZXJzL2dvb2dsZS9tb2RlbHMvdmVvLTMuMS1saXRlLWdlbmVyYXRlLTAwMS9vcGVyYXRpb25zLzEyMw",
+		"baseUrl": "https://us-central1-aiplatform.googleapis.com", "authHeader": "Bearer provider-token", "auth": map[string]any{"projectId": "project-1"},
+	})
+	require.NoError(t, err)
+	descriptor := decodePluginValue(t, value)
+	assert.Equal(t, "POST", descriptor["method"])
+	assert.Contains(t, descriptor["url"], "veo-3.1-lite-generate-001:fetchPredictOperation")
+	assert.Equal(t, map[string]any{"operationName": operation}, descriptor["body"])
+	assert.Equal(t, "video/mp4", descriptor["mediaType"])
+}
+
 func decodePluginValue(t *testing.T, value any) map[string]any {
 	t.Helper()
 	encoded, err := common.Marshal(value)

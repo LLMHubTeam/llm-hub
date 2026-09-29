@@ -491,6 +491,41 @@ func TestProxyTaskMediaPassesThroughUnsatisfiedRange(t *testing.T) {
 	assert.Equal(t, "private, no-store", recorder.Header().Get("Cache-Control"))
 }
 
+func TestProxyTaskMediaDecodesJSONVideoContent(t *testing.T) {
+	task := setupGenericTaskTest(t)
+	allowPrivateTaskMediaTest(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, http.MethodPost, r.Method)
+		assert.Equal(t, "Bearer provider-secret", r.Header.Get("Authorization"))
+		_, _ = w.Write([]byte(`{"response":{"videos":[{"bytesBase64Encoded":"AAAAIGZ0eXBtcDQy"}]}}`))
+	}))
+	defer upstream.Close()
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		t.Run(method, func(t *testing.T) {
+			recorder := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(recorder)
+			c.Request = httptest.NewRequest(method, "/content", nil)
+			err := proxyTaskMedia(c, task, &relaychannel.TaskContentRequest{
+				URL: upstream.URL, Method: http.MethodPost,
+				Headers:         map[string]string{"Authorization": "Bearer provider-secret"},
+				Body:            []byte(`{"operationName":"provider-operation"}`),
+				Base64JSONPaths: [][]string{{"response", "videos", "0", "bytesBase64Encoded"}},
+				MediaType:       "video/mp4",
+			})
+			require.NoError(t, err)
+			assert.Equal(t, http.StatusOK, recorder.Code)
+			assert.Equal(t, "video/mp4", recorder.Header().Get("Content-Type"))
+			assert.Equal(t, "12", recorder.Header().Get("Content-Length"))
+			if method == http.MethodGet {
+				assert.Equal(t, "\x00\x00\x00 ftypmp42", recorder.Body.String())
+			} else {
+				assert.Empty(t, recorder.Body.String())
+			}
+		})
+	}
+}
+
 func TestTaskMediaResponseHeaderTimeoutDoesNotTruncateBody(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "video/mp4")

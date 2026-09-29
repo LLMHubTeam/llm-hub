@@ -7,7 +7,7 @@ export const meta = {
     en: "Google Veo video generation on Vertex AI (text-to-video and image-to-video)",
     zh: "Google Veo 视频生成（文生视频、图生视频），Vertex AI 版本",
   },
-  version: "1.0.3",
+  version: "1.0.4",
   channelTypes: [41],
   author: { name: "QuantumNous" },
   models: [
@@ -255,11 +255,28 @@ export function parseTaskResult(ctx, body) {
   const url = dataVideo(body.response || {});
   return { status: "SUCCESS", progress: "100%", url: url, remoteUrl: url };
 }
-export function listArtifacts() {
-  return [];
+export function listArtifacts(task) {
+  return task.status === "SUCCESS" ? [{ key: "video", type: "video", mimeType: "video/mp4" }] : [];
 }
-export function buildContentRequest() {
-  throw new Error("artifact_not_found");
+export function buildContentRequest(ctx) {
+  if (ctx.artifactKey !== "video") throw new Error("artifact_not_found");
+  const name = decodeTaskId(ctx.upstreamTaskId);
+  const project = operationPart(name, "projects/");
+  const location = operationPart(name, "locations/");
+  const model = operationPart(name, "models/");
+  if (!project || !model) throw new Error("cannot extract project or model from operation name");
+  return {
+    url: modelURL(ctx, project, location || "us-central1", model, "fetchPredictOperation"),
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: ctx.authHeader, "x-goog-user-project": ctx.auth.projectId },
+    body: { operationName: name },
+    base64JSONPaths: [
+      ["response", "videos", "0", "bytesBase64Encoded"],
+      ["response", "bytesBase64Encoded"],
+      ["response", "video"],
+    ],
+    mediaType: "video/mp4",
+  };
 }
 function completionMessage(ctx, task) {
   const request = (ctx && ctx.requestBody) || {};

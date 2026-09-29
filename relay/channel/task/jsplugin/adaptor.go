@@ -34,17 +34,19 @@ import (
 )
 
 type requestDescriptor struct {
-	ResponseType   string            `json:"responseType"`
-	URL            string            `json:"url"`
-	Method         string            `json:"method"`
-	Headers        map[string]string `json:"headers"`
-	Body           any               `json:"body"`
-	Credentialless bool              `json:"credentialless"`
-	Action         string            `json:"action"`
-	Model          string            `json:"model"`
-	RewriteModel   string            `json:"rewriteModel"`
-	BodyType       string            `json:"bodyType"`
-	Parts          []requestPart     `json:"parts"`
+	ResponseType    string            `json:"responseType"`
+	URL             string            `json:"url"`
+	Method          string            `json:"method"`
+	Headers         map[string]string `json:"headers"`
+	Body            any               `json:"body"`
+	Credentialless  bool              `json:"credentialless"`
+	Action          string            `json:"action"`
+	Model           string            `json:"model"`
+	RewriteModel    string            `json:"rewriteModel"`
+	BodyType        string            `json:"bodyType"`
+	Parts           []requestPart     `json:"parts"`
+	Base64JSONPaths [][]string        `json:"base64JSONPaths"`
+	MediaType       string            `json:"mediaType"`
 }
 
 type requestPart struct {
@@ -946,6 +948,21 @@ func (a *TaskAdaptor) BuildContentRequest(task *model.Task, artifactKey string, 
 	if method != http.MethodGet && method != http.MethodHead && method != http.MethodPost {
 		return nil, fmt.Errorf("plugin returned an unsupported artifact request method")
 	}
+	if len(descriptor.Base64JSONPaths) > 0 {
+		if len(descriptor.Base64JSONPaths) > 4 || descriptor.MediaType != "video/mp4" || descriptor.Credentialless {
+			return nil, fmt.Errorf("plugin returned an invalid base64 artifact response")
+		}
+		for _, path := range descriptor.Base64JSONPaths {
+			if len(path) == 0 || len(path) > 8 {
+				return nil, fmt.Errorf("plugin returned an invalid base64 artifact path")
+			}
+			for _, segment := range path {
+				if segment == "" || len(segment) > 128 {
+					return nil, fmt.Errorf("plugin returned an invalid base64 artifact path")
+				}
+			}
+		}
+	}
 	if descriptor.Credentialless {
 		if method != http.MethodGet && method != http.MethodHead {
 			return nil, fmt.Errorf("credentialless artifact requests must use GET or HEAD")
@@ -972,11 +989,13 @@ func (a *TaskAdaptor) BuildContentRequest(task *model.Task, artifactKey string, 
 		}
 	}
 	return &channel.TaskContentRequest{
-		URL:            descriptor.URL,
-		Method:         method,
-		Headers:        descriptor.Headers,
-		Body:           body,
-		Credentialless: descriptor.Credentialless,
+		URL:             descriptor.URL,
+		Method:          method,
+		Headers:         descriptor.Headers,
+		Body:            body,
+		Credentialless:  descriptor.Credentialless,
+		Base64JSONPaths: descriptor.Base64JSONPaths,
+		MediaType:       descriptor.MediaType,
 	}, nil
 }
 

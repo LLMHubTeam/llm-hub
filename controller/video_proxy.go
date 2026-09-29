@@ -250,6 +250,9 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 		}
 	}
 	clientHeaders := taskArtifactClientHeaders(c.Request.Header)
+	if len(descriptor.Base64JSONPaths) > 0 {
+		clientHeaders = nil
+	}
 	for name, value := range clientHeaders {
 		req.Header.Set(name, value)
 	}
@@ -281,6 +284,47 @@ func proxyTaskMedia(c *gin.Context, task *model.Task, descriptor *relaychannel.T
 
 	switch resp.StatusCode {
 	case http.StatusOK, http.StatusPartialContent, http.StatusNotModified, http.StatusRequestedRangeNotSatisfiable:
+		if len(descriptor.Base64JSONPaths) > 0 {
+			if resp.StatusCode != http.StatusOK {
+				return &taskMediaProxyError{status: http.StatusBadGateway, code: "artifact_upstream_error", message: "Artifact upstream returned an invalid response"}
+			}
+			const maxJSONBytes = 80 << 20
+			body, readErr := io.ReadAll(io.LimitReader(resp.Body, maxJSONBytes+1))
+			if readErr != nil || len(body) > maxJSONBytes {
+				return &taskMediaProxyError{status: http.StatusBadGateway, code: "artifact_upstream_error", message: "Failed to read artifact content", err: readErr}
+			}
+			var payload any
+			if err := common.Unmarshal(body, &payload); err != nil {
+				return &taskMediaProxyError{status: http.StatusBadGateway, code: "artifact_upstream_error", message: "Invalid artifact content", err: err}
+			}
+			for _, path := range descriptor.Base64JSONPaths {
+				value := payload
+				for _, segment := range path {
+					if object, ok := value.(map[string]any); ok {
+						value = object[segment]
+					} else if array, ok := value.([]any); ok {
+						index, parseErr := strconv.Atoi(segment)
+						if parseErr != nil || index < 0 || index >= len(array) {
+							value = nil
+							break
+						}
+						value = array[index]
+					} else {
+						value = nil
+						break
+					}
+				}
+				encoded, ok := value.(string)
+				if !ok || encoded == "" {
+					continue
+				}
+				if err := writeVideoDataURL(c, "data:"+descriptor.MediaType+";base64,"+encoded); err != nil {
+					return &taskMediaProxyError{status: http.StatusBadGateway, code: "artifact_upstream_error", message: "Invalid artifact content", err: err}
+				}
+				return nil
+			}
+			return &taskMediaProxyError{status: http.StatusGone, code: "artifact_gone", message: "Artifact content is no longer available"}
+		}
 		copyTaskMediaResponseHeaders(c.Writer.Header(), resp.Header)
 		setTaskMediaResponseSecurityHeaders(c.Writer.Header())
 		c.Status(resp.StatusCode)

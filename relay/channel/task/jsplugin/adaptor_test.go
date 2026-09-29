@@ -408,7 +408,7 @@ func TestTaskAdaptorBuildContentRequestHookAndMissingFallback(t *testing.T) {
 export function buildContentRequest() { throw new Error("artifact_not_found"); }`, `export function listArtifacts(task) { return [{key: "video", type: "video", mimeType: "video/mp4"}]; }
 export function buildContentRequest(ctx) {
   if (ctx.data.id !== "raw-upstream" || ctx.upstreamTaskId !== "upstream-task" || ctx.producerVersion !== "0.9.0") throw new Error("bad task context");
-  return {url: ctx.baseUrl + "/content/" + ctx.artifactKey, method: ctx.clientRequest.method, headers: {"X-Content": "plugin"}};
+  return {url: ctx.baseUrl + "/content/" + ctx.artifactKey, method: ctx.clientRequest.method, headers: {"X-Content": "plugin"}, base64JSONPaths: [["response", "videos", "0", "bytesBase64Encoded"]], mediaType: "video/mp4"};
 }`, 1)
 	plugin, err := pluginruntime.NewRegistry().Register(source, pluginruntime.Options{})
 	require.NoError(t, err)
@@ -434,6 +434,8 @@ export function buildContentRequest(ctx) {
 	assert.Equal(t, "https://provider.example/content/video", descriptor.URL)
 	assert.Equal(t, http.MethodHead, descriptor.Method)
 	assert.Equal(t, "plugin", descriptor.Headers["X-Content"])
+	assert.Equal(t, [][]string{{"response", "videos", "0", "bytesBase64Encoded"}}, descriptor.Base64JSONPaths)
+	assert.Equal(t, "video/mp4", descriptor.MediaType)
 
 	withoutHook, err := pluginruntime.NewRegistry().Register(`
 export const meta = {apiVersion:1,key:"no-artifacts",name:"No Artifacts",version:"1.0.0",author:{name:"Test"},models:["m"],fetchMode:"per_task"};

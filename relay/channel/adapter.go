@@ -106,11 +106,13 @@ type TaskArtifactProvider interface {
 }
 
 type TaskContentRequest struct {
-	URL            string
-	Method         string
-	Headers        map[string]string
-	Body           []byte
-	Credentialless bool
+	URL             string
+	Method          string
+	Headers         map[string]string
+	Body            []byte
+	Credentialless  bool
+	Base64JSONPaths [][]string
+	MediaType       string
 }
 
 type TaskContentRequestProvider interface {
