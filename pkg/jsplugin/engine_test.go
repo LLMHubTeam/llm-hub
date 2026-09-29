@@ -683,6 +683,10 @@ func TestValidateRequestURL(t *testing.T) {
 		{name: "subdomain is not implicit", requestURL: "https://evil.api.example.com/task", baseURL: "https://api.example.com", wantError: "not allowed"},
 		{name: "userinfo trick", requestURL: "https://api.example.com@evil.example/task", baseURL: "https://api.example.com", wantError: "not allowed"},
 		{name: "relative URL", requestURL: "/v1/task", baseURL: "https://api.example.com", wantError: "absolute"},
+		{name: "empty baseURL with approved host", requestURL: "https://aiplatform.googleapis.com/v1/task", baseURL: "", allowedHosts: []string{"aiplatform.googleapis.com"}},
+		{name: "empty baseURL with wildcard approved host", requestURL: "https://us-central1-aiplatform.googleapis.com/v1/task", baseURL: "", allowedHosts: []string{"*-aiplatform.googleapis.com"}},
+		{name: "empty baseURL with unapproved host", requestURL: "https://evil.example.com/v1/task", baseURL: "", allowedHosts: []string{"*-aiplatform.googleapis.com"}, wantError: "channel base URL is invalid"},
+		{name: "empty baseURL with empty allowedHosts", requestURL: "https://api.example.com/v1/task", baseURL: "", wantError: "channel base URL is invalid"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

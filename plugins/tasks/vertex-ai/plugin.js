@@ -24,6 +24,7 @@ export const meta = {
     // [LLM Hub END: 支持 Google Veo 3.1 系列模型] -- LLM Hub
   ],
   fetchMode: "per_task",
+  allowedHosts: ["aiplatform.googleapis.com", "*-aiplatform.googleapis.com"],
   auth: { type: "oauth2_jwt" },
   usageSchema: {
     // Requested video duration in seconds. Allowed values: 4, 6, 8.
