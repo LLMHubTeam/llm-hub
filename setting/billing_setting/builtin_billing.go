@@ -15,6 +15,7 @@ var builtinBillingExpr = map[string]string{
 	"gpt-6-astra": `len <= 272000 ? tier("standard", p * 10 + c * 50 + cr * 1 + cc * 12.5) : tier("long_context", p * 20 + c * 75 + cr * 2 + cc * 25)`,
 	"gpt-6-sol":   `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.2 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.4 + cc * 5)`,
 	"gpt-6-luna":  `len <= 272000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125) : tier("long_context", p * 0.2 + c * 0.75 + cr * 0.02 + cc * 0.25)`,
+	"gpt-6.1-sol": `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.2 + cc * 5)`,
 
 	// [LLM Hub BEGIN: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
 	// https://ai.google.dev/gemini-api/docs/pricing#veo-3.1
@@ -33,11 +34,12 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
 	// https://docs.anthropic.com/en/docs/about-claude/models
-	"claude-sonnet-5":  `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
-	"claude-opus-5":    `tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)`,
-	"claude-opus-5-5":  `tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)`,
-	"claude-fable-5":   `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
-	"claude-fable-5-1": `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
+	"claude-sonnet-5":   `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
+	"claude-sonnet-5-5": `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
+	"claude-opus-5":     `tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)`,
+	"claude-opus-5-5":   `tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)`,
+	"claude-fable-5":    `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
+	"claude-fable-5-1":  `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
 	// [LLM Hub END: Claude 5 系列官方定价表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub

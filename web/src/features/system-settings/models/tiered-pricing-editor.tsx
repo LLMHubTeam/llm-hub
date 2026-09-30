@@ -110,6 +110,11 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)',
       },
       {
+        key: 'claude-sonnet-5-5',
+        label: 'Claude Sonnet 5.5',
+        expr: 'tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)',
+      },
+      {
         key: 'claude-opus',
         label: 'Claude Opus 4.6',
         expr: 'tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)',
@@ -124,6 +129,11 @@ const PRESET_GROUPS: PresetGroup[] = [
   {
     group: 'Tiered',
     presets: [
+      {
+        key: 'gpt-6.1-sol',
+        label: 'GPT-6.1 Sol',
+        expr: 'len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.2 + cc * 5)',
+      },
       {
         key: 'gpt-6-sol',
         label: 'GPT-6 Sol',

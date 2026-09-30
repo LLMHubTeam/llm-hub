@@ -201,6 +201,8 @@ func TestGeneralOpenAIRequestGetSystemRoleName(t *testing.T) {
 		{name: "gpt 6 sol uses developer", model: "gpt-6-sol", want: "developer"},
 		{name: "gpt 6 sol snapshot uses developer", model: "gpt-6-sol-2026-04-20", want: "developer"},
 		{name: "gpt 6 luna uses developer", model: "gpt-6-luna", want: "developer"},
+		{name: "gpt 6.1 sol uses developer", model: "gpt-6.1-sol", want: "developer"},
+		{name: "gpt 6.1 sol snapshot uses developer", model: "gpt-6.1-sol-2026-04-30", want: "developer"},
 		{name: "unknown gpt 6 variant stays system", model: "gpt-6-astra-pro", want: "system"},
 		{name: "invalid gpt 6 snapshot stays system", model: "gpt-6-astra-2026-99-03", want: "system"},
 		{name: "unknown generation stays system", model: "gpt-7", want: "system"},

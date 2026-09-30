@@ -331,7 +331,8 @@ func GetOpenAIChatCapabilities(modelName, reasoningEffort string) OpenAIChatCapa
 	isGPT5Model := IsOpenAIGPT5Model(modelName)
 	isGPT6Model := isOpenAIModelSnapshot(modelName, "gpt-6-astra") ||
 		isOpenAIModelSnapshot(modelName, "gpt-6-sol") ||
-		isOpenAIModelSnapshot(modelName, "gpt-6-luna")
+		isOpenAIModelSnapshot(modelName, "gpt-6-luna") ||
+		isOpenAIModelSnapshot(modelName, "gpt-6.1-sol")
 	if !isGPT5Model && !isGPT6Model {
 		return capabilities
 	}
