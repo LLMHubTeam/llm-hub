@@ -1,8 +1,7 @@
-import { Combobox } from '@/components/ui/combobox'
 import type { Table } from '@tanstack/react-table'
 import { useTranslation } from 'react-i18next'
 
-
+import { Combobox } from '@/components/ui/combobox'
 
 import { CompactDateTimeRangePicker } from '../../components/compact-date-time-range-picker'
 import {
@@ -21,14 +20,14 @@ function AuditFilterSelect(props: {
   return (
     <LogsFilterField>
       <Combobox
-options={props.options}
-value={props.value}
-onValueChange={(value) => {
+        options={props.options}
+        value={props.value}
+        onValueChange={(value) => {
           if (value !== null) props.onChange(value)
         }}
-aria-label={props.label}
-className='w-full'
-/>
+        aria-label={props.label}
+        className='w-full'
+      />
     </LogsFilterField>
   )
 }
@@ -40,6 +39,7 @@ export function AuditLogFilterBar(props: {
   scope: 'all' | 'self'
   accessOnly?: boolean
   tokenScope: string
+  defaultTokenScope: string
   currentTokenRef?: string
   onTokenScopeChange: (value: string) => void
   isFetching: boolean
@@ -175,7 +175,7 @@ export function AuditLogFilterBar(props: {
     [
       props.filters.success,
       props.filters.category,
-      props.tokenScope !== 'all',
+      props.tokenScope !== props.defaultTokenScope,
     ].filter(Boolean).length
   const hasFilters =
     filterCount > 0 ||
