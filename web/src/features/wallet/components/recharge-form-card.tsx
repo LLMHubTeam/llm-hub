@@ -4,7 +4,8 @@ import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
 // import { useState, useEffect } from 'react'
 import { useState, useEffect, useCallback } from 'react'
 // [LLM Hub END: 充值表单导入 useCallback 钩子] -- LLM Hub
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
+
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -311,19 +312,29 @@ export function RechargeFormCard({
                             </div>
                             {hasDiscount && (
                               <div className='text-xs font-medium text-green-600'>
-                                {getDiscountLabel(discount)}
+                                {getDiscountLabel(discount, t)}
                               </div>
                             )}
                           </div>
                           {/* [LLM Hub BEGIN: 隐藏预设卡片实际支付与立省文案] -- LLM Hub */}
                           {/* 原上游代码:
                           <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
-                            Pay {formatCurrency(actualPrice)}
-                            {hasDiscount && savedAmount > 0 && (
-                              <span className='text-green-600'>
-                                {' '}
-                                • Save {formatCurrency(savedAmount)}
-                              </span>
+                            {hasDiscount && savedAmount > 0 ? (
+                              <Trans
+                                t={t}
+                                i18nKey='Pay {{amount}} <savings>• Save {{saved}}</savings>'
+                                values={{
+                                  amount: formatCurrency(actualPrice),
+                                  saved: formatCurrency(savedAmount),
+                                }}
+                                components={{
+                                  savings: <span className='text-green-600' />,
+                                }}
+                              />
+                            ) : (
+                              t('Pay {{amount}}', {
+                                amount: formatCurrency(actualPrice),
+                              })
                             )}
                           </div>
                           */}
@@ -351,7 +362,7 @@ export function RechargeFormCard({
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={minTopup}
-                    placeholder={`Minimum ${minTopup}`}
+                    placeholder={t('Minimum {{amount}}', { amount: minTopup })}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
                   */}
@@ -362,9 +373,12 @@ export function RechargeFormCard({
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={toDisplayAmount(minTopup)}
-                    placeholder={`Minimum ${toDisplayAmount(minTopup)}`}
+                    placeholder={t('Minimum {{amount}}', {
+                      amount: toDisplayAmount(minTopup),
+                    })}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
+
                   {/* [LLM Hub END: 自定义充值金额输入步进支持小数] -- LLM Hub */}
                   {/* [LLM Hub BEGIN: 隐藏自定义金额待支付金额栏] -- LLM Hub */}
                   {/* 原上游代码:
