@@ -8,6 +8,7 @@ import { applyFaviconToDom } from '@/lib/dom-utils'
 import '@/lib/dayjs'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
 import { createAppQueryClient } from '@/lib/query-client'
+import { applyPageSEO, getSEOSite, setSEOSystemName } from '@/lib/seo'
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 import { DirectionProvider } from './context/direction-provider'
@@ -37,6 +38,12 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 })
 
+// Keep metadata in sync after client-side navigation, including redirects.
+router.subscribe('onResolved', (event) => {
+  applyPageSEO(event.toLocation.pathname)
+})
+applyPageSEO(window.location.pathname)
+
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {
   interface Register {
@@ -53,20 +60,8 @@ if (!rootElement) {
 ;(function initSystemBranding() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
-    const isOmni = window.location.hostname.includes('omninodetech.com')
-    const fallbackName = isOmni ? 'OmniNode Tech' : 'LLM Hub'
-    const apply = (name: string) => {
-      // If on OmniNode Tech domain and the server name is the default 'LLM Hub', preserve OmniNode Tech
-      const effectiveName =
-        isOmni && (!name || name === 'LLM Hub' || name === 'New API')
-          ? fallbackName
-          : name
-      document.title = effectiveName
-      const metaTitle = document.querySelector(
-        'meta[name="title"]'
-      ) as HTMLMetaElement | null
-      if (metaTitle) metaTitle.setAttribute('content', effectiveName)
-    }
+    const fallbackName = getSEOSite(window.location.hostname).name
+    const apply = setSEOSystemName
     // Cache-first
     const cached = readCachedStatus()
     if (cached?.system_name) {

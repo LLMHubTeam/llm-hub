@@ -133,7 +133,12 @@ describe('model cards', () => {
     await user.click(screen.getByRole('button', { name: 'Copy model name' }))
     expect(await navigator.clipboard.readText()).toBe(name)
     expect(onClick).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Details' }))
+    const details = screen.getByRole('link', { name: 'Details' })
+    expect(details).toHaveAttribute(
+      'href',
+      `/pricing/${encodeURIComponent(name)}`
+    )
+    await user.click(details)
     expect(onClick).toHaveBeenCalledOnce()
     expect(onClick).toHaveBeenCalledWith(name)
   })
@@ -153,7 +158,7 @@ describe('model cards', () => {
       })
     ).toBeVisible()
     expect(screen.getByText('No description available.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Details' })).toBeEnabled()
+    expect(screen.getByRole('link', { name: 'Details' })).toBeEnabled()
   })
 
   it('uses fixed spacing between hourly status bars', () => {
@@ -425,7 +430,7 @@ describe('model cards', () => {
       ).getAllByText(/^—/)
     ).toHaveLength(3)
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: 'Details' }))
+    await user.click(screen.getByRole('link', { name: 'Details' }))
     expect(onModelClick).toHaveBeenCalledWith('example-model')
   })
 

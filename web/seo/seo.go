@@ -1,0 +1,273 @@
+// Package seo provides the public websites' shared metadata and discovery files.
+package seo
+
+import (
+	"bytes"
+	_ "embed"
+	"fmt"
+	"net"
+	"net/url"
+	"strings"
+
+	"github.com/QuantumNous/new-api/common"
+	"golang.org/x/net/html"
+)
+
+//go:embed config.json
+var configJSON []byte
+
+type site struct {
+	Origin   string
+	Hosts    []string
+	Name     string
+	Language string
+	OGLocale string
+}
+
+type copyText struct {
+	Title       string
+	Description string
+}
+
+type page struct {
+	Path string
+	Zh   copyText
+	En   copyText
+}
+
+type siteConfig struct {
+	Sites map[string]site
+	Pages []page
+	Model struct {
+		Zh copyText
+		En copyText
+	}
+}
+
+var config = func() siteConfig {
+	var value siteConfig
+	if err := common.Unmarshal(configJSON, &value); err != nil {
+		panic(fmt.Errorf("invalid embedded SEO configuration: %w", err))
+	}
+	return value
+}()
+
+func website(host string) (site, bool) {
+	if hostname, _, err := net.SplitHostPort(host); err == nil {
+		host = hostname
+	}
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	for _, candidate := range config.Sites {
+		for _, alias := range candidate.Hosts {
+			if alias == host {
+				return candidate, true
+			}
+		}
+	}
+	// Unrecognised hosts must not acquire indexable URLs from the Host header.
+	return config.Sites["zh"], false
+}
+
+func publicPage(path string, chinese bool) (copyText, string, bool) {
+	path = strings.TrimRight(path, "/")
+	if path == "" || path == "/index.html" {
+		path = "/"
+	}
+	for _, candidate := range config.Pages {
+		if path == candidate.Path {
+			if chinese {
+				return candidate.Zh, path, true
+			}
+			return candidate.En, path, true
+		}
+	}
+	if segment, ok := strings.CutPrefix(path, "/pricing/"); ok && segment != "" && !strings.Contains(segment, "/") {
+		modelID, err := url.PathUnescape(segment)
+		if err != nil || modelID == "." || modelID == ".." || strings.ContainsFunc(modelID, func(r rune) bool { return r < 32 || r == 127 }) {
+			return copyText{}, path, false
+		}
+		canonical := "/pricing/" + strings.ReplaceAll(url.QueryEscape(modelID), "+", "%20")
+		text := config.Model.En
+		if chinese {
+			text = config.Model.Zh
+		}
+		text.Title = strings.ReplaceAll(text.Title, "{model}", modelID)
+		text.Description = strings.ReplaceAll(text.Description, "{model}", modelID)
+		return text, canonical, true
+	}
+	return copyText{}, path, false
+}
+
+func metadataElement(tag string, attrs ...string) *html.Node {
+	node := &html.Node{Type: html.ElementNode, Data: tag}
+	for i := 0; i < len(attrs); i += 2 {
+		node.Attr = append(node.Attr, html.Attribute{Key: attrs[i], Val: attrs[i+1]})
+	}
+	return node
+}
+
+func textElement(tag, text string) *html.Node {
+	node := metadataElement(tag)
+	node.AppendChild(&html.Node{Type: html.TextNode, Data: text})
+	return node
+}
+
+// Render returns metadata in the initial response, before any browser scripts
+// execute. The frontend uses the same configuration for client-side navigation.
+func Render(index []byte, host, path string) ([]byte, error) {
+	if !bytes.Contains(index, []byte("<html")) {
+		return index, nil
+	}
+	current, recognised := website(host)
+	text, canonicalPath, public := publicPage(path, current.Language == "zh-CN")
+	indexable := recognised && public
+	if !public {
+		text = copyText{Title: current.Name}
+	}
+	title := text.Title
+	if public {
+		title += " | " + current.Name
+	}
+	doc, err := html.Parse(bytes.NewReader(index))
+	if err != nil {
+		return nil, err
+	}
+	var head, root *html.Node
+	for node := range doc.Descendants() {
+		if node.Type != html.ElementNode {
+			continue
+		}
+		if node.Data == "html" {
+			for i := range node.Attr {
+				if node.Attr[i].Key == "lang" {
+					node.Attr[i].Val = current.Language
+				}
+			}
+		}
+		if node.Data == "head" {
+			head = node
+		}
+		for _, attr := range node.Attr {
+			if node.Data == "div" && attr.Key == "id" && attr.Val == "root" {
+				root = node
+			}
+		}
+	}
+	if head == nil {
+		return index, nil
+	}
+	for node := head.FirstChild; node != nil; {
+		next := node.NextSibling
+		remove := node.Data == "title"
+		for _, attr := range node.Attr {
+			if node.Data == "meta" && (attr.Key == "name" || attr.Key == "property") {
+				remove = remove || attr.Val == "title" || attr.Val == "description" || attr.Val == "keywords" || attr.Val == "robots" || strings.HasPrefix(attr.Val, "og:") || strings.HasPrefix(attr.Val, "twitter:")
+			}
+			if node.Data == "link" && (attr.Key == "hreflang" || (attr.Key == "rel" && attr.Val == "canonical")) {
+				remove = true
+			}
+			if attr.Key == "id" && attr.Val == "site-structured-data" {
+				remove = true
+			}
+		}
+		if remove {
+			head.RemoveChild(node)
+		}
+		node = next
+	}
+	head.AppendChild(textElement("title", title))
+	head.AppendChild(metadataElement("meta", "name", "description", "content", text.Description))
+	robots := "noindex, follow"
+	if indexable {
+		robots = "index, follow"
+	}
+	head.AppendChild(metadataElement("meta", "name", "robots", "content", robots))
+	if public {
+		canonical := current.Origin + canonicalPath
+		head.AppendChild(metadataElement("link", "rel", "canonical", "href", canonical))
+		if recognised {
+			for _, lang := range []string{"zh", "en"} {
+				other := config.Sites[lang]
+				head.AppendChild(metadataElement("link", "rel", "alternate", "hreflang", other.Language, "href", other.Origin+canonicalPath))
+			}
+			head.AppendChild(metadataElement("link", "rel", "alternate", "hreflang", "x-default", "href", config.Sites["en"].Origin+canonicalPath))
+		}
+		for _, pair := range [][2]string{{"og:type", "website"}, {"og:locale", current.OGLocale}, {"og:site_name", current.Name}, {"og:title", title}, {"og:description", text.Description}, {"og:url", canonical}, {"og:image", current.Origin + "/logo.png"}} {
+			head.AppendChild(metadataElement("meta", "property", pair[0], "content", pair[1]))
+		}
+		for _, pair := range [][2]string{{"twitter:card", "summary"}, {"twitter:title", title}, {"twitter:description", text.Description}, {"twitter:image", current.Origin + "/logo.png"}} {
+			head.AppendChild(metadataElement("meta", "name", pair[0], "content", pair[1]))
+		}
+		structured, marshalErr := common.Marshal(map[string]any{
+			"@context": "https://schema.org",
+			"@graph": []any{
+				map[string]any{"@type": "Organization", "@id": current.Origin + "/#organization", "name": current.Name, "url": current.Origin + "/", "logo": current.Origin + "/logo.png"},
+				map[string]any{"@type": "WebSite", "@id": current.Origin + "/#website", "name": current.Name, "url": current.Origin + "/", "inLanguage": current.Language, "publisher": map[string]any{"@id": current.Origin + "/#organization"}},
+				map[string]any{"@type": "WebPage", "@id": canonical + "#webpage", "url": canonical, "name": title, "description": text.Description, "inLanguage": current.Language, "isPartOf": map[string]any{"@id": current.Origin + "/#website"}},
+			},
+		})
+		if marshalErr != nil {
+			return nil, marshalErr
+		}
+		// JSON encoders may leave HTML characters intact. Script contents need
+		// explicit escaping so model IDs can never close the JSON-LD element.
+		jsonText := strings.NewReplacer("<", `\u003c`, ">", `\u003e`, "&", `\u0026`).Replace(string(structured))
+		script := textElement("script", jsonText)
+		script.Attr = []html.Attribute{{Key: "id", Val: "site-structured-data"}, {Key: "type", Val: "application/ld+json"}}
+		head.AppendChild(script)
+	}
+	// This is a visible progressive-enhancement summary, not hidden crawler
+	// text. React replaces it with the interactive page when it mounts.
+	if public && root != nil {
+		for root.FirstChild != nil {
+			root.RemoveChild(root.FirstChild)
+		}
+		main := metadataElement("main", "style", "max-width:72rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui;line-height:1.6")
+		main.AppendChild(textElement("h1", text.Title))
+		main.AppendChild(textElement("p", text.Description))
+		nav := metadataElement("nav")
+		for _, candidate := range config.Pages {
+			label := candidate.En.Title
+			if current.Language == "zh-CN" {
+				label = candidate.Zh.Title
+			}
+			link := textElement("a", label)
+			link.Attr = []html.Attribute{{Key: "href", Val: candidate.Path}, {Key: "style", Val: "display:inline-block;margin:0 1rem 1rem 0"}}
+			nav.AppendChild(link)
+		}
+		main.AppendChild(nav)
+		root.AppendChild(main)
+	}
+	var output bytes.Buffer
+	err = html.Render(&output, doc)
+	return output.Bytes(), err
+}
+
+// Robots advertises the canonical deployment origin, never an arbitrary Host.
+func Robots(host string) string {
+	current, recognised := website(host)
+	if !recognised {
+		return "User-agent: *\nDisallow: /\n"
+	}
+	return "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /v1/\n\nSitemap: " + current.Origin + "/sitemap.xml\n"
+}
+
+// Sitemap contains the public routes on the current site. Model detail links
+// remain discoverable through the catalog; no unverified models are invented.
+func Sitemap(host string) string {
+	current, recognised := website(host)
+	var output strings.Builder
+	output.WriteString(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">`)
+	if recognised {
+		for _, candidate := range config.Pages {
+			fmt.Fprintf(&output, "<url><loc>%s%s</loc>", current.Origin, candidate.Path)
+			for _, lang := range []string{"zh", "en"} {
+				other := config.Sites[lang]
+				fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="%s" href="%s%s"/>`, other.Language, other.Origin, candidate.Path)
+			}
+			fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/></url>`, config.Sites["en"].Origin, candidate.Path)
+		}
+	}
+	output.WriteString("</urlset>")
+	return output.String()
+}

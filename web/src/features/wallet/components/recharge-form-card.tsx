@@ -4,7 +4,7 @@ import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
 // import { useState, useEffect } from 'react'
 import { useState, useEffect, useCallback } from 'react'
 // [LLM Hub END: 充值表单导入 useCallback 钩子] -- LLM Hub
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 
 import { Alert, AlertDescription } from '@/components/ui/alert'

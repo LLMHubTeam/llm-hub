@@ -371,7 +371,25 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           <Button
             variant='ghost'
             size='sm'
-            onClick={() => props.onClick(props.model.model_name || '')}
+            role='link'
+            render={
+              <a
+                href={`/pricing/${encodeURIComponent(props.model.model_name || '')}`}
+              />
+            }
+            onClick={(event) => {
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return
+              }
+              event.preventDefault()
+              props.onClick(props.model.model_name || '')
+            }}
           >
             {t('Details')}
             <ChevronRight aria-hidden className='size-3.5' />

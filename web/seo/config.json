@@ -1,0 +1,98 @@
+{
+  "sites": {
+    "zh": {
+      "origin": "https://www.llmhub.com.cn",
+      "hosts": ["www.llmhub.com.cn", "llmhub.com.cn"],
+      "name": "LLM Hub",
+      "language": "zh-CN",
+      "interfaceLanguage": "zhCN",
+      "ogLocale": "zh_CN"
+    },
+    "en": {
+      "origin": "https://api.omninodetech.com",
+      "hosts": ["api.omninodetech.com"],
+      "name": "OmniNode Tech",
+      "language": "en",
+      "interfaceLanguage": "en",
+      "ogLocale": "en_US"
+    }
+  },
+  "pages": [
+    {
+      "path": "/",
+      "zh": {
+        "title": "大模型 API 聚合平台｜OpenAI、Claude、Gemini API",
+        "description": "通过一个 API 接入 GPT、Claude、Gemini、DeepSeek 等大模型，兼容 OpenAI 接口。支持多云路由、负载均衡与用量管理，查看模型价格并开始集成。"
+      },
+      "en": {
+        "title": "AI API Gateway for OpenAI, Claude, Gemini & DeepSeek",
+        "description": "Access GPT, Claude, Gemini and DeepSeek through one OpenAI-compatible API. Explore model pricing, multi-cloud routing, load balancing and usage management."
+      }
+    },
+    {
+      "path": "/pricing",
+      "zh": {
+        "title": "大模型 API 价格与模型目录",
+        "description": "查看 GPT、Claude、Gemini、DeepSeek 等模型的 API 价格、能力和接口支持，按供应商与模型类型筛选，选择适合应用的模型。"
+      },
+      "en": {
+        "title": "AI Model API Pricing & Model Catalog",
+        "description": "Explore API pricing, capabilities and supported endpoints for GPT, Claude, Gemini, DeepSeek and more. Filter by provider and model type to find the right fit."
+      }
+    },
+    {
+      "path": "/rankings",
+      "zh": {
+        "title": "大模型使用排行榜",
+        "description": "查看平台的大模型使用排行与趋势，结合模型价格和能力，为应用选择合适的 AI 模型。"
+      },
+      "en": {
+        "title": "AI Model Usage Rankings",
+        "description": "Explore model usage rankings and trends on the platform. Compare popularity alongside pricing and capabilities when choosing an AI model."
+      }
+    },
+    {
+      "path": "/about",
+      "zh": {
+        "title": "关于我们",
+        "description": "了解我们的 AI API 聚合服务，以及统一模型接入、多云路由和开发者支持。"
+      },
+      "en": {
+        "title": "About Us",
+        "description": "Learn about our AI API gateway, unified model access, multi-cloud routing and developer support."
+      }
+    },
+    {
+      "path": "/privacy-policy",
+      "zh": {
+        "title": "隐私政策",
+        "description": "阅读平台隐私政策，了解个人信息的收集、使用、保护以及您的相关权利。"
+      },
+      "en": {
+        "title": "Privacy Policy",
+        "description": "Read our privacy policy to understand how personal information is collected, used and protected, and learn about your rights."
+      }
+    },
+    {
+      "path": "/user-agreement",
+      "zh": {
+        "title": "用户协议",
+        "description": "阅读 AI API 平台的用户协议，了解服务使用条件与用户责任。"
+      },
+      "en": {
+        "title": "Terms of Service",
+        "description": "Read the terms of service for the AI API platform, including conditions of use and user responsibilities."
+      }
+    }
+  ],
+  "model": {
+    "zh": {
+      "title": "{model} API：价格、参数与接入",
+      "description": "查看 {model} 的 API 价格、模型说明和支持的接口，了解如何通过统一 API 接入应用。"
+    },
+    "en": {
+      "title": "{model} API: Pricing, Specifications & Integration",
+      "description": "Explore API pricing, model details and supported endpoints for {model}. Learn how to integrate it through a unified API."
+    }
+  }
+}

@@ -60,7 +60,7 @@ it.each([
   { priceRatio: 0.000123, paid: '0.0098', saved: '0.0025', full: '0.0025' },
 ])(
   'translates recharge presets and minimum amount without changing precision at price ratio $priceRatio',
-  async ({ priceRatio, paid, saved, full }) => {
+  async ({ priceRatio }) => {
     render(
       <I18nextProvider i18n={i18n}>
         <RechargeFormCard
