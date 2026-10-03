@@ -39,7 +39,8 @@ export function Hero(props: HeroProps) {
   // [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
   // 原上游代码: const docsUrl = (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
   const docsUrl =
-    (status?.docs_link as string | undefined) || 'https://github.com/LLMHubTeam/llm-hub'
+    (status?.docs_link as string | undefined) ||
+    'https://github.com/LLMHubTeam/llm-hub'
   // [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
 
   const renderDocsButton = () => {
@@ -104,7 +105,7 @@ export function Hero(props: HeroProps) {
             </span>
             {/* [LLM Hub BEGIN: 官网首页改版 Hero 文案更新] -- LLM Hub */}
             {/* 原上游代码: <span>{t('AI Application Infrastructure Foundation')}</span> */}
-            <span>{t('One API Key for Every Model')}</span>
+            <span>{t('Unified AI API Platform')}</span>
             {/* [LLM Hub END: 官网首页改版 Hero 文案更新] -- LLM Hub */}
           </div>
 
@@ -119,10 +120,10 @@ export function Hero(props: HeroProps) {
             {/* <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'> */}
             {/*   {t('Vast Range of AI Models')} */}
             {/* </span> */}
-            {t('One Key,')}
+            {t('One API,')}
             <br />
             <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>
-              {t('Access Every AI Model')}
+              {t('For leading AI models')}
             </span>
             {/* [LLM Hub END: 官网首页改版 Hero 标题更新] -- LLM Hub */}
           </h1>
@@ -133,7 +134,7 @@ export function Hero(props: HeroProps) {
             {/* [LLM Hub BEGIN: 官网首页改版 Hero 简介更新] -- LLM Hub */}
             {/* 原上游代码: {t('Access a vast selection of models via a standard, unified API protocol. Power AI applications, manage digital assets, and connect the Future.')} */}
             {t(
-              'Call GPT, Claude, Gemini, DeepSeek and 100+ models through a single API key. Pay as you go, top up and start instantly, with low-latency access optimized for China.'
+              'Connect to GPT, Claude, Gemini and DeepSeek through one OpenAI-compatible API. Explore model pricing and integration examples for your AI applications.'
             )}
             {/* [LLM Hub END: 官网首页改版 Hero 简介更新] -- LLM Hub */}
           </p>

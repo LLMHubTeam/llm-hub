@@ -22,7 +22,7 @@
       "path": "/",
       "zh": {
         "title": "大模型 API 聚合平台｜OpenAI、Claude、Gemini API",
-        "description": "通过一个 API 接入 GPT、Claude、Gemini、DeepSeek 等大模型，兼容 OpenAI 接口。支持多云路由、负载均衡与用量管理，查看模型价格并开始集成。"
+        "description": "LLM Hub 是大模型 API 聚合平台，提供统一的人工智能 API，兼容 OpenAI API，支持 GPT、Claude、Gemini、DeepSeek 等模型。查看模型价格与调用示例，快速接入应用。"
       },
       "en": {
         "title": "AI API Gateway for OpenAI, Claude, Gemini & DeepSeek",
