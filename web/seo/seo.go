@@ -132,7 +132,7 @@ func Render(index []byte, host, path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	var head, root *html.Node
+	var head, root, body *html.Node
 	for node := range doc.Descendants() {
 		if node.Type != html.ElementNode {
 			continue
@@ -147,6 +147,9 @@ func Render(index []byte, host, path string) ([]byte, error) {
 		if node.Data == "head" {
 			head = node
 		}
+		if node.Data == "body" {
+			body = node
+		}
 		for _, attr := range node.Attr {
 			if node.Data == "div" && attr.Key == "id" && attr.Val == "root" {
 				root = node
@@ -155,6 +158,9 @@ func Render(index []byte, host, path string) ([]byte, error) {
 	}
 	if head == nil {
 		return index, nil
+	}
+	if body == nil && root != nil && root.Parent != nil {
+		body = root.Parent
 	}
 	for node := head.FirstChild; node != nil; {
 		next := node.NextSibling
@@ -216,12 +222,24 @@ func Render(index []byte, host, path string) ([]byte, error) {
 		script.Attr = []html.Attribute{{Key: "id", Val: "site-structured-data"}, {Key: "type", Val: "application/ld+json"}}
 		head.AppendChild(script)
 	}
-	// This is a visible progressive-enhancement summary, not hidden crawler
-	// text. React replaces it with the interactive page when it mounts.
-	if public && root != nil {
+	if root != nil {
 		for root.FirstChild != nil {
 			root.RemoveChild(root.FirstChild)
 		}
+	}
+	if body != nil {
+		for node := body.FirstChild; node != nil; {
+			next := node.NextSibling
+			if node.Type == html.ElementNode && node.Data == "noscript" {
+				body.RemoveChild(node)
+			}
+			node = next
+		}
+	}
+	// Noscript fallback summary for non-JS crawlers and environments.
+	// Kept outside #root so browsers with JS enabled do not render an unstyled flash.
+	if public && body != nil {
+		noscript := metadataElement("noscript")
 		main := metadataElement("main", "style", "max-width:72rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui;line-height:1.6")
 		main.AppendChild(textElement("h1", text.Title))
 		main.AppendChild(textElement("p", text.Description))
@@ -236,7 +254,8 @@ func Render(index []byte, host, path string) ([]byte, error) {
 			nav.AppendChild(link)
 		}
 		main.AppendChild(nav)
-		root.AppendChild(main)
+		noscript.AppendChild(main)
+		body.AppendChild(noscript)
 	}
 	var output bytes.Buffer
 	err = html.Render(&output, doc)

@@ -74,6 +74,10 @@ func TestPublicWebsiteSEO(t *testing.T) {
 					}
 				case "h1":
 					headings++
+				case "noscript":
+					if node.FirstChild != nil && strings.Contains(node.FirstChild.Data, "<h1") {
+						headings++
+					}
 				case "script":
 					scripts++
 					if attrs["type"] == "application/ld+json" {
@@ -99,7 +103,7 @@ func TestPublicWebsiteSEO(t *testing.T) {
 				assert.Empty(t, alternates)
 			}
 			if tc.canonical != "" {
-				assert.Equal(t, 1, headings, "visible summary is present without running JavaScript")
+				assert.Equal(t, 1, headings, "fallback summary in noscript is present without running JavaScript")
 				assert.Equal(t, 2, scripts, "only the application and JSON-LD scripts may exist")
 			} else {
 				assert.Equal(t, 1, scripts)
