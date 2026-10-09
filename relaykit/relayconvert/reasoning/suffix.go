@@ -16,7 +16,7 @@ var OpenAIEffortSuffixes = []string{"-max", "-xhigh", "-high", "-medium", "-low"
 var DeepSeekV4EffortSuffixes = []string{"-none", "-max"}
 
 var (
-	legacyOpenAIModelPattern = regexp.MustCompile(`^(gpt-[a-z0-9][a-z0-9._-]*|o[1-9][a-z0-9._-]*)$`)
+	legacyOpenAIModelPattern = regexp.MustCompile(`^(gpt-[a-z0-9][a-z0-9._-]*|o[1-9][a-z0-9._-]*|grok-[a-z0-9][a-z0-9._-]*)$`)
 	legacyClaudeModelPattern = regexp.MustCompile(`^claude-[a-z0-9][a-z0-9._-]*$`)
 	legacyGeminiModelPattern = regexp.MustCompile(`^gemini-[a-z0-9][a-z0-9._-]*$`)
 )
@@ -169,7 +169,7 @@ func isKnownClaudeModel(modelName string) bool {
 	}
 	knownPrefixes := []string{
 		"claude-fable-5", "claude-mythos-5", "claude-mythos-preview",
-		"claude-opus-5", "claude-sonnet-5", "claude-opus-4-8",
+		"claude-opus-5", "claude-sonnet-5", "claude-haiku-5", "claude-opus-4-8",
 		"claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-4-6",
 		"claude-opus-4-5", "claude-sonnet-4-5", "claude-haiku-4-5",
 		"claude-opus-4-1", "claude-opus-4-", "claude-sonnet-4-",

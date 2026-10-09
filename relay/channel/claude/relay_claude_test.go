@@ -485,4 +485,31 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeFable51HighUsesAdaptiveThinking
 	require.Nil(t, claudeRequest.TopK)
 }
 
+func TestOpenAIChatRequestToClaudeMessages_ClaudeHaiku55MediumUsesAdaptiveThinking(t *testing.T) {
+	original := dto.GeneralOpenAIRequest{
+		Model:       "claude-haiku-5-5-medium",
+		Temperature: commonPointer(0.7),
+		TopP:        commonPointer(0.9),
+		TopK:        commonPointer(40),
+		Messages: []dto.Message{
+			{
+				Role:    "user",
+				Content: "hello",
+			},
+		},
+	}
+
+	outbound, info := applyOpenAIChatReasoningThroughHandlerOrder(t, original)
+	claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, info, *outbound)
+	require.NoError(t, err)
+	require.Equal(t, "claude-haiku-5-5", claudeRequest.Model)
+	require.NotNil(t, claudeRequest.Thinking)
+	require.Equal(t, "adaptive", claudeRequest.Thinking.Type)
+	require.Equal(t, "summarized", claudeRequest.Thinking.Display)
+	require.JSONEq(t, `{"effort":"medium"}`, string(claudeRequest.OutputConfig))
+	require.Nil(t, claudeRequest.Temperature)
+	require.Nil(t, claudeRequest.TopP)
+	require.Nil(t, claudeRequest.TopK)
+}
+
 // [LLM Hub END: Claude 5 与 5.1 自适应思考测试] -- LLM Hub

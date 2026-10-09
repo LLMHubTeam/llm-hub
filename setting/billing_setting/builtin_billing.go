@@ -35,11 +35,12 @@ var builtinBillingExpr = map[string]string{
 	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
 	// https://docs.anthropic.com/en/docs/about-claude/models
 	"claude-sonnet-5":   `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
-	"claude-sonnet-5-5": `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
+	"claude-sonnet-5-5": `tier("base", p * 2 + c * 10 + cr * 0.1 + cc * 2.5 + cc1h * 4)`,
 	"claude-opus-5":     `tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)`,
 	"claude-opus-5-5":   `tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)`,
 	"claude-fable-5":    `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
 	"claude-fable-5-1":  `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
+	"claude-haiku-5-5":  `len <= 100000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier("long_context", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)`,
 	// [LLM Hub END: Claude 5 系列官方定价表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub
@@ -49,4 +50,9 @@ var builtinBillingExpr = map[string]string{
 	// qwen-image-3.0-pro: 1K 0.25元/张 (~$0.035), 2K 0.50元/张 (~$0.07)
 	"qwen-image-3.0-pro": `u("resolution") == "2K" ? tier("2k", u("image_count") * 0.07) : tier("1k", u("image_count") * 0.035)`,
 	// [LLM Hub END: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: xAI Grok 4.7 官方阶梯计费表达式] -- LLM Hub
+	// https://docs.x.ai/developers/pricing
+	"grok-4.7": `len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.5) : tier("long_context", p * 4 + c * 12 + cr * 1)`,
+	// [LLM Hub END: xAI Grok 4.7 官方阶梯计费表达式] -- LLM Hub
 }

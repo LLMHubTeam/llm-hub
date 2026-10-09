@@ -112,7 +112,7 @@ const PRESET_GROUPS: PresetGroup[] = [
       {
         key: 'claude-sonnet-5-5',
         label: 'Claude Sonnet 5.5',
-        expr: 'tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)',
+        expr: 'tier("base", p * 2 + c * 10 + cr * 0.1 + cc * 2.5 + cc1h * 4)',
       },
       {
         key: 'claude-opus',
@@ -145,6 +145,11 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'len <= 272000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125) : tier("long_context", p * 0.2 + c * 0.75 + cr * 0.02 + cc * 0.25)',
       },
       {
+        key: 'claude-haiku-5-5',
+        label: 'Claude Haiku 5.5',
+        expr: 'len <= 100000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier("long_context", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)',
+      },
+      {
         key: 'claude-sonnet',
         label: 'Claude Sonnet 4.5',
         expr: 'len <= 200000 ? tier("standard", p * 3 + c * 15 + cr * 0.3 + cc * 3.75 + cc1h * 6) : tier("long_context", p * 6 + c * 22.5 + cr * 0.6 + cc * 7.5 + cc1h * 12)',
@@ -153,6 +158,11 @@ const PRESET_GROUPS: PresetGroup[] = [
         key: 'qwen3-max',
         label: 'Qwen3 Max',
         expr: 'len <= 32000 ? tier("short", p * 1.2 + c * 6 + cr * 0.24 + cc * 1.5) : len <= 128000 ? tier("mid", p * 2.4 + c * 12 + cr * 0.48 + cc * 3) : tier("long", p * 3 + c * 15 + cr * 0.6 + cc * 3.75)',
+      },
+      {
+        key: 'grok-4.7',
+        label: 'Grok 4.7',
+        expr: 'len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.5) : tier("long_context", p * 4 + c * 12 + cr * 1)',
       },
       {
         key: 'glm-4.5-air',

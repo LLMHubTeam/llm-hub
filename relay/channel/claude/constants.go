@@ -83,6 +83,13 @@ var ModelList = []string{
 	"claude-fable-5-1-medium",
 	"claude-fable-5-1-low",
 	"claude-fable-5-1-thinking",
+	"claude-haiku-5-5",
+	"claude-haiku-5-5-max",
+	"claude-haiku-5-5-xhigh",
+	"claude-haiku-5-5-high",
+	"claude-haiku-5-5-medium",
+	"claude-haiku-5-5-low",
+	"claude-haiku-5-5-thinking",
 	// [LLM Hub END: Claude 5 与 5.1 模型列表] -- LLM Hub
 }
 

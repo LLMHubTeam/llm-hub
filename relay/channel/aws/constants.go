@@ -27,6 +27,7 @@ var awsModelIDMap = map[string]string{
 	"claude-opus-5-5":   "anthropic.claude-opus-5-5",
 	"claude-sonnet-5":   "anthropic.claude-sonnet-5",
 	"claude-sonnet-5-5": "anthropic.claude-sonnet-5-5",
+	"claude-haiku-5-5":  "anthropic.claude-haiku-5-5",
 	// [LLM Hub END: Claude 5 与 5.1 AWS 模型映射] -- LLM Hub
 	// Nova models
 	"nova-micro-v1:0":   "amazon.nova-micro-v1:0",
@@ -138,6 +139,11 @@ var awsModelCanCrossRegionMap = map[string]map[string]bool{
 		"eu": true,
 	},
 	"anthropic.claude-sonnet-5-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-haiku-5-5": {
 		"us": true,
 		"ap": true,
 		"eu": true,

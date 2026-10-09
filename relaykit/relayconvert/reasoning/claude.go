@@ -34,7 +34,7 @@ type claudeCapabilities struct {
 	supportsMax           bool
 	strictSampling        bool
 	// defaultEffort is the effort the model runs at when a request sets none:
-	// medium on Claude Opus 5.5 and high on every other model
+	// medium on Claude Opus 5.5 and Claude Haiku 5.5, high on every other model
 	// (https://platform.claude.com/docs/en/build-with-claude/effort).
 	defaultEffort Effort
 }
@@ -50,6 +50,7 @@ func claudeCapabilitiesFor(model string) claudeCapabilities {
 		capabilities.supportsManual = false
 		capabilities.defaultThinking = true
 		capabilities.supportsDisable = false
+		capabilities.supportsEffort = true
 		capabilities.supportsXHigh = true
 		capabilities.supportsMax = true
 		capabilities.strictSampling = true
@@ -60,15 +61,16 @@ func claudeCapabilitiesFor(model string) claudeCapabilities {
 		capabilities.supportsMax = true
 		capabilities.strictSampling = true
 	case strings.HasPrefix(model, "claude-opus-5-5"),
-		strings.HasPrefix(model, "claude-sonnet-5-5"):
-		// Opus 5.5 cannot turn thinking off at all; Sonnet 5.5 turns it off
-		// with between_tools.
+		strings.HasPrefix(model, "claude-sonnet-5-5"),
+		strings.HasPrefix(model, "claude-haiku-5-5"):
+		// Opus 5.5 cannot turn thinking off at all; Sonnet 5.5 and Haiku 5.5
+		// turn it off with between_tools.
 		capabilities.adaptive = true
 		capabilities.supportsManual = false
 		capabilities.defaultThinking = true
 		capabilities.supportsDisable = false
-		capabilities.disableAsBetweenTools = strings.HasPrefix(model, "claude-sonnet-5-5")
-		if strings.HasPrefix(model, "claude-opus-5-5") {
+		capabilities.disableAsBetweenTools = strings.HasPrefix(model, "claude-sonnet-5-5") || strings.HasPrefix(model, "claude-haiku-5-5")
+		if strings.HasPrefix(model, "claude-opus-5-5") || strings.HasPrefix(model, "claude-haiku-5-5") {
 			capabilities.defaultEffort = EffortMedium
 		}
 		capabilities.supportsEffort = true

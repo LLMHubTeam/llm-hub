@@ -388,7 +388,102 @@ func TestClaudeSonnetAndOpus55BuiltinBilling(t *testing.T) {
 			ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
 		}, params)
 		require.NoError(t, err)
-		assert.Equal(t, 2625, result.ActualQuotaAfterGroup)
+		assert.Equal(t, 2600, result.ActualQuotaAfterGroup)
 		assert.Equal(t, "base", result.MatchedTier)
 	})
+
+	t.Run("claude-haiku-5-5", func(t *testing.T) {
+		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-haiku-5-5"))
+		expr, ok := billing_setting.GetBillingExpr("claude-haiku-5-5")
+		require.True(t, ok)
+
+		t.Run("standard tier", func(t *testing.T) {
+			usage := &dto.Usage{
+				UsageSemantic:               "anthropic",
+				PromptTokens:                10000,
+				CompletionTokens:            2000,
+				ClaudeCacheCreation5mTokens: 4000,
+				ClaudeCacheCreation1hTokens: 1000,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens: 5000,
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
+			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err)
+			assert.Equal(t, 1375, result.ActualQuotaAfterGroup)
+			assert.Equal(t, "standard", result.MatchedTier)
+		})
+
+		t.Run("long_context tier", func(t *testing.T) {
+			usage := &dto.Usage{
+				UsageSemantic:               "anthropic",
+				PromptTokens:                95000,
+				CompletionTokens:            2000,
+				ClaudeCacheCreation5mTokens: 4000,
+				ClaudeCacheCreation1hTokens: 1000,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens: 5000,
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
+			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err)
+			assert.Equal(t, 28125, result.ActualQuotaAfterGroup)
+			assert.Equal(t, "long_context", result.MatchedTier)
+		})
+	})
+}
+
+func TestGrok47BuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("grok-4.7"))
+	expr, ok := billing_setting.GetBillingExpr("grok-4.7")
+	require.True(t, ok)
+
+	for _, tc := range []struct {
+		name                           string
+		input, output, cached int
+		wantQuota                      int
+		wantTier                       string
+	}{
+		{"standard tier with cache", 1000, 100, 200, 1150, "standard"},
+		{"boundary below 200k", 199999, 1000, 0, 202999, "standard"},
+		{"boundary at 200k", 200000, 1000, 0, 406000, "long_context"},
+		{"long_context with cache", 250000, 1000, 50000, 431000, "long_context"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			usage := &dto.Usage{
+				PromptTokens:     tc.input,
+				CompletionTokens: tc.output,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens: tc.cached,
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
+			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
+			assert.Equal(t, tc.wantTier, result.MatchedTier)
+		})
+	}
 }

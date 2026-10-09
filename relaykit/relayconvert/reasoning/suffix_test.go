@@ -120,6 +120,13 @@ func TestParseKnownProviderModelSuffix(t *testing.T) {
 		assert.Equal(t, "gpt-5.6-sol", base)
 	})
 
+	t.Run("grok effort tail", func(t *testing.T) {
+		t.Parallel()
+		effort, base := ParseOpenAIReasoningEffortFromModelSuffix("grok-4.7-high", nil)
+		assert.Equal(t, "high", effort)
+		assert.Equal(t, "grok-4.7", base)
+	})
+
 	t.Run("preserve effort tail on real model id", func(t *testing.T) {
 		t.Parallel()
 		effort, base := ParseOpenAIReasoningEffortFromModelSuffix("qwen-max", preserveQwenMax)

@@ -110,6 +110,7 @@ func TestImageTokensBoundForgedSizes(t *testing.T) {
 	// The largest square within the visual-token budget: 39x39 and 69x69 patches.
 	assert.Equal(t, 39*39+4, ImageTokens("claude-sonnet-4-6", Image{Width: huge, Height: huge}))
 	assert.Equal(t, 69*69+3, ImageTokens("claude-opus-5-5", Image{Width: huge, Height: huge}))
+	assert.Equal(t, 69*69+3, ImageTokens("claude-haiku-5-5", Image{Width: huge, Height: huge}))
 	assert.Equal(t, 13*258, ImageTokens("gemini-2.5-pro", Image{Width: huge, Height: huge}))
 }
 
