@@ -105,7 +105,7 @@ func TestValidateTopUpQuotaReturnsMaximumAmount(t *testing.T) {
 	_, err := validateTopUpQuota(maxAmount)
 	require.NoError(t, err)
 	_, err = validateTopUpQuota(maxAmount + 1)
-	require.EqualError(t, err, fmt.Sprintf("单笔充值数量不能大于 %v", maxAmount))
+	require.EqualError(t, err, fmt.Sprintf("Top-up amount cannot exceed %v", maxAmount))
 	// [LLM Hub END: 最大充值金额测试浮点计算与断言适配] -- LLM Hub
 }
 
@@ -151,7 +151,7 @@ func TestRequestAmountRejectsTopUpThatCannotBeSettled(t *testing.T) {
 	RequestAmount(ctx)
 
 	assert.Equal(t, http.StatusOK, recorder.Code)
-	assert.JSONEq(t, fmt.Sprintf(`{"message":"error","data":"单笔充值数量不能大于 %v"}`, maxAmount), recorder.Body.String())
+	assert.JSONEq(t, fmt.Sprintf(`{"message":"error","data":"Top-up amount cannot exceed %v","message_key":"Top-up amount cannot exceed {{max}}","message_params":{"max":%v}}`, maxAmount, maxAmount), recorder.Body.String())
 	// [LLM Hub END: 充值上限拒绝测试浮点计算与断言适配] -- LLM Hub
 }
 
@@ -197,19 +197,19 @@ func TestRequestAmountRejectsTopUpThatWouldOverflowWallet(t *testing.T) {
 	RequestAmount(ctx)
 
 	assert.Equal(t, http.StatusOK, recorder.Code)
-	assert.JSONEq(t, `{"message":"error","data":"top-up quota limit exceeded"}`, recorder.Body.String())
+	assert.JSONEq(t, `{"message":"error","data":"Top-up quota limit exceeded","message_key":"Top-up quota limit exceeded"}`, recorder.Body.String())
 }
 
 func TestValidateCreditedQuotaRejectsOverflow(t *testing.T) {
 	_, err := validateCreditedQuota(decimal.NewFromInt(int64(common.MaxWalletQuota / 2)))
 	require.NoError(t, err)
 	_, err = validateCreditedQuota(decimal.Zero)
-	require.EqualError(t, err, "充值额度必须大于 0")
+	require.EqualError(t, err, "Top-up quota must be greater than 0")
 	_, err = validateCreditedQuota(decimal.NewFromInt(common.MaxWalletQuota + 1))
 	require.EqualError(
 		t,
 		err,
-		"充值额度超出系统可表示范围",
+		"Top-up quota exceeds the range the system can represent",
 	)
 }
 
