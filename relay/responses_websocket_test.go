@@ -691,3 +691,60 @@ func TestResponsesWSErrorAttribution(t *testing.T) {
 		})
 	}
 }
+
+func TestResponsesWSRecoveredPanicIsNotEchoedToClient(t *testing.T) {
+	const panicMessage = "Internal server error, please contact administrator or support."
+	const secret = "secret internal detail: db password=hunter2"
+
+	t.Run("panic outside runCall reaches the client as a fixed message", func(t *testing.T) {
+		message := []byte(`{"type":"response.create","event_id":"evt_panic","response":{"model":"gpt-5","input":"hi"}}`)
+		envelope, streamID, err := parseResponsesWSEnvelope(message)
+		require.NoError(t, err)
+		clientSide, serverSide, cleanup := newTestWebSocketPair(t)
+		defer cleanup()
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		session := &responsesWSSession{
+			ctx:       ctx,
+			cancel:    cancel,
+			client:    serverSide,
+			requestID: "req",
+			request:   httptest.NewRequest(http.MethodGet, "/v1/responses", nil),
+			runner: func(*http.Request, string, func(*gin.Context) *types.NewAPIError) *types.NewAPIError {
+				panic(secret)
+			},
+		}
+		state := &responsesWSCallState{done: make(chan struct{})}
+
+		session.runRequest(state, message, envelope, streamID, "req-ws-0")
+
+		_, body, err := clientSide.ReadMessage()
+		require.NoError(t, err)
+		var event responsesWSErrorEvent
+		require.NoError(t, common.Unmarshal(body, &event))
+		assert.Equal(t, http.StatusInternalServerError, event.Status)
+		require.NotNil(t, event.Error)
+		assert.Equal(t, panicMessage, event.Error.Message)
+		assert.NotContains(t, string(body), "hunter2")
+		assert.Equal(t, websocket.CloseInternalServerErr, state.closeCode)
+	})
+
+	t.Run("panic inside runCall returns a fixed message", func(t *testing.T) {
+		gin.SetMode(gin.TestMode)
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		// A request without a URL makes runCall dereference nil after its recovery is armed.
+		c.Request = &http.Request{}
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		session := &responsesWSSession{ctx: ctx, cancel: cancel}
+		state := &responsesWSCallState{}
+		create := responsesWSCreateRequest{Request: dto.OpenAIResponsesRequest{Model: "gpt-5"}}
+
+		apiErr := session.runCall(c, state, create)
+
+		require.NotNil(t, apiErr)
+		assert.Equal(t, panicMessage, apiErr.ToOpenAIError().Message)
+		assert.NotContains(t, apiErr.ToOpenAIError().Message, "nil pointer")
+		assert.Equal(t, websocket.CloseInternalServerErr, state.closeCode)
+	})
+}

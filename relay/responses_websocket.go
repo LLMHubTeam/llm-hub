@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"reflect"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync"
@@ -183,7 +184,11 @@ func (s *responsesWSSession) runRequest(state *responsesWSCallState, message []b
 	var apiErr *types.NewAPIError
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			apiErr = types.NewError(fmt.Errorf("responses websocket request panic: %v", recovered), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+			// [LLM Hub BEGIN: WebSocket panic 不回显内部错误内容] -- LLM Hub
+			// 原上游代码:
+			// apiErr = types.NewError(fmt.Errorf("responses websocket request panic: %v", recovered), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+			apiErr = responsesWSPanicError(recovered)
+			// [LLM Hub END: WebSocket panic 不回显内部错误内容] -- LLM Hub
 			state.closeCode = websocket.CloseInternalServerErr
 		}
 		// Finish the middleware count before publishing the terminal event. Hold
@@ -239,7 +244,11 @@ func (s *responsesWSSession) runCall(c *gin.Context, state *responsesWSCallState
 	billingPrepared := false
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			apiErr = types.NewError(fmt.Errorf("responses websocket call panic: %v", recovered), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+			// [LLM Hub BEGIN: WebSocket panic 不回显内部错误内容] -- LLM Hub
+			// 原上游代码:
+			// apiErr = types.NewError(fmt.Errorf("responses websocket call panic: %v", recovered), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+			apiErr = responsesWSPanicError(recovered)
+			// [LLM Hub END: WebSocket panic 不回显内部错误内容] -- LLM Hub
 			state.closeCode = websocket.CloseInternalServerErr
 		}
 		if info == nil && modelName != "" {
@@ -897,6 +906,20 @@ func buildResponsesWSErrorPayload(eventID, streamID string, apiErr *types.NewAPI
 		Error:    &openaiErr,
 	})
 }
+
+// [LLM Hub BEGIN: WebSocket panic 不回显内部错误内容] -- LLM Hub
+
+// responsesWSPanicError logs a recovered panic with its stacktrace and returns
+// an error that is safe to send to the client. The panic value can contain
+// internal details (SQL errors, paths, configuration), so it only goes to the
+// server log; the error code and retry policy match the previous behavior.
+func responsesWSPanicError(recovered any) *types.NewAPIError {
+	common.SysLog(common.LogText("panic detected: %v", recovered))
+	common.SysLog(common.LogText("stacktrace from panic: %s", string(debug.Stack())))
+	return types.NewError(errors.New("Internal server error, please contact administrator or support."), types.ErrorCodeBadResponse, types.ErrOptionWithSkipRetry())
+}
+
+// [LLM Hub END: WebSocket panic 不回显内部错误内容] -- LLM Hub
 
 // checkResponsesWSModelAccess applies the token model limit with the same name
 // matching as the HTTP distributor. Unlike HTTP, it also runs for requests
