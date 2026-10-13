@@ -4652,7 +4652,7 @@
     "Pick or create both a store and a product before saving.": "Перед сохранением выберите или создайте и магазин, и продукт.",
     "Ping Interval (seconds)": "Интервал Ping (секунды)",
     "Plan": "План",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.": "Метаданные плагина содержат неизвестное поле «{{field}}». Если плагин загружен из официального маркетплейса, ему может требоваться более новая версия new-api. Обновите new-api и установите плагин заново.",
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of llm-hub. Try updating llm-hub and installing the plugin again.": "Метаданные плагина содержат неизвестное поле «{{field}}». Если плагин загружен из официального маркетплейса, ему может требоваться более новая версия llm-hub. Обновите llm-hub и установите плагин заново.",
     "Plan ID": "ID плана",
     "Plan Name": "Название плана",
     "Plan Price": "Цена тарифа",

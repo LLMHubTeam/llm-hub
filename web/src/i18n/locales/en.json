@@ -4652,7 +4652,7 @@
     "Pick or create both a store and a product before saving.": "Pick or create both a store and a product before saving.",
     "Ping Interval (seconds)": "Ping Interval (seconds)",
     "Plan": "Plan",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.": "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.",
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of llm-hub. Try updating llm-hub and installing the plugin again.": "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of llm-hub. Try updating llm-hub and installing the plugin again.",
     "Plan ID": "Plan ID",
     "Plan Name": "Plan Name",
     "Plan Price": "Plan Price",

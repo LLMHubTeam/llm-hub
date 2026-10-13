@@ -18,7 +18,7 @@ func RelayPanicRecover() gin.HandlerFunc {
 				c.JSON(http.StatusInternalServerError, gin.H{
 					"error": gin.H{
 						"message": fmt.Sprintf("Internal server error: %v. Please contact administrator or support.", err),
-						"type":    "new_api_panic",
+						"type":    "llm_hub_panic", // -- LLM Hub
 					},
 				})
 				c.Abort()

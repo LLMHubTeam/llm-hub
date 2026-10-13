@@ -4652,7 +4652,7 @@
     "Pick or create both a store and a product before saving.": "保存する前に、ストアと商品の両方を選択または作成してください。",
     "Ping Interval (seconds)": "Ping間隔（秒）",
     "Plan": "プラン",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.": "プラグインのメタデータに不明なフィールド「{{field}}」が含まれています。公式マーケットプレイスから入手したプラグインの場合、より新しいバージョンの new-api が必要な可能性があります。new-api を更新してから、プラグインを再インストールしてください。",
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of llm-hub. Try updating llm-hub and installing the plugin again.": "プラグインのメタデータに不明なフィールド「{{field}}」が含まれています。公式マーケットプレイスから入手したプラグインの場合、より新しいバージョンの llm-hub が必要な可能性があります。llm-hub を更新してから、プラグインを再インストールしてください。",
     "Plan ID": "プラン ID",
     "Plan Name": "プラン名",
     "Plan Price": "プラン価格",

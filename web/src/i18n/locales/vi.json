@@ -4652,7 +4652,7 @@
     "Pick or create both a store and a product before saving.": "Hãy chọn hoặc tạo cả cửa hàng và sản phẩm trước khi lưu.",
     "Ping Interval (seconds)": "Thời gian Ping (giây)",
     "Plan": "Gói",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.": "Siêu dữ liệu plugin chứa trường không xác định \"{{field}}\". Nếu plugin được tải từ chợ chính thức, có thể cần phiên bản new-api mới hơn. Hãy cập nhật new-api rồi cài đặt lại plugin.",
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of llm-hub. Try updating llm-hub and installing the plugin again.": "Siêu dữ liệu plugin chứa trường không xác định \"{{field}}\". Nếu plugin được tải từ chợ chính thức, có thể cần phiên bản llm-hub mới hơn. Hãy cập nhật llm-hub rồi cài đặt lại plugin.",
     "Plan ID": "ID gói",
     "Plan Name": "Tên gói",
     "Plan Price": "Giá gói",

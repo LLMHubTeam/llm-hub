@@ -187,7 +187,7 @@ func main() {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": gin.H{
 				"message": "Internal server error, please contact administrator or support.",
-				"type":    "new_api_panic",
+				"type":    "llm_hub_panic", // -- LLM Hub
 			},
 		})
 	}))

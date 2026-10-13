@@ -4652,7 +4652,7 @@
     "Pick or create both a store and a product before saving.": "儲存前請同時選擇或建立店鋪和產品。",
     "Ping Interval (seconds)": "Ping 間隔（秒）",
     "Plan": "套餐",
-    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of new-api. Try updating new-api and installing the plugin again.": "外掛中繼資料包含未知欄位「{{field}}」。如果外掛來自官方市集，可能需要較新版本的 new-api。請嘗試更新 new-api 後重新安裝外掛。",
+    "Plugin metadata contains an unknown field \"{{field}}\". If this plugin was downloaded from the official marketplace, it may require a newer version of llm-hub. Try updating llm-hub and installing the plugin again.": "外掛中繼資料包含未知欄位「{{field}}」。如果外掛來自官方市集，可能需要較新版本的 llm-hub。請嘗試更新 llm-hub 後重新安裝外掛。",
     "Plan ID": "方案 ID",
     "Plan Name": "套餐名稱",
     "Plan Price": "套餐價格",
