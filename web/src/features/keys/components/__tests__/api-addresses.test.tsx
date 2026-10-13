@@ -97,10 +97,19 @@ it.each([
   {
     status: {
       api_info: [],
+      api_server_address: 'https://api.llmhub.com.cn',
+      server_address: 'https://www.llmhub.com.cn',
+    },
+    label: 'Default API address',
+    url: 'https://api.llmhub.com.cn',
+  },
+  {
+    status: {
+      api_info: [],
       server_address: 'https://gateway.example.com/proxy/',
     },
     label: 'Default API address',
-    url: 'https://gateway.example.com/proxy/',
+    url: 'https://gateway.example.com/proxy',
   },
   {
     status: { api_info: [] },

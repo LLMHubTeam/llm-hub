@@ -18,20 +18,18 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover'
-import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
-import { useStatus } from '@/hooks/use-status'
+import {
+  useApiInfo,
+  useServerAddress,
+} from '@/features/dashboard/hooks/use-status-data'
 
 import { useApiKeys } from './api-keys-provider'
 
 export function ApiKeysPrimaryButtons() {
   const { t } = useTranslation()
   const { setOpen } = useApiKeys()
-  const { status, loading } = useStatus()
-  const { items } = useApiInfo()
-  const serverAddress =
-    (typeof status?.server_address === 'string' &&
-      status.server_address.trim()) ||
-    ''
+  const { items, loading } = useApiInfo()
+  const serverAddress = useServerAddress()?.replace(/\/$/, '') ?? ''
   const addresses = items.length
     ? items
     : [
