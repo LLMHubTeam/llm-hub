@@ -459,10 +459,10 @@ func TestGrok47BuiltinBilling(t *testing.T) {
 	require.True(t, ok)
 
 	for _, tc := range []struct {
-		name                           string
+		name                  string
 		input, output, cached int
-		wantQuota                      int
-		wantTier                       string
+		wantQuota             int
+		wantTier              string
 	}{
 		{"standard tier with cache", 1000, 100, 200, 1150, "standard"},
 		{"boundary below 200k", 199999, 1000, 0, 202999, "standard"},
