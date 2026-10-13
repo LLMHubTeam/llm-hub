@@ -117,11 +117,11 @@ func (*StripeAdaptor) RequestPay(c *gin.Context, req *StripePayRequest) {
 	}
 
 	topUp := &model.TopUp{
-		UserId:          id,
+		UserId: id,
 		// [LLM Hub BEGIN: Stripe 订单额度浮点类型转换] -- LLM Hub
 		// 原上游代码:
 		// Amount:          req.Amount,
-		Amount:          float64(req.Amount),
+		Amount: float64(req.Amount),
 		// [LLM Hub END: Stripe 订单额度浮点类型转换] -- LLM Hub
 		Money:           chargedMoney,
 		TradeNo:         referenceId,
@@ -441,7 +441,7 @@ func getStripePayMoney(amount float64, group string) float64 {
 	// 原上游代码:
 	// if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(originalAmount)]; ok {
 	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[strconv.FormatFloat(originalAmount, 'f', -1, 64)]; ok {
-	// [LLM Hub END: Stripe 折扣字典键字符串格式化] -- LLM Hub
+		// [LLM Hub END: Stripe 折扣字典键字符串格式化] -- LLM Hub
 		if ds > 0 {
 			discount = ds
 		}

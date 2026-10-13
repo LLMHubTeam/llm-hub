@@ -753,6 +753,7 @@ func migrateTopUpAmount() {
 		common.SysLog(fmt.Sprintf("Successfully migrated %s.%s to decimal(12,2)", tableName, columnName))
 	}
 }
+
 // [LLM Hub END: 充值表金额列类型迁移] -- LLM Hub
 
 func closeDB(db *gorm.DB) error {

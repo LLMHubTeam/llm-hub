@@ -33,10 +33,10 @@ func TestTopUpQuotaValidation(t *testing.T) {
 		// [LLM Hub BEGIN: 充值额度测试浮点参数适配] -- LLM Hub
 		// 原上游代码:
 		// amount      int64
-		amount      float64
+		amount float64
 		// [LLM Hub END: 充值额度测试浮点参数适配] -- LLM Hub
-		wantQuota   int
-		wantErr     bool
+		wantQuota int
+		wantErr   bool
 	}{
 		{
 			name:        "currency amount below limit",
@@ -93,7 +93,7 @@ func TestValidateTopUpQuotaReturnsMaximumAmount(t *testing.T) {
 	// maxAmount := decimal.NewFromInt(common.MaxWalletQuota).
 	// 	Div(decimal.NewFromFloat(common.QuotaPerUnit)).
 	// 	Floor().IntPart()
-	// 
+	//
 	// _, err := validateTopUpQuota(maxAmount)
 	// require.NoError(t, err)
 	// _, err = validateTopUpQuota(maxAmount + 1)
@@ -133,9 +133,9 @@ func TestRequestAmountRejectsTopUpThatCannotBeSettled(t *testing.T) {
 	// 	strings.NewReader(fmt.Sprintf(`{"amount":%d}`, maxAmount+1)),
 	// )
 	// ctx.Request.Header.Set("Content-Type", "application/json")
-	// 
+	//
 	// RequestAmount(ctx)
-	// 
+	//
 	// assert.Equal(t, http.StatusOK, recorder.Code)
 	// assert.JSONEq(t, fmt.Sprintf(`{"message":"error","data":"单笔充值数量不能大于 %d"}`, maxAmount), recorder.Body.String())
 	maxAmount := decimal.NewFromInt(common.MaxWalletQuota).

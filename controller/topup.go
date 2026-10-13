@@ -127,14 +127,15 @@ func GetTopUpInfo(c *gin.Context) {
 
 // [LLM Hub BEGIN: 充值请求金额浮点定义] -- LLM Hub
 // 原上游代码:
-// type EpayRequest struct {
-// 	Amount        int64  `json:"amount"`
-// 	PaymentMethod string `json:"payment_method"`
-// }
 //
-// type AmountRequest struct {
-// 	Amount int64 `json:"amount"`
-// }
+//	type EpayRequest struct {
+//		Amount        int64  `json:"amount"`
+//		PaymentMethod string `json:"payment_method"`
+//	}
+//
+//	type AmountRequest struct {
+//		Amount int64 `json:"amount"`
+//	}
 type EpayRequest struct {
 	Amount        float64 `json:"amount"`
 	PaymentMethod string  `json:"payment_method"`
@@ -143,6 +144,7 @@ type EpayRequest struct {
 type AmountRequest struct {
 	Amount float64 `json:"amount"`
 }
+
 // [LLM Hub END: 充值请求金额浮点定义] -- LLM Hub
 
 func GetEpayClient() *epay.Client {
@@ -161,35 +163,36 @@ func GetEpayClient() *epay.Client {
 
 // [LLM Hub BEGIN: 支付金额换算支持浮点金额与字符串折扣键] -- LLM Hub
 // 原上游代码:
-// func getPayMoney(amount int64, group string) float64 {
-// 	dAmount := decimal.NewFromInt(amount)
-// 	// 充值金额以“展示类型”为准：
-// 	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
-// 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-// 		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-// 		dAmount = dAmount.Div(dQuotaPerUnit)
-// 	}
-// 
-// 	topupGroupRatio := common.GetTopupGroupRatio(group)
-// 	if topupGroupRatio == 0 {
-// 		topupGroupRatio = 1
-// 	}
-// 
-// 	dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
-// 	dPrice := decimal.NewFromFloat(operation_setting.Price)
-// 	// apply optional preset discount by the original request amount (if configured), default 1.0
-// 	discount := 1.0
-// 	if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
-// 		if ds > 0 {
-// 			discount = ds
-// 		}
-// 	}
-// 	dDiscount := decimal.NewFromFloat(discount)
-// 
-// 	payMoney := dAmount.Mul(dPrice).Mul(dTopupGroupRatio).Mul(dDiscount)
-// 
-// 	return payMoney.InexactFloat64()
-// }
+//
+//	func getPayMoney(amount int64, group string) float64 {
+//		dAmount := decimal.NewFromInt(amount)
+//		// 充值金额以“展示类型”为准：
+//		// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
+//		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+//			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+//			dAmount = dAmount.Div(dQuotaPerUnit)
+//		}
+//
+//		topupGroupRatio := common.GetTopupGroupRatio(group)
+//		if topupGroupRatio == 0 {
+//			topupGroupRatio = 1
+//		}
+//
+//		dTopupGroupRatio := decimal.NewFromFloat(topupGroupRatio)
+//		dPrice := decimal.NewFromFloat(operation_setting.Price)
+//		// apply optional preset discount by the original request amount (if configured), default 1.0
+//		discount := 1.0
+//		if ds, ok := operation_setting.GetPaymentSetting().AmountDiscount[int(amount)]; ok {
+//			if ds > 0 {
+//				discount = ds
+//			}
+//		}
+//		dDiscount := decimal.NewFromFloat(discount)
+//
+//		payMoney := dAmount.Mul(dPrice).Mul(dTopupGroupRatio).Mul(dDiscount)
+//
+//		return payMoney.InexactFloat64()
+//	}
 func getPayMoney(amount float64, group string) float64 {
 	dAmount := decimal.NewFromFloat(amount)
 	// 充值金额以”展示类型”为准：
@@ -220,99 +223,101 @@ func getPayMoney(amount float64, group string) float64 {
 
 	return payMoney.InexactFloat64()
 }
+
 // [LLM Hub END: 支付金额换算支持浮点金额与字符串折扣键] -- LLM Hub
 
 // [LLM Hub BEGIN: 充值上下限与额度校验浮点适配] -- LLM Hub
 // 原上游代码:
-// func getMinTopup() int64 {
-// 	minTopup := operation_setting.MinTopUp
-// 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-// 		dMinTopup := decimal.NewFromInt(int64(minTopup))
-// 		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-// 		quota, err := common.WalletQuotaFromDecimalStrict(dMinTopup.Mul(dQuotaPerUnit))
-// 		if err != nil {
-// 			return common.MaxWalletQuota
-// 		}
-// 		minTopup = quota
-// 	}
-// 	return int64(minTopup)
-// }
-// 
-// func getTopUpQuota(amount int64) (int, error) {
-// 	quota := decimal.NewFromInt(amount)
-// 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-// 		quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-// 		quota = decimal.NewFromInt(quota.Div(quotaPerUnit).IntPart()).Mul(quotaPerUnit)
-// 	} else {
-// 		quota = quota.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
-// 	}
-// 	return common.WalletQuotaFromDecimalStrict(quota)
-// }
-// 
-// func getMaxTopUpAmount() int64 {
-// 	if common.QuotaPerUnit <= 0 {
-// 		return 0
-// 	}
-// 	quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-// 	maxStoredAmount := decimal.NewFromInt(common.MaxWalletQuota).
-// 		Div(quotaPerUnit).
-// 		Floor()
-// 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-// 		return maxStoredAmount.Add(decimal.NewFromInt(1)).
-// 			Mul(quotaPerUnit).
-// 			Ceil().
-// 			Sub(decimal.NewFromInt(1)).
-// 			IntPart()
-// 	}
-// 	return maxStoredAmount.IntPart()
-// }
-// 
-// func validateCreditedQuota(quota decimal.Decimal) (int, error) {
-// 	value, err := common.WalletQuotaFromDecimalStrict(quota)
-// 	if err != nil {
-// 		return 0, errors.New("充值额度超出系统可表示范围")
-// 	}
-// 	if value <= 0 {
-// 		return 0, errors.New("充值额度必须大于 0")
-// 	}
-// 	return value, nil
-// }
-// 
-// func validateTopUpQuota(amount int64) (int, error) {
-// 	quota, err := getTopUpQuota(amount)
-// 	if err == nil && quota > 0 {
-// 		return quota, nil
-// 	}
-// 	maxAmount := getMaxTopUpAmount()
-// 	if maxAmount > 0 && amount > maxAmount {
-// 		return 0, fmt.Errorf("单笔充值数量不能大于 %d", maxAmount)
-// 	}
-// 	return 0, errors.New("充值数量无效")
-// }
-// 
-// func rejectInvalidCreditedQuota(c *gin.Context, userId int, quota decimal.Decimal) bool {
-// 	creditedQuota, err := validateCreditedQuota(quota)
-// 	if err == nil {
-// 		err = model.ValidateTopUpQuotaCapacity(userId, creditedQuota)
-// 	}
-// 	if err != nil {
-// 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": err.Error()})
-// 		return true
-// 	}
-// 	return false
-// }
-// 
-// func rejectInvalidTopUpQuota(c *gin.Context, userId int, amount int64) bool {
-// 	creditedQuota, err := validateTopUpQuota(amount)
-// 	if err == nil {
-// 		err = model.ValidateTopUpQuotaCapacity(userId, creditedQuota)
-// 	}
-// 	if err != nil {
-// 		c.JSON(http.StatusOK, gin.H{"message": "error", "data": err.Error()})
-// 		return true
-// 	}
-// 	return false
-// }
+//
+//	func getMinTopup() int64 {
+//		minTopup := operation_setting.MinTopUp
+//		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+//			dMinTopup := decimal.NewFromInt(int64(minTopup))
+//			dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+//			quota, err := common.WalletQuotaFromDecimalStrict(dMinTopup.Mul(dQuotaPerUnit))
+//			if err != nil {
+//				return common.MaxWalletQuota
+//			}
+//			minTopup = quota
+//		}
+//		return int64(minTopup)
+//	}
+//
+//	func getTopUpQuota(amount int64) (int, error) {
+//		quota := decimal.NewFromInt(amount)
+//		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+//			quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+//			quota = decimal.NewFromInt(quota.Div(quotaPerUnit).IntPart()).Mul(quotaPerUnit)
+//		} else {
+//			quota = quota.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
+//		}
+//		return common.WalletQuotaFromDecimalStrict(quota)
+//	}
+//
+//	func getMaxTopUpAmount() int64 {
+//		if common.QuotaPerUnit <= 0 {
+//			return 0
+//		}
+//		quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
+//		maxStoredAmount := decimal.NewFromInt(common.MaxWalletQuota).
+//			Div(quotaPerUnit).
+//			Floor()
+//		if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+//			return maxStoredAmount.Add(decimal.NewFromInt(1)).
+//				Mul(quotaPerUnit).
+//				Ceil().
+//				Sub(decimal.NewFromInt(1)).
+//				IntPart()
+//		}
+//		return maxStoredAmount.IntPart()
+//	}
+//
+//	func validateCreditedQuota(quota decimal.Decimal) (int, error) {
+//		value, err := common.WalletQuotaFromDecimalStrict(quota)
+//		if err != nil {
+//			return 0, errors.New("充值额度超出系统可表示范围")
+//		}
+//		if value <= 0 {
+//			return 0, errors.New("充值额度必须大于 0")
+//		}
+//		return value, nil
+//	}
+//
+//	func validateTopUpQuota(amount int64) (int, error) {
+//		quota, err := getTopUpQuota(amount)
+//		if err == nil && quota > 0 {
+//			return quota, nil
+//		}
+//		maxAmount := getMaxTopUpAmount()
+//		if maxAmount > 0 && amount > maxAmount {
+//			return 0, fmt.Errorf("单笔充值数量不能大于 %d", maxAmount)
+//		}
+//		return 0, errors.New("充值数量无效")
+//	}
+//
+//	func rejectInvalidCreditedQuota(c *gin.Context, userId int, quota decimal.Decimal) bool {
+//		creditedQuota, err := validateCreditedQuota(quota)
+//		if err == nil {
+//			err = model.ValidateTopUpQuotaCapacity(userId, creditedQuota)
+//		}
+//		if err != nil {
+//			c.JSON(http.StatusOK, gin.H{"message": "error", "data": err.Error()})
+//			return true
+//		}
+//		return false
+//	}
+//
+//	func rejectInvalidTopUpQuota(c *gin.Context, userId int, amount int64) bool {
+//		creditedQuota, err := validateTopUpQuota(amount)
+//		if err == nil {
+//			err = model.ValidateTopUpQuotaCapacity(userId, creditedQuota)
+//		}
+//		if err != nil {
+//			c.JSON(http.StatusOK, gin.H{"message": "error", "data": err.Error()})
+//			return true
+//		}
+//		return false
+//	}
 func getMinTopup() float64 {
 	minTopup := operation_setting.MinTopUp
 	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
@@ -414,6 +419,7 @@ func rejectInvalidTopUpQuota(c *gin.Context, userId int, amount float64) bool {
 	}
 	return false
 }
+
 // [LLM Hub END: 充值上下限与额度校验浮点适配] -- LLM Hub
 
 func RequestEpay(c *gin.Context) {
