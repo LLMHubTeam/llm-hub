@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"fmt"
 	"net/http"
 	"runtime/debug"
 
@@ -17,8 +16,12 @@ func RelayPanicRecover() gin.HandlerFunc {
 				common.SysLog(common.LogText("stacktrace from panic: %s", string(debug.Stack())))
 				c.JSON(http.StatusInternalServerError, gin.H{
 					"error": gin.H{
-						"message": fmt.Sprintf("Internal server error: %v. Please contact administrator or support.", err),
-						"type":    "llm_hub_panic", // -- LLM Hub
+						// [LLM Hub BEGIN: panic 响应不回显内部错误内容] -- LLM Hub
+						// 原上游代码:
+						// "message": fmt.Sprintf("Panic detected, error: %v. Please submit a issue here: https://github.com/Calcium-Ion/new-api", err),
+						"message": "Internal server error, please contact administrator or support.",
+						// [LLM Hub END: panic 响应不回显内部错误内容] -- LLM Hub
+						"type": "llm_hub_panic", // -- LLM Hub
 					},
 				})
 				c.Abort()
