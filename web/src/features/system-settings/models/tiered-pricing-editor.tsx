@@ -115,6 +115,11 @@ const PRESET_GROUPS: PresetGroup[] = [
         expr: 'tier("base", p * 2 + c * 10 + cr * 0.1 + cc * 2.5 + cc1h * 4)',
       },
       {
+        key: 'gemini-4-argon',
+        label: 'Gemini 4 Argon',
+        expr: 'tier("base", p * 2 + c * 10 + cr * 0.1)',
+      },
+      {
         key: 'claude-opus',
         label: 'Claude Opus 4.6',
         expr: 'tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)',

@@ -32,6 +32,13 @@ var builtinBillingExpr = map[string]string{
 	"veo-3.1-lite-generate-preview": `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.05)`,
 	// [LLM Hub END: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
 
+	// [LLM Hub BEGIN: Google Gemini 4 Argon 官方计费表达式] -- LLM Hub
+	// https://ai.google.dev/gemini-api/docs/pricing#gemini-4-argon
+	// Pricing through November 30, 2026: Input $2.00/1M, Output $10.00/1M, Context caching $0.10/1M
+	// (Standard pricing starting December 1, 2026: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M)
+	"gemini-4-argon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	// [LLM Hub END: Google Gemini 4 Argon 官方计费表达式] -- LLM Hub
+
 	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
 	// https://docs.anthropic.com/en/docs/about-claude/models
 	"claude-sonnet-5":   `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,

@@ -487,3 +487,51 @@ func TestGrok47BuiltinBilling(t *testing.T) {
 		})
 	}
 }
+
+func TestGemini4ArgonBuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("gemini-4-argon"))
+	expr, ok := billing_setting.GetBillingExpr("gemini-4-argon")
+	require.True(t, ok)
+
+	for _, tc := range []struct {
+		name                  string
+		input, output, cached int
+		wantQuota             int
+		wantTier              string
+	}{
+		{"pure text without cache", 1000, 100, 0, 1500, "base"},
+		{"with implicit context cache", 1000, 100, 200, 1310, "base"},
+		{"large context with cache", 100000, 2000, 50000, 62500, "base"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			usage := &dto.Usage{
+				PromptTokens:     tc.input,
+				CompletionTokens: tc.output,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens: tc.cached,
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
+			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
+			assert.Equal(t, tc.wantTier, result.MatchedTier)
+		})
+	}
+}

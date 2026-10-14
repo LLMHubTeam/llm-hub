@@ -34,6 +34,22 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantCodes:  []string{"gemini_budget_to_level"},
 		},
 		{
+			name:       "budget on gemini-4-argon becomes level",
+			model:      "gemini-4-argon",
+			intent:     Intent{BudgetTokens: &budget8192},
+			wantLevel:  "medium",
+			wantEffort: EffortMedium,
+			wantCodes:  []string{"gemini_budget_to_level"},
+		},
+		{
+			name:       "minimal on gemini-4-argon moves to low",
+			model:      "gemini-4-argon",
+			intent:     Intent{Mode: ModeEnabled, Effort: EffortMinimal},
+			wantLevel:  "low",
+			wantEffort: EffortLow,
+			wantCodes:  []string{"gemini_level_adjusted"},
+		},
+		{
 			name:       "medium on gemini 3 pro moves to high",
 			model:      "gemini-3-pro-preview",
 			intent:     Intent{Mode: ModeEnabled, Effort: EffortMedium},
