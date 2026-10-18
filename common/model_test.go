@@ -26,7 +26,6 @@ func TestWanEndpointsDistinguishImagesFromVideos(t *testing.T) {
 		})
 	}
 }
-
 func TestIsVideoGenerationModel(t *testing.T) {
 	videoCases := []string{
 		"wan3.0-video", "wan3.0-video-prime", "wan2.7-t2v", "wan2.6-i2v", "wan2.2-kf2v-flash", "wan2.2-s2v",
@@ -134,4 +133,14 @@ func TestGetEndpointTypesByChannelTypePriorities(t *testing.T) {
 
 	nanoBananaEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "gemini-3.1-flash-image")
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}, nanoBananaEndpoints)
+}
+
+// /v1/models reports the DeepSeek Search and Fetch routing names with their
+// own endpoint on the channels that relay them; chat models keep their list.
+func TestDeepSeekToolRoutingNamesReportTheirEndpoint(t *testing.T) {
+	for _, channelType := range []int{constant.ChannelTypeDeepSeek, constant.ChannelTypeNewAPI} {
+		assert.Equal(t, []constant.EndpointType{constant.EndpointTypeDeepSeekToolsSearch}, common.GetEndpointTypesByChannelType(channelType, constant.DeepSeekSearchModel))
+		assert.Equal(t, []constant.EndpointType{constant.EndpointTypeDeepSeekToolsFetch}, common.GetEndpointTypesByChannelType(channelType, constant.DeepSeekFetchModel))
+	}
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, common.GetEndpointTypesByChannelType(constant.ChannelTypeDeepSeek, "deepseek-flash"))
 }

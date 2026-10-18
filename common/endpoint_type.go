@@ -8,6 +8,14 @@ import (
 
 // GetEndpointTypesByChannelType 获取渠道支持的端点类型列表（按协议优先级排列）
 func GetEndpointTypesByChannelType(channelType int, modelName string) []constant.EndpointType {
+	// The DeepSeek Search and Fetch routing names serve only their endpoint.
+	switch modelName {
+	case constant.DeepSeekSearchModel:
+		return []constant.EndpointType{constant.EndpointTypeDeepSeekToolsSearch}
+	case constant.DeepSeekFetchModel:
+		return []constant.EndpointType{constant.EndpointTypeDeepSeekToolsFetch}
+	}
+
 	// 1. 聚合/透传渠道：由渠道本身代理全套下游协议，不做模型名过滤
 	switch channelType {
 	case constant.ChannelTypeSub2API, constant.ChannelTypeNewAPI:
