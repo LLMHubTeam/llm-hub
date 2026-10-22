@@ -21,10 +21,15 @@ var builtinBillingExpr = map[string]string{
 	// Standard pricing; the long-context rates apply to the whole request.
 	// Do not infer service-tier discounts from incoming request parameters:
 	// channels filter service_tier by default, so it may not reach the upstream.
-	"gpt-6-astra": `len <= 272000 ? tier("standard", p * 10 + c * 50 + cr * 1 + cc * 12.5) : tier("long_context", p * 20 + c * 75 + cr * 2 + cc * 25)`,
-	"gpt-6-sol":   `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.2 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.4 + cc * 5)`,
-	"gpt-6-luna":  `len <= 272000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125) : tier("long_context", p * 0.2 + c * 0.75 + cr * 0.02 + cc * 0.25)`,
-	"gpt-6.1-sol": `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.2 + cc * 5)`,
+	"gpt-6-astra":   `len <= 272000 ? tier("standard", p * 10 + c * 50 + cr * 1 + cc * 12.5) : tier("long_context", p * 20 + c * 75 + cr * 2 + cc * 25)`,
+	"gpt-6-sol":     `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.2 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.4 + cc * 5)`,
+	"gpt-6-luna":    `len <= 272000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125) : tier("long_context", p * 0.2 + c * 0.75 + cr * 0.02 + cc * 0.25)`,
+	"gpt-6.1-sol":   `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.1 + cc * 2.5) : tier("long_context", p * 4 + c * 15 + cr * 0.2 + cc * 5)`,
+	"gpt-5.6-sol":   `len <= 272000 ? tier("standard", p * 4 + c * 20 + cr * 0.4 + cc * 5) : tier("long_context", p * 8 + c * 30 + cr * 0.8 + cc * 10)`,
+	"gpt-5.6-terra": `len <= 272000 ? tier("standard", p * 2 + c * 12 + cr * 0.2 + cc * 2.5) : tier("long_context", p * 4 + c * 18 + cr * 0.4 + cc * 5)`,
+	"gpt-5.6-luna":  `len <= 272000 ? tier("standard", p * 0.2 + c * 1.2 + cr * 0.02 + cc * 0.25) : tier("long_context", p * 0.4 + c * 1.8 + cr * 0.04 + cc * 0.5)`,
+	"gpt-5.5":       `len <= 272000 ? tier("standard", p * 5 + c * 30 + cr * 0.5) : tier("long_context", p * 10 + c * 45 + cr * 1)`,
+	"gpt-5.5-pro":   `len <= 272000 ? tier("standard", p * 30 + c * 180) : tier("long_context", p * 60 + c * 270)`,
 
 	// [LLM Hub BEGIN: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
 	// https://ai.google.dev/gemini-api/docs/pricing#veo-3.1
@@ -46,31 +51,102 @@ var builtinBillingExpr = map[string]string{
 	// Pricing through November 30, 2026: Input $2.00/1M, Output $10.00/1M, Context caching $0.10/1M
 	// (Standard pricing starting December 1, 2026: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M)
 	"gemini-4-argon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	// Gemini 2.5 Pro 官方阶梯计费（<=200k: $1.25/$10/$0.125; >200k: $2.50/$15/$0.25）
+	"gemini-2.5-pro": `len <= 200000 ? tier("standard", p * 1.25 + c * 10 + cr * 0.125) : tier("long_context", p * 2.5 + c * 15 + cr * 0.25)`,
 	// [LLM Hub END: Google Gemini 4 Argon 官方计费表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
 	// https://docs.anthropic.com/en/docs/about-claude/models
 	"claude-sonnet-5":   `tier("base", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc1h * 4)`,
 	"claude-sonnet-5-5": `tier("base", p * 2 + c * 10 + cr * 0.1 + cc * 2.5 + cc1h * 4)`,
+	"claude-sonnet-5.5": `tier("base", p * 2 + c * 10 + cr * 0.1 + cc * 2.5 + cc1h * 4)`,
 	"claude-opus-5":     `tier("base", p * 5 + c * 25 + cr * 0.5 + cc * 6.25 + cc1h * 10)`,
 	"claude-opus-5-5":   `tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)`,
+	"claude-opus-5.5":   `tier("base", p * 4 + c * 20 + cr * 0.2 + cc * 5 + cc1h * 8)`,
 	"claude-fable-5":    `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
 	"claude-fable-5-1":  `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
+	"claude-fable-5.1":  `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
 	"claude-haiku-5-5":  `len <= 100000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier("long_context", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)`,
+	"claude-haiku-5.5":  `len <= 100000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier("long_context", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)`,
+	"claude-haiku-4-5":  `tier("base", p * 1 + c * 5 + cr * 0.1 + cc * 1.25 + cc1h * 2)`,
+	"claude-haiku-4.5":  `tier("base", p * 1 + c * 5 + cr * 0.1 + cc * 1.25 + cc1h * 2)`,
+	"claude-mythos-5-1": `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
+	"claude-mythos-5.1": `tier("base", p * 10 + c * 50 + cr * 0.25 + cc * 12.5 + cc1h * 20)`,
+	"claude-mythos-5":   `tier("base", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc1h * 20)`,
+	"claude-sonnet-4-6": `tier("base", p * 3 + c * 15 + cr * 0.3 + cc * 3.75 + cc1h * 6)`,
 	// [LLM Hub END: Claude 5 系列官方定价表达式] -- LLM Hub
 
-	// [LLM Hub BEGIN: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub
-	// https://help.aliyun.com/zh/model-studio/
-	// qwen-image-3.0: 1K/2K 0.18元/张 (~$0.025)
-	"qwen-image-3.0": `tier("standard", u("image_count") * 0.025)`,
-	// qwen-image-3.0-pro: 1K 0.25元/张 (~$0.035), 2K 0.50元/张 (~$0.07)
-	"qwen-image-3.0-pro": `u("resolution") == "2K" ? tier("2k", u("image_count") * 0.07) : tier("1k", u("image_count") * 0.035)`,
-	// [LLM Hub END: Alibaba Qwen Image 3.0 官方计费表达式] -- LLM Hub
+	// [LLM Hub BEGIN: Alibaba Qwen 官方计费表达式] -- LLM Hub
+	// https://help.aliyun.com/zh/model-studio/ (汇率 1 USD = 8 RMB)
+	// qwen-image-3.0: 1K/2K 输出 0.18元/张 ($0.0225), 输入 0.02元/张 ($0.0025)
+	"qwen-image-3.0": `tier("standard", u("image_count") * 0.0225 + u("input_image_count") * 0.0025)`,
+	// qwen-image-3.0-pro: 1K 0.25元/张 ($0.03125), 2K 0.50元/张 ($0.0625), 输入 0.02元/张 ($0.0025)
+	"qwen-image-3.0-pro": `u("resolution") == "2K" ? tier("2k", u("image_count") * 0.0625 + u("input_image_count") * 0.0025) : tier("1k", u("image_count") * 0.03125 + u("input_image_count") * 0.0025)`,
+	"qwen-max":           `tier("standard", p * 0.3 + c * 1.2)`,
+	"qwen-flash":         `tier("standard", p * 0.01875 + c * 0.1875)`,
+	"qwen-long":          `tier("standard", p * 0.0625 + c * 0.25)`,
+	"qwen3.8-max":        `tier("standard", p * 1.5 + c * 4.5)`,
+	"qwen3.8-flash":      `tier("standard", p * 0.1 + c * 0.3375)`,
+	"qwen3.8-omni-flash": `tier("standard", p * 0.1 + c * 0.3375 + cr * 0.0125)`,
+	"qwen3.7-max":        `tier("standard", p * 1.5 + c * 4.5)`,
+	// [LLM Hub END: Alibaba Qwen 官方计费表达式] -- LLM Hub
 
-	// [LLM Hub BEGIN: xAI Grok 4.7 官方阶梯计费表达式] -- LLM Hub
+	// [LLM Hub BEGIN: xAI Grok 官方阶梯计费表达式] -- LLM Hub
 	// https://docs.x.ai/developers/pricing
-	"grok-4.7": `len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.5) : tier("long_context", p * 4 + c * 12 + cr * 1)`,
-	// [LLM Hub END: xAI Grok 4.7 官方阶梯计费表达式] -- LLM Hub
+	"grok-4.7":                     `len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.5) : tier("long_context", p * 4 + c * 12 + cr * 1)`,
+	"grok-4.6":                     `len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.5) : tier("long_context", p * 4 + c * 12 + cr * 1)`,
+	"grok-4.5":                     `len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.3) : tier("long_context", p * 4 + c * 12 + cr * 0.6)`,
+	"grok-4.3":                     `len < 200000 ? tier("standard", p * 1.25 + c * 2.5 + cr * 0.2) : tier("long_context", p * 2.5 + c * 5 + cr * 0.4)`,
+	"grok-4.20-0309-reasoning":     `len < 200000 ? tier("standard", p * 1.25 + c * 2.5 + cr * 0.2) : tier("long_context", p * 2.5 + c * 5 + cr * 0.4)`,
+	"grok-4.20-0309-non-reasoning": `len < 200000 ? tier("standard", p * 1.25 + c * 2.5 + cr * 0.2) : tier("long_context", p * 2.5 + c * 5 + cr * 0.4)`,
+	"grok-4-fast-reasoning":        `tier("base", p * 0.2 + c * 0.5 + cr * 0.05)`,
+	"grok-4-fast-non-reasoning":    `tier("base", p * 0.2 + c * 0.5 + cr * 0.05)`,
+	"grok-code-fast-1":             `tier("base", p * 0.2 + c * 1.5 + cr * 0.05)`,
+	"grok-imagine-image-2.0":       `tier("standard", u("image_count") * 0.04)`,
+	// [LLM Hub END: xAI Grok 官方阶梯计费表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: Moonshot Kimi 官方定价表达式] -- LLM Hub
+	// https://platform.kimi.com/docs/
+	"kimi-k3":                `tier("base", p * 3 + c * 15 + cr * 0.3 + cc * 3 + cc1h * 6)`,
+	"kimi-k2.7-code":         `tier("base", p * 0.95 + c * 4 + cr * 0.19)`,
+	"kimi-k2.6":              `tier("base", p * 0.95 + c * 4 + cr * 0.16)`,
+	"kimi-k2.5":              `tier("base", p * 0.95 + c * 4 + cr * 0.16)`,
+	"kimi-k2-thinking":       `tier("base", p * 0.95 + c * 4 + cr * 0.16)`,
+	"kimi-k2-thinking-turbo": `tier("base", p * 0.95 + c * 4 + cr * 0.16)`,
+	"kimi-k2-turbo-preview":  `tier("base", p * 0.95 + c * 4 + cr * 0.16)`,
+	"kimi-k2-0905-preview":   `tier("base", p * 0.95 + c * 4 + cr * 0.16)`,
+	// [LLM Hub END: Moonshot Kimi 官方定价表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: Volcengine Doubao 官方定价表达式] -- LLM Hub
+	// https://ark.volcengine.com/ (汇率 1 USD = 8 RMB)
+	"doubao-seed-evolving":  `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
+	"doubao-seed-2.1-pro":   `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
+	"doubao-seed-2.1-lite":  `tier("base", p * 0.1 + c * 0.3375 + cr * 0.02)`,
+	"doubao-seed-2.1-turbo": `tier("base", p * 0.375 + c * 1.875 + cr * 0.075)`,
+	"doubao-seed-2.0-pro":   `tier("base", p * 0.4 + c * 2 + cr * 0.08)`,
+	"doubao-seed-2.0-lite":  `tier("base", p * 0.075 + c * 0.45 + cr * 0.015)`,
+	"doubao-seed-2.0-mini":  `tier("base", p * 0.025 + c * 0.25 + cr * 0.005)`,
+	"doubao-seed-2.0-code":  `tier("base", p * 0.4 + c * 2 + cr * 0.08)`,
+	// [LLM Hub END: Volcengine Doubao 官方定价表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: Zhipu GLM 官方定价表达式] -- LLM Hub
+	// https://bigmodel.cn/ (汇率 1 USD = 8 RMB)
+	"glm-5.3":        `tier("base", p * 1 + c * 3.5 + cr * 0.25)`,
+	"glm-5.3-flash":  `tier("base", p * 0.1 + c * 0.35 + cr * 0.02875)`,
+	"glm-5.3-flashx": `tier("base", p * 0.25 + c * 0.875 + cr * 0.07125)`,
+	"glm-5.2":        `tier("base", p * 1 + c * 3.5 + cr * 0.25)`,
+	"glm-5.1":        `len < 32000 ? tier("standard", p * 0.75 + c * 3 + cr * 0.1625) : tier("long_context", p * 1 + c * 3.5 + cr * 0.25)`,
+	"glm-5-turbo":    `len < 32000 ? tier("standard", p * 0.625 + c * 2.75 + cr * 0.15) : tier("long_context", p * 0.875 + c * 3.25 + cr * 0.225)`,
+	"glm-5":          `len < 32000 ? tier("standard", p * 0.5 + c * 2.25 + cr * 0.125) : tier("long_context", p * 0.75 + c * 2.75 + cr * 0.1875)`,
+	"glm-4.7":        `len < 32000 ? tier("standard", p * 0.375 + c * 1.75 + cr * 0.075) : tier("long_context", p * 0.5 + c * 2 + cr * 0.1)`,
+	"glm-4.7-flashx": `tier("base", p * 0.0625 + c * 0.375 + cr * 0.0125)`,
+	"glm-4.7-flash":  `tier("base", fixed(0))`,
+	"glm-5v-turbo":   `len < 32000 ? tier("standard", p * 0.625 + c * 2.75 + cr * 0.15) : tier("long_context", p * 0.875 + c * 3.25 + cr * 0.225)`,
+	"codegeex-4":     `tier("base", p * 0.0125 + c * 0.0125)`,
+	"glm-ocr":        `tier("base", p * 0.025 + c * 0.025)`,
+	"glm-image":      `tier("request", fixed(0.0125))`,
+	"cogvideox-3":    `tier("request", fixed(0.125))`,
+	// [LLM Hub END: Zhipu GLM 官方定价表达式] -- LLM Hub
 
 	// https://api-docs.deepseek.com/quick_start/pricing (2026-10-17). Off-peak
 	// is half the peak price. deepseek-v4-flash and deepseek-v4-flash-vision-exp

@@ -592,3 +592,36 @@ func TestDeepSeekBuiltinBilling(t *testing.T) {
 		assert.Equal(t, 375, result.ActualQuotaAfterGroup, model)
 	}
 }
+
+func TestNewBuiltinBillingExpressions(t *testing.T) {
+	for _, modelName := range []string{
+		"kimi-k3", "kimi-k2.7-code", "kimi-k2.6",
+		"qwen-max", "qwen-flash", "qwen-long", "qwen3.8-max", "qwen3.8-flash", "qwen3.8-omni-flash", "qwen3.7-max",
+		"doubao-seed-evolving", "doubao-seed-2.1-pro", "doubao-seed-2.1-lite",
+		"glm-5.3", "glm-5.1", "glm-4.7", "glm-5v-turbo",
+		"grok-4.6", "grok-4.5", "grok-4.3", "grok-4.20-0309-reasoning", "grok-4-fast-reasoning",
+		"claude-mythos-5-1", "claude-mythos-5", "claude-sonnet-4-6", "claude-sonnet-5", "claude-sonnet-5.5", "claude-haiku-4.5",
+		"gemini-2.5-pro",
+		"gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5",
+	} {
+		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(modelName), modelName)
+		expr, ok := billing_setting.GetBillingExpr(modelName)
+		require.True(t, ok, modelName)
+		require.NotEmpty(t, expr, modelName)
+
+		snapshot := &billingexpr.BillingSnapshot{
+			ExprString:   expr,
+			ExprHash:     billingexpr.ExprHashString(expr),
+			GroupRatio:   1,
+			QuotaPerUnit: 500000,
+		}
+		params := billingexpr.TokenParams{
+			P:   1000,
+			C:   500,
+			Len: 1000,
+		}
+		res, err := billingexpr.ComputeTieredQuota(snapshot, params)
+		require.NoError(t, err, modelName)
+		assert.Positive(t, res.ActualQuotaAfterGroup, modelName)
+	}
+}
