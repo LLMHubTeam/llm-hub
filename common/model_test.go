@@ -34,6 +34,7 @@ func TestIsVideoGenerationModel(t *testing.T) {
 		"sora-2", "kling-v1", "jimeng_vgfm_t2v_l20", "jimeng-v2",
 		"MiniMax-Hailuo-2.3", "MiniMax-H3", "T2V-01-Director", "I2V-01", "S2V-01", "hailuo-v2",
 		"viduq2", "vidu2.0", "vidu1.5",
+		"grok-imagine-video", "grok-imagine-video-1.5", "grok-imagine-video-1.5-lite",
 	}
 	for _, name := range videoCases {
 		assert.True(t, common.IsVideoGenerationModel(name), "expected %s to be video model", name)
@@ -42,6 +43,7 @@ func TestIsVideoGenerationModel(t *testing.T) {
 	nonVideoCases := []string{
 		"wan2.7-image-pro", "wan2.7-image", "wan2.6-image", "wan2.6-t2i",
 		"minimax-m2.5", "MiniMax-Text-01", "gpt-4o", "claude-sonnet-5",
+		"grok-imagine-image", "grok-imagine-image-pro", "grok-4.7",
 	}
 	for _, name := range nonVideoCases {
 		assert.False(t, common.IsVideoGenerationModel(name), "expected %s NOT to be video model", name)
@@ -64,8 +66,13 @@ func TestIsImageGenerationModel(t *testing.T) {
 	assert.True(t, common.IsImageGenerationModel("seedream-4.5"))
 	assert.True(t, common.IsImageGenerationModel("wan2.7-image-pro"))
 	assert.True(t, common.IsImageGenerationModel("dall-e-3"))
+	assert.True(t, common.IsImageGenerationModel("grok-imagine-image"))
+	assert.True(t, common.IsImageGenerationModel("grok-imagine-image-pro"))
+	assert.True(t, common.IsImageGenerationModel("grok-imagine-image-2.0"))
+	assert.True(t, common.IsImageGenerationModel("grok-2-image-1212"))
 
 	assert.False(t, common.IsImageGenerationModel("wan3.0-video"))
+	assert.False(t, common.IsImageGenerationModel("grok-imagine-video-1.5"))
 	assert.False(t, common.IsImageGenerationModel("gpt-4o"))
 }
 
@@ -85,6 +92,10 @@ func TestGetEndpointTypesByChannelTypePriorities(t *testing.T) {
 
 	hailuoVideoEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeMiniMax, "MiniMax-Hailuo-2.3")
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, hailuoVideoEndpoints)
+
+	for _, name := range []string{"grok-imagine-video", "grok-imagine-video-1.5", "grok-imagine-video-1.5-lite"} {
+		assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAIVideo}, common.GetEndpointTypesByChannelType(constant.ChannelTypeXai, name))
+	}
 
 	// 2. 专属视频渠道兜底：无论模型名是否已知，均返回 openai-video
 	for _, ch := range []int{
@@ -121,7 +132,13 @@ func TestGetEndpointTypesByChannelTypePriorities(t *testing.T) {
 	wanImageEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeAli, "wan2.7-image-pro")
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, wanImageEndpoints)
 
+	for _, name := range []string{"grok-imagine-image", "grok-imagine-image-pro", "grok-imagine-image-2.0", "grok-2-image-1212"} {
+		assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, common.GetEndpointTypesByChannelType(constant.ChannelTypeXai, name))
+	}
+
 	// 6. 对话模型与多模态对话生图模型（如 Nano Banana 家族）：正常保留双协议/原生协议
+	xaiChatEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeXai, "grok-4.7")
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse}, xaiChatEndpoints)
 	minimaxEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeMiniMax, "minimax-m2.5")
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, minimaxEndpoints)
 

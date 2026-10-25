@@ -31,6 +31,8 @@ var (
 		"flux.1-",
 		"prefix:doubao-seedream-",
 		"prefix:seedream-",
+		"prefix:grok-imagine-image",
+		"prefix:grok-2-image",
 	}
 	OpenAITextModels = []string{
 		"gpt-",
@@ -57,6 +59,7 @@ var (
 		"prefix:i2v-01",
 		"prefix:s2v-01",
 		"prefix:vidu",
+		"prefix:grok-imagine-video",
 	}
 	EmbeddingModels = []string{
 		"prefix:text-embedding-",
