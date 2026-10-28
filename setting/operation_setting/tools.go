@@ -302,6 +302,7 @@ func DeleteToolPriceForTest(name string) {
 const (
 	Gemini25FlashPreviewInputAudioPrice     = 1.00
 	Gemini25FlashProductionInputAudioPrice  = 1.00
+	Gemini25FlashLiteInputAudioPrice        = 0.30
 	Gemini25FlashLitePreviewInputAudioPrice = 0.50
 	Gemini25FlashNativeAudioInputAudioPrice = 3.00
 	Gemini20FlashInputAudioPrice            = 0.70
@@ -309,11 +310,14 @@ const (
 )
 
 func GetGeminiInputAudioPricePerMillionTokens(modelName string) float64 {
-	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-native-audio") {
+	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-native-audio") || strings.HasPrefix(modelName, "gemini-2.5-flash-native-audio") {
 		return Gemini25FlashNativeAudioInputAudioPrice
 	}
 	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-lite") {
 		return Gemini25FlashLitePreviewInputAudioPrice
+	}
+	if strings.HasPrefix(modelName, "gemini-2.5-flash-lite") {
+		return Gemini25FlashLiteInputAudioPrice
 	}
 	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview") {
 		return Gemini25FlashPreviewInputAudioPrice

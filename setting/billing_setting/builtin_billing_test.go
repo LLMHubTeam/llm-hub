@@ -127,8 +127,7 @@ func TestVeo31BuiltinBilling(t *testing.T) {
 	})
 	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
 	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
-	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
-	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+	ratio_setting.InitRatioSettings()
 
 	tests := []struct {
 		model      string
@@ -601,12 +600,13 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 	for _, modelName := range []string{
 		"kimi-k3", "kimi-k2.7-code", "kimi-k2.6",
 		"qwen-max", "qwen-flash", "qwen-long", "qwen3.8-max", "qwen3.8-flash", "qwen3.8-omni-flash", "qwen3.7-max",
-		"doubao-seed-evolving", "doubao-seed-2.1-pro", "doubao-seed-2.1-lite",
-		"glm-5.3", "glm-5.1", "glm-4.7", "glm-5v-turbo",
-		"grok-4.6", "grok-4.5", "grok-4.3", "grok-4.20-0309-reasoning", "grok-4-fast-reasoning",
-		"claude-mythos-5-1", "claude-mythos-5", "claude-sonnet-4-6", "claude-sonnet-5", "claude-sonnet-5.5", "claude-haiku-4.5",
-		"gemini-2.5-pro",
-		"gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5",
+		"qwen3.7-plus", "qwen3.7-flash", "qwen3.6-plus", "qwen3.6-flash", "qwen3.5-plus", "qwen3.5-flash",
+		"doubao-seed-evolving", "doubao-seed-2.1-pro", "doubao-seed-2.1-lite", "doubao-seed-2.0-pro", "doubao-seed-2.0-lite", "doubao-seed-2.0-mini", "doubao-seed-2.0-code", "doubao-seed-character", "doubao-seed-translation",
+		"glm-5.3", "glm-5.3-flashx-legal", "glm-5.1", "glm-4.7", "glm-4.5-air", "glm-5v-turbo", "glm-4.6v", "glm-4.6v-flashx", "glm-4.5v", "glm-4v-plus-0111", "glm-4.1v-thinking-flashx", "embedding-3", "embedding-2",
+		"grok-4.6", "grok-4.5", "grok-4.3", "grok-4.20-0309-reasoning", "grok-4.20-multi-agent-0309", "grok-build-0.1", "grok-4-fast-reasoning",
+		"claude-mythos-5-1", "claude-mythos-5", "claude-sonnet-4-6", "claude-sonnet-4.6", "claude-sonnet-4-5", "claude-sonnet-4.5", "claude-opus-4-5", "claude-opus-4.5", "claude-opus-4.6", "claude-opus-4.7", "claude-opus-4.8", "claude-sonnet-5", "claude-sonnet-5.5", "claude-haiku-4.5",
+		"gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-pro-preview", "gemini-3.1-pro-preview-customtools", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-omni-1.1-flash", "gemini-omni-flash-preview", "gemini-nano-banana-2.1", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image", "gemini-3-pro-image", "gemini-2.5-flash-image", "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-3.5-transcribe", "gemini-3.5-transcribe-live", "gemini-3.5-live-translate-preview", "gemini-3.8-live", "gemini-3.8-live-extended-thinking", "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-embedding-2",
+		"gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.6-cyber", "gpt-5.5", "gpt-5.5-pro", "gpt-5.5-cyber", "gpt-5.4", "gpt-5.4-pro", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.3-codex", "gpt-5.2", "gpt-5.2-pro", "gpt-5.1", "gpt-5-pro", "gpt-5-search-api", "gpt-rosalind-research", "gpt-rosalind-discovery", "chat-latest", "gpt-image-1.5", "chatgpt-image-latest", "gpt-image-1-mini",
 	} {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(modelName), modelName)
 		expr, ok := billing_setting.GetBillingExpr(modelName)
@@ -628,4 +628,61 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		require.NoError(t, err, modelName)
 		assert.Positive(t, res.ActualQuotaAfterGroup, modelName)
 	}
+
+	t.Run("glm-4.7 and glm-4.5-air short_output vs standard vs long_context", func(t *testing.T) {
+		expr, ok := billing_setting.GetBillingExpr("glm-4.7")
+		require.True(t, ok)
+		snap := &billingexpr.BillingSnapshot{ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000}
+
+		shortRes, err := billingexpr.ComputeTieredQuota(snap, billingexpr.TokenParams{P: 1000, C: 100, Len: 1000})
+		require.NoError(t, err)
+		assert.Equal(t, "short_output", shortRes.MatchedTier)
+		assert.Equal(t, 175, shortRes.ActualQuotaAfterGroup)
+
+		stdRes, err := billingexpr.ComputeTieredQuota(snap, billingexpr.TokenParams{P: 1000, C: 200, Len: 1000})
+		require.NoError(t, err)
+		assert.Equal(t, "standard", stdRes.MatchedTier)
+		assert.Equal(t, 363, stdRes.ActualQuotaAfterGroup)
+
+		longRes, err := billingexpr.ComputeTieredQuota(snap, billingexpr.TokenParams{P: 40000, C: 100, Len: 40000})
+		require.NoError(t, err)
+		assert.Equal(t, "long_context", longRes.MatchedTier)
+		assert.Equal(t, 10100, longRes.ActualQuotaAfterGroup)
+	})
+
+	t.Run("qwen-flash and doubao-seed-2.0-pro 3-tier context boundaries", func(t *testing.T) {
+		qwenExpr, ok := billing_setting.GetBillingExpr("qwen-flash")
+		require.True(t, ok)
+		qwenSnap := &billingexpr.BillingSnapshot{ExprString: qwenExpr, ExprHash: billingexpr.ExprHashString(qwenExpr), GroupRatio: 1, QuotaPerUnit: 500000}
+		for _, tc := range []struct {
+			len      float64
+			wantTier string
+		}{
+			{128000, "standard"},
+			{128001, "mid_context"},
+			{256000, "mid_context"},
+			{256001, "long_context"},
+		} {
+			res, err := billingexpr.ComputeTieredQuota(qwenSnap, billingexpr.TokenParams{P: tc.len, C: 1000, Len: tc.len})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTier, res.MatchedTier)
+		}
+
+		doubaoExpr, ok := billing_setting.GetBillingExpr("doubao-seed-2.0-pro")
+		require.True(t, ok)
+		doubaoSnap := &billingexpr.BillingSnapshot{ExprString: doubaoExpr, ExprHash: billingexpr.ExprHashString(doubaoExpr), GroupRatio: 1, QuotaPerUnit: 500000}
+		for _, tc := range []struct {
+			len      float64
+			wantTier string
+		}{
+			{32000, "standard"},
+			{32001, "mid_context"},
+			{128000, "mid_context"},
+			{128001, "long_context"},
+		} {
+			res, err := billingexpr.ComputeTieredQuota(doubaoSnap, billingexpr.TokenParams{P: tc.len, C: 1000, Len: tc.len})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTier, res.MatchedTier)
+		}
+	})
 }
