@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/controller"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/billingexpr"
+	"github.com/QuantumNous/new-api/pkg/jsplugin"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/billing_setting"
@@ -597,37 +598,120 @@ func TestDeepSeekBuiltinBilling(t *testing.T) {
 }
 
 func TestNewBuiltinBillingExpressions(t *testing.T) {
-	for _, modelName := range []string{
-		"kimi-k3", "kimi-k2.7-code", "kimi-k2.6",
-		"qwen-max", "qwen-flash", "qwen-long", "qwen3.8-max", "qwen3.8-flash", "qwen3.8-omni-flash", "qwen3.7-max",
-		"qwen3.7-plus", "qwen3.7-flash", "qwen3.6-plus", "qwen3.6-flash", "qwen3.5-plus", "qwen3.5-flash",
-		"doubao-seed-evolving", "doubao-seed-2.1-pro", "doubao-seed-2.1-lite", "doubao-seed-2.0-pro", "doubao-seed-2.0-lite", "doubao-seed-2.0-mini", "doubao-seed-2.0-code", "doubao-seed-character", "doubao-seed-translation",
-		"glm-5.3", "glm-5.3-flashx-legal", "glm-5.1", "glm-4.7", "glm-4.5-air", "glm-5v-turbo", "glm-4.6v", "glm-4.6v-flashx", "glm-4.5v", "glm-4v-plus-0111", "glm-4.1v-thinking-flashx", "embedding-3", "embedding-2",
-		"grok-4.6", "grok-4.5", "grok-4.3", "grok-4.20-0309-reasoning", "grok-4.20-multi-agent-0309", "grok-build-0.1", "grok-4-fast-reasoning",
-		"claude-mythos-5-1", "claude-mythos-5", "claude-sonnet-4-6", "claude-sonnet-4.6", "claude-sonnet-4-5", "claude-sonnet-4.5", "claude-opus-4-5", "claude-opus-4.5", "claude-opus-4.6", "claude-opus-4.7", "claude-opus-4.8", "claude-sonnet-5", "claude-sonnet-5.5", "claude-haiku-4.5",
-		"gemini-2.5-pro", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-pro-preview", "gemini-3.1-pro-preview-customtools", "gemini-3-flash-preview", "gemini-2.5-flash-lite", "gemini-omni-1.1-flash", "gemini-omni-flash-preview", "gemini-nano-banana-2.1", "gemini-3.1-flash-image", "gemini-3.1-flash-lite-image", "gemini-3-pro-image", "gemini-2.5-flash-image", "gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-3.1-flash-tts-preview", "gemini-3.5-transcribe", "gemini-3.5-transcribe-live", "gemini-3.5-live-translate-preview", "gemini-3.8-live", "gemini-3.8-live-extended-thinking", "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-embedding-2",
-		"gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.6-cyber", "gpt-5.5", "gpt-5.5-pro", "gpt-5.5-cyber", "gpt-5.4", "gpt-5.4-pro", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.3-codex", "gpt-5.2", "gpt-5.2-pro", "gpt-5.1", "gpt-5-pro", "gpt-5-search-api", "gpt-rosalind-research", "gpt-rosalind-discovery", "chat-latest", "gpt-image-1.5", "chatgpt-image-latest", "gpt-image-1-mini",
-	} {
+	generation := jsplugin.DefaultRegistry.Generation()
+	require.NotNil(t, generation)
+	for modelName, expr := range billing_setting.GetBuiltinBillingExprCopy() {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(modelName), modelName)
-		expr, ok := billing_setting.GetBillingExpr(modelName)
+		actual, ok := billing_setting.GetBillingExpr(modelName)
 		require.True(t, ok, modelName)
-		require.NotEmpty(t, expr, modelName)
+		assert.Equal(t, expr, actual, modelName)
 
-		snapshot := &billingexpr.BillingSnapshot{
-			ExprString:   expr,
-			ExprHash:     billingexpr.ExprHashString(expr),
-			GroupRatio:   1,
-			QuotaPerUnit: 500000,
+		if plugins := generation.PluginsByModel(modelName); len(plugins) > 0 {
+			for _, plugin := range plugins {
+				schema, _ := plugin.Meta.UsageForModel(modelName)
+				require.NoError(t, billing_setting.SmokeTestTaskExpr(expr, schema), "%s (%s)", modelName, plugin.Meta.Key)
+			}
+		} else {
+			require.NoError(t, billing_setting.SmokeTestExpr(expr), modelName)
 		}
-		params := billingexpr.TokenParams{
-			P:   1000,
-			C:   500,
-			Len: 1000,
-		}
-		res, err := billingexpr.ComputeTieredQuota(snapshot, params)
-		require.NoError(t, err, modelName)
-		assert.Positive(t, res.ActualQuotaAfterGroup, modelName)
 	}
+
+	t.Run("kimi RMB/8 pricing", func(t *testing.T) {
+		k3Expr, ok := billing_setting.GetBillingExpr("kimi-k3")
+		require.True(t, ok)
+		k3Snap := &billingexpr.BillingSnapshot{ExprString: k3Expr, ExprHash: billingexpr.ExprHashString(k3Expr), GroupRatio: 1, QuotaPerUnit: 500000}
+		usage := &dto.Usage{
+			UsageSemantic:               "anthropic",
+			PromptTokens:                1000,
+			CompletionTokens:            200,
+			ClaudeCacheCreation5mTokens: 400,
+			ClaudeCacheCreation1hTokens: 200,
+			PromptTokensDetails:         dto.InputTokenDetails{CachedTokens: 1000},
+		}
+		params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(k3Expr))
+		res, err := billingexpr.ComputeTieredQuota(k3Snap, params)
+		require.NoError(t, err)
+		// 1000*2.5 + 200*12.5 + 1000*0.25 + 400*2.5 + 200*5 = 7250 ($0.00725) -> 3625 quota
+		assert.Equal(t, 3625, res.ActualQuotaAfterGroup)
+
+		k2Expr, ok := billing_setting.GetBillingExpr("kimi-k2.7-code")
+		require.True(t, ok)
+		k2Snap := &billingexpr.BillingSnapshot{ExprString: k2Expr, ExprHash: billingexpr.ExprHashString(k2Expr), GroupRatio: 1, QuotaPerUnit: 500000}
+		k2Usage := &dto.Usage{
+			PromptTokens:        1000,
+			CompletionTokens:    200,
+			PromptTokensDetails: dto.InputTokenDetails{CachedTokens: 200},
+		}
+		k2Params := service.BuildTieredTokenParams(k2Usage, false, billingexpr.UsedVars(k2Expr))
+		k2Res, err := billingexpr.ComputeTieredQuota(k2Snap, k2Params)
+		require.NoError(t, err)
+		// 800*0.8125 + 200*3.375 + 200*0.1375 = 650 + 675 + 27.5 = 1352.5 ($0.0013525) -> 676 quota
+		assert.Equal(t, 676, k2Res.ActualQuotaAfterGroup)
+	})
+
+	t.Run("gpt 12h cache write pricing", func(t *testing.T) {
+		for _, tc := range []struct {
+			model string
+			quota int
+		}{
+			// 5000 uncached + 4000 cached + 3000 30m-write + 4000 12h-write (total input 16000)
+			{"gpt-6-sol", 19150},   // 5000*2 + 4000*0.2 + 3000*2.5 + 4000*5 = 38300 -> 19150
+			{"gpt-6-luna", 958},    // 38300 * 0.05 = 1915 -> 958
+			{"gpt-6.1-sol", 18950}, // 5000*2 + 4000*0.1 + 3000*2.5 + 4000*5 = 37900 -> 18950
+			{"gpt-5.6-sol", 38300}, // 5000*4 + 4000*0.4 + 3000*5 + 4000*10 = 76600 -> 38300
+		} {
+			expr, ok := billing_setting.GetBillingExpr(tc.model)
+			require.True(t, ok, tc.model)
+			usage := &dto.Usage{
+				PromptTokens: 16000,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens:     4000,
+					CacheWriteTokens: 7000,
+					CacheWriteTokensDetails: &dto.CacheWriteTokenDetails{
+						TTL30mTokens: 3000,
+						TTL12hTokens: 4000,
+					},
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
+			res, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err, tc.model)
+			assert.Equal(t, tc.quota, res.ActualQuotaAfterGroup, tc.model)
+		}
+	})
+
+	t.Run("task plugin builtin expressions", func(t *testing.T) {
+		for _, tc := range []struct {
+			model     string
+			facts     map[string]any
+			wantTier  string
+			wantQuota int
+		}{
+			{"qwen-image-3.0-pro", map[string]any{"output_image_type": "qima_output_1k", "image_count": float64(2), "input_image_count": float64(1)}, "1k", 32500},
+			{"qwen-image-3.0-pro", map[string]any{"output_image_type": "qima_output_2k", "image_count": float64(2), "input_image_count": float64(1)}, "2k", 63750},
+			{"z-image-turbo", map[string]any{"prompt_extend": false, "image_count": float64(2)}, "standard", 12500},
+			{"z-image-turbo", map[string]any{"prompt_extend": true, "image_count": float64(2)}, "prompt_extend", 25000},
+			{"wan2.6-i2v-flash", map[string]any{"audio": true, "resolution": "1080P", "seconds": float64(5)}, "1080p_audio", 156250},
+			{"wan2.6-i2v-flash", map[string]any{"audio": false, "resolution": "720P", "seconds": float64(5)}, "720p_silent", 46875},
+			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": false, "images_up_to_1_5k": float64(0), "images_above_1_5k": float64(1), "input_images": float64(3)}, "standard", 40000},
+			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 56250},
+		} {
+			expr, ok := billing_setting.GetBillingExpr(tc.model)
+			require.True(t, ok, tc.model)
+			res, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
+				ExprString:       expr,
+				ExprHash:         billingexpr.ExprHashString(expr),
+				GroupRatio:       1,
+				QuotaPerUnit:     500000,
+				TaskUsageBilling: true,
+			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: tc.facts})
+			require.NoError(t, err, tc.model)
+			assert.Equal(t, tc.wantTier, res.MatchedTier, tc.model)
+			assert.Equal(t, tc.wantQuota, res.ActualQuotaAfterGroup, tc.model)
+		}
+	})
 
 	t.Run("glm-4.7 and glm-4.5-air short_output vs standard vs long_context", func(t *testing.T) {
 		expr, ok := billing_setting.GetBillingExpr("glm-4.7")
