@@ -107,13 +107,16 @@ type TaskArtifactProvider interface {
 }
 
 type TaskContentRequest struct {
-	URL             string
-	Method          string
-	Headers         map[string]string
-	Body            []byte
-	Credentialless  bool
-	Base64JSONPaths [][]string
-	MediaType       string
+	URL            string
+	Method         string
+	Headers        map[string]string
+	Body           []byte
+	Credentialless bool
+	// ContentPath, when set, locates the artifact's bytes as a base64 string
+	// in the JSON reply instead of the reply being the artifact; MimeType is
+	// then its media type.
+	ContentPath []any
+	MimeType    string
 }
 
 type TaskContentRequestProvider interface {

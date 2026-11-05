@@ -30,3 +30,21 @@ func RelayPanicRecover() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// PanicRecover is the server-wide panic recovery. Gin logs the panic stack
+// through common.ErrorLogWriter so it reaches the current log file.
+func PanicRecover() gin.HandlerFunc {
+	return gin.CustomRecoveryWithWriter(common.ErrorLogWriter, func(c *gin.Context, err any) {
+		common.SysLog(common.LogText("panic detected: %v", err))
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": gin.H{
+				// [LLM Hub BEGIN: panic 响应不回显内部错误内容] -- LLM Hub
+				// 原上游代码:
+				// "message": fmt.Sprintf("Panic detected, error: %v. Please submit a issue here: https://github.com/Calcium-Ion/new-api", err),
+				"message": "Internal server error, please contact administrator or support.",
+				// [LLM Hub END: panic 响应不回显内部错误内容] -- LLM Hub
+				"type": "llm_hub_panic", // -- LLM Hub
+			},
+		})
+	})
+}

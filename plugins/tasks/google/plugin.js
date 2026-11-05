@@ -7,7 +7,7 @@ export const meta = {
     en: "Google Veo video generation on the Gemini API (text-to-video and image-to-video)",
     zh: "Google Veo 视频生成（文生视频、图生视频），Gemini API 版本",
   },
-  version: "1.1.0",
+  version: "1.2.0",
   author: { name: "QuantumNous" },
   channelTypes: [24],
   models: [
@@ -75,9 +75,11 @@ export const meta = {
   // New API gateway. The model segment carries the method,
   // models/{model}:predictLongRunning, and the operation it returns is named
   // after the gateway task.
+  // The gateway also serves each route under /google.
   routes: [
-    { method: "POST", path: "/google/v1beta/models/:model", type: "submit", decode: "predictLongRunning", render: "operation" },
-    { method: "GET", path: "/google/v1beta/models/:model/operations/:task_id", type: "query", render: "operation" },
+    // The host's Gemini relay hands :predictLongRunning to this route.
+    { method: "POST", path: "/v1beta/models/:model", type: "submit", decode: "predictLongRunning", render: "operation" },
+    { method: "GET", path: "/v1beta/models/:model/operations/:task_id", type: "query", render: "operation" },
   ],
   protocols: [{ name: "openai_responses", supports: ["stream", "sync", "background"] }, "openai_video"],
 };
@@ -91,8 +93,8 @@ function plainObject(value) {
 }
 
 // On a New API channel the same plugin answers on another gateway, which
-// serves the Gemini API wire format on the prefixed native routes and takes
-// its own token as a Bearer header.
+// serves the Gemini API wire format under /google, the form every gateway
+// release serves, and takes its own token as a Bearer header.
 function viaGateway(ctx) {
   return Boolean(ctx.upstream && ctx.upstream.kind === "new_api");
 }
@@ -305,7 +307,7 @@ export function parseSubmitResponse(ctx, resp) {
       return result;
     }
     // [LLM Hub END: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
-    const videos = ((body.response || {}).generateVideoResponse || {}).generatedVideos || [];
+    const videos = ((body.response || {}).generateVideoResponse || {}).generatedSamples || [];
     const uri = videos.length && videos[0].video ? videos[0].video.uri || "" : "";
     result.immediate = { taskId: result.taskId, status: "SUCCESS", progress: "100%", remoteUrl: uri };
   }
@@ -351,7 +353,7 @@ export function parseTaskResult(ctx, body) {
     return { status: "FAILURE", progress: "100%", reason: reason };
   }
   // [LLM Hub END: 识别 Google RAI 媒体安全拦截并触发任务失败] -- LLM Hub
-  const videos = ((body.response || {}).generateVideoResponse || {}).generatedVideos || [];
+  const videos = ((body.response || {}).generateVideoResponse || {}).generatedSamples || [];
   const uri = videos.length && videos[0].video ? videos[0].video.uri || "" : "";
   return { taskId: utils.base64URL(body.name || ""), status: "SUCCESS", progress: "100%", remoteUrl: uri };
 }
@@ -362,8 +364,10 @@ function artifactData(ctx) {
   return data;
 }
 
+// The REST operation lists its videos in generatedSamples; generatedVideos is
+// only the name the SDKs give them after converting the response.
 function artifactVideoURL(ctx) {
-  const videos = ((artifactData(ctx).response || {}).generateVideoResponse || {}).generatedVideos || [];
+  const videos = ((artifactData(ctx).response || {}).generateVideoResponse || {}).generatedSamples || [];
   return videos.length && videos[0].video ? String(videos[0].video.uri || "").trim() : "";
 }
 
