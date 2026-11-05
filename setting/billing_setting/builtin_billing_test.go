@@ -769,4 +769,61 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			assert.Equal(t, tc.wantTier, res.MatchedTier)
 		}
 	})
+
+	t.Run("MiniMax models pricing and context boundaries", func(t *testing.T) {
+		// 1. MiniMax-M3.1-Flash: p: $0.125, c: $0.50, cr: $0.0125
+		m31Expr, ok := billing_setting.GetBillingExpr("MiniMax-M3.1-Flash")
+		require.True(t, ok)
+		m31Snap := &billingexpr.BillingSnapshot{ExprString: m31Expr, ExprHash: billingexpr.ExprHashString(m31Expr), GroupRatio: 1, QuotaPerUnit: 500000}
+		// 100k input ($0.0125 = 6250 quota), 10k output ($0.005 = 2500 quota), 50k cached ($0.000625 = 312.5 -> 313 quota)
+		// Total cost: 0.125 * 0.1 + 0.5 * 0.01 + 0.0125 * 0.05 = 0.0125 + 0.005 + 0.000625 = $0.018125 -> Quota = 9062.5 -> 9063
+		m31Res, err := billingexpr.ComputeTieredQuota(m31Snap, billingexpr.TokenParams{P: 100000, C: 10000, CR: 50000, Len: 100000})
+		require.NoError(t, err)
+		assert.Equal(t, "base", m31Res.MatchedTier)
+		assert.Equal(t, 9063, m31Res.ActualQuotaAfterGroup)
+
+		// 2. MiniMax-M3: <=512k standard (p 0.2625, c 1.05, cr 0.0525); >512k long_context (p 0.525, c 2.1, cr 0.105)
+		m3Expr, ok := billing_setting.GetBillingExpr("MiniMax-M3")
+		require.True(t, ok)
+		m3Snap := &billingexpr.BillingSnapshot{ExprString: m3Expr, ExprHash: billingexpr.ExprHashString(m3Expr), GroupRatio: 1, QuotaPerUnit: 500000}
+		stdRes, err := billingexpr.ComputeTieredQuota(m3Snap, billingexpr.TokenParams{P: 512000, C: 1000, Len: 512000})
+		require.NoError(t, err)
+		assert.Equal(t, "standard", stdRes.MatchedTier)
+
+		longRes, err := billingexpr.ComputeTieredQuota(m3Snap, billingexpr.TokenParams{P: 512001, C: 1000, Len: 512001})
+		require.NoError(t, err)
+		assert.Equal(t, "long_context", longRes.MatchedTier)
+
+		// 3. image-01: fixed 0.003125 USD/image = 1562.5 quota/image
+		imageExpr, ok := billing_setting.GetBillingExpr("image-01")
+		require.True(t, ok)
+		count := 2
+		cost, _, err := billingexpr.RunExprWithRequest(imageExpr, billingexpr.TokenParams{}, billingexpr.RequestInput{ImageCount: &count})
+		require.NoError(t, err)
+		assert.Equal(t, 0.00625, cost)
+
+		// 4. MiniMax-H3 video task: 2K vs 768P with input media
+		h3Expr, ok := billing_setting.GetBillingExpr("MiniMax-H3")
+		require.True(t, ok)
+		h3Snap := &billingexpr.BillingSnapshot{
+			ExprString:       h3Expr,
+			ExprHash:         billingexpr.ExprHashString(h3Expr),
+			GroupRatio:       1,
+			QuotaPerUnit:     500000,
+			TaskUsageBilling: true,
+		}
+		// 2K 5s with 7 images (2 billable @ $0.025 = $0.05) and 10s input video (@ $0.10/s = $1.00)
+		// 5s output * $0.10/s = $0.50. Total = $1.55 -> Quota = 1.55 * 500000 = 775000
+		h3Res, err := billingexpr.ComputeTieredQuotaWithRequest(h3Snap, billingexpr.TokenParams{}, billingexpr.RequestInput{
+			Usage: map[string]any{
+				"resolution":          "2K",
+				"seconds":             5,
+				"input_images":        7,
+				"input_video_seconds": 10,
+			},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, "2k", h3Res.MatchedTier)
+		assert.Equal(t, 775000, h3Res.ActualQuotaAfterGroup)
+	})
 }

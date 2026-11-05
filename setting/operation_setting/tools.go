@@ -83,6 +83,8 @@ func seedHardcodedToolPrices(prices map[string]float64) {
 	prices["search_strategy_agent_max"] = 4
 	prices["bing_web_search"] = 14
 	prices["web_search:grok*"] = 5
+	prices["web_search:MiniMax*"] = 3.75
+	prices["web_search:minimax*"] = 3.75
 	prices["x_search_posts"] = 5
 	prices["x_search_profiles"] = 10
 

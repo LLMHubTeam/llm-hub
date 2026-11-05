@@ -311,11 +311,21 @@ var builtinBillingExpr = map[string]string{
 	"doubao-seedance-2-0-mini-260615":  `u("video_input") == "video" ? tier("video", u("tokens") * 1.75 / 1000000) : tier("standard", u("tokens") * 2.875 / 1000000)`,
 	"doubao-seedance-1-0-pro-250528":   `tier("standard", u("tokens") * 1.875 / 1000000)`,
 	"doubao-seedream-5-0-pro-260628":   `u("layer_decomposition") ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + max(u("input_images") - 1, 0) * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + max(u("input_images") - 1, 0) * 0.0025)`,
+	"doubao-seedream-5.0-pro":          `u("layer_decomposition") ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + max(u("input_images") - 1, 0) * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + max(u("input_images") - 1, 0) * 0.0025)`,
+	"doubao-seedream-5-0-pro":          `u("layer_decomposition") ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + max(u("input_images") - 1, 0) * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + max(u("input_images") - 1, 0) * 0.0025)`,
 	"doubao-seedream-5-0-flash-260915": `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
+	"doubao-seedream-5.0-flash":        `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
+	"doubao-seedream-5-0-flash":        `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
 	"doubao-seedream-5-0-lite-260128":  `tier("standard", u("images_above_1_5k") * 0.0275)`,
 	"doubao-seedream-5-0-260128":       `tier("standard", u("images_above_1_5k") * 0.0275)`,
+	"doubao-seedream-5.0-lite":         `tier("standard", u("images_above_1_5k") * 0.0275)`,
+	"doubao-seedream-5-0-lite":         `tier("standard", u("images_above_1_5k") * 0.0275)`,
 	"doubao-seedream-4-5-251128":       `tier("standard", u("images_above_1_5k") * 0.03125)`,
+	"doubao-seedream-4.5":              `tier("standard", u("images_above_1_5k") * 0.03125)`,
+	"doubao-seedream-4-5":              `tier("standard", u("images_above_1_5k") * 0.03125)`,
 	"doubao-seedream-4-0-250828":       `tier("standard", u("images_up_to_1_5k") * 0.025 + u("images_above_1_5k") * 0.025)`,
+	"doubao-seedream-4.0":              `tier("standard", u("images_up_to_1_5k") * 0.025 + u("images_above_1_5k") * 0.025)`,
+	"doubao-seedream-4-0":              `tier("standard", u("images_up_to_1_5k") * 0.025 + u("images_above_1_5k") * 0.025)`,
 	// [LLM Hub END: Volcengine Doubao 官方定价表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Zhipu GLM 官方定价表达式] -- LLM Hub
@@ -365,4 +375,55 @@ var builtinBillingExpr = map[string]string{
 	// requests each, the same pricing page. The calls carry no tokens.
 	constant.DeepSeekSearchModel: `tier("request", fixed(0.00075))`,
 	constant.DeepSeekFetchModel:  `tier("request", fixed(0.00075))`,
+
+	// [LLM Hub BEGIN: MiniMax 官方定价表达式] -- LLM Hub
+	// https://platform.minimaxi.com/docs/pricing/overview (汇率 1 USD = 8 RMB)
+	// MiniMax-M3.1-Flash: 输入 1.00元/M ($0.125), 输出 4.00元/M ($0.50), 缓存读取 0.10元/M ($0.0125)
+	"MiniMax-M3.1-Flash": `tier("base", p * 0.125 + c * 0.5 + cr * 0.0125)`,
+	"minimax-m3.1-flash": `tier("base", p * 0.125 + c * 0.5 + cr * 0.0125)`,
+
+	// MiniMax-M3 (标准五折): <=512k 输入 2.10元/M ($0.2625), 输出 8.40元/M ($1.05), 缓存读取 0.42元/M ($0.0525)
+	// >512k 输入 4.20元/M ($0.525), 输出 16.80元/M ($2.10), 缓存读取 0.84元/M ($0.105)
+	"MiniMax-M3": `len <= 512000 ? tier("standard", p * 0.2625 + c * 1.05 + cr * 0.0525) : tier("long_context", p * 0.525 + c * 2.1 + cr * 0.105)`,
+	"minimax-m3": `len <= 512000 ? tier("standard", p * 0.2625 + c * 1.05 + cr * 0.0525) : tier("long_context", p * 0.525 + c * 2.1 + cr * 0.105)`,
+
+	// MiniMax-H3-Context-IR: 输入 5.80元/M ($0.725), 输出 23.00元/M ($2.875)
+	"MiniMax-H3-Context-IR": `tier("base", p * 0.725 + c * 2.875)`,
+	"minimax-h3-context-ir": `tier("base", p * 0.725 + c * 2.875)`,
+
+	// 图像模型 (image-01 / image-01-live): 0.025元/张 ($0.003125/张)
+	"image-01":      `tier("image", fixed(0.003125)) * image_count`,
+	"image-01-live": `tier("image", fixed(0.003125)) * image_count`,
+
+	// 语音合成模型 (按字符/Tokens计费)
+	// speech-2.8-hd / speech-2.6-hd / speech-02-hd: 3.50元/万字符 = 350元/M字符 ($43.75/M)
+	"speech-2.8-hd":         `tier("base", p * 43.75)`,
+	"speech-2.6-hd":         `tier("base", p * 43.75)`,
+	"speech-02-hd":          `tier("base", p * 43.75)`,
+	"speech-01-hd":          `tier("base", p * 43.75)`,
+	"speech-2.5-hd-preview": `tier("base", p * 43.75)`,
+	// speech-2.8-turbo / speech-2.6-turbo / speech-02-turbo: 2.00元/万字符 = 200元/M字符 ($25.00/M)
+	"speech-2.8-turbo":         `tier("base", p * 25)`,
+	"speech-2.6-turbo":         `tier("base", p * 25)`,
+	"speech-02-turbo":          `tier("base", p * 25)`,
+	"speech-01-turbo":          `tier("base", p * 25)`,
+	"speech-2.5-turbo-preview": `tier("base", p * 25)`,
+
+	// 视频生成模型 (Hailuo 任务插件)
+	// MiniMax-H3: 2K 输出 0.80元/s ($0.10), 输入视频 0.80元/s ($0.10); 768P 输出 0.50元/s ($0.0625), 输入视频 0.50元/s ($0.0625); 输入图片超5张后 0.20元/张 ($0.025)
+	"MiniMax-H3": `u("resolution") == "2K" ? tier("2k", u("seconds") * 0.1 + u("input_video_seconds") * 0.1 + max(u("input_images") - 5, 0) * 0.025) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.0625 + max(u("input_images") - 5, 0) * 0.025)`,
+	// MiniMax-H3-Highspeed: 768P 输出 0.40元/s ($0.05), 输入视频 0.40元/s ($0.05); 480P 输出 0.26元/s ($0.0325), 输入视频 0.26元/s ($0.0325); 输入图片超5张后 0.20元/张 ($0.025)
+	"MiniMax-H3-Highspeed": `u("resolution") == "768P" ? tier("768p", u("seconds") * 0.05 + u("input_video_seconds") * 0.05 + max(u("input_images") - 5, 0) * 0.025) : tier("480p", u("seconds") * 0.0325 + u("input_video_seconds") * 0.0325 + max(u("input_images") - 5, 0) * 0.025)`,
+	// MiniMax-H3-Lite: 768P 输出 0.26元/s ($0.0325), 输入视频 0.26元/s ($0.0325); 480P 输出 0.16元/s ($0.02), 输入视频 0.16元/s ($0.02); 输入图片超5张后 0.13元/张 ($0.01625)
+	"MiniMax-H3-Lite": `u("resolution") == "768P" ? tier("768p", u("seconds") * 0.0325 + u("input_video_seconds") * 0.0325 + max(u("input_images") - 5, 0) * 0.01625) : tier("480p", u("seconds") * 0.02 + u("input_video_seconds") * 0.02 + max(u("input_images") - 5, 0) * 0.01625)`,
+	// MiniMax-Hailuo-2.3 & 2.3-Fast: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s)
+	"MiniMax-Hailuo-2.3":      `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
+	"MiniMax-Hailuo-2.3-Fast": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
+	// MiniMax-Hailuo-02: 1080P $0.072917/s; 768P $0.041667/s; 512P 6s 0.60元 ($0.075/6s = $0.0125/s)
+	"MiniMax-Hailuo-02": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : tier("768p", u("seconds") * 0.041667)`,
+
+	// MCP 视觉工具接口 (API-vlm): 0.025元/次 ($0.003125/次)
+	"API-vlm": `tier("request", fixed(0.003125))`,
+	"api-vlm": `tier("request", fixed(0.003125))`,
+	// [LLM Hub END: MiniMax 官方定价表达式] -- LLM Hub
 }
