@@ -99,6 +99,25 @@ const IMAGE_MODELS = {
     fastPromptMode: true,
   },
 };
+// [LLM Hub BEGIN: 豆包 Seedream 别名模型声明] -- LLM Hub
+// Undated names that clients send through a channel's model mapping. Volcengine
+// rolls the dated IDs, so each alias stays declared with the capabilities of its
+// current dated model: it keeps routing, usage schema and built-in pricing
+// working when the mapping moves to a newer ID that is not declared yet.
+const IMAGE_MODEL_ALIASES = {
+  "doubao-seedream-5.0-pro": "doubao-seedream-5-0-pro-260628",
+  "doubao-seedream-5-0-pro": "doubao-seedream-5-0-pro-260628",
+  "doubao-seedream-5.0-flash": "doubao-seedream-5-0-flash-260915",
+  "doubao-seedream-5-0-flash": "doubao-seedream-5-0-flash-260915",
+  "doubao-seedream-5.0-lite": "doubao-seedream-5-0-lite-260128",
+  "doubao-seedream-5-0-lite": "doubao-seedream-5-0-lite-260128",
+  "doubao-seedream-4.5": "doubao-seedream-4-5-251128",
+  "doubao-seedream-4-5": "doubao-seedream-4-5-251128",
+  "doubao-seedream-4.0": "doubao-seedream-4-0-250828",
+  "doubao-seedream-4-0": "doubao-seedream-4-0-250828",
+};
+for (const alias of Object.keys(IMAGE_MODEL_ALIASES)) IMAGE_MODELS[alias] = IMAGE_MODELS[IMAGE_MODEL_ALIASES[alias]];
+// [LLM Hub END: 豆包 Seedream 别名模型声明] -- LLM Hub
 const IMAGE_RESOLUTIONS = ["1K", "1.5K", "2K", "3K", "4K"];
 // Square pixel area of each preset, used only for the submit-time tier estimate.
 const IMAGE_PRESET_PIXELS = { "1K": 1048576, "1.5K": 2359296, "2K": 4194304, "3K": 9437184, "4K": 16777216 };
@@ -303,7 +322,7 @@ export const meta = {
     en: "Volcengine Doubao Seedance video generation and Seedream image generation",
     zh: "火山引擎豆包 Seedance 视频生成与 Seedream 图片生成",
   },
-  version: "1.4.0",
+  version: "1.4.1",
   author: { name: "QuantumNous" },
   channelTypes: [54, 45], // VolcEngine-type channels serve Ark video models with the same wire format
   models: Object.keys(VIDEO_MODELS).concat(Object.keys(IMAGE_MODELS)),

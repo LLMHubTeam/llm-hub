@@ -1224,3 +1224,30 @@ func TestDoubaoNativeOfficialBodies(t *testing.T) {
 		require.ErrorContains(t, err, "AuthenticationError: the API key is invalid")
 	})
 }
+
+func TestDoubaoImageAliasesShareTheirTargetsUsageSchema(t *testing.T) {
+	registry, _ := newDoubaoPlugin(t)
+	generation := registry.Generation()
+	for alias, target := range map[string]string{
+		"doubao-seedream-5.0-pro":   "doubao-seedream-5-0-pro-260628",
+		"doubao-seedream-5-0-pro":   "doubao-seedream-5-0-pro-260628",
+		"doubao-seedream-5.0-flash": "doubao-seedream-5-0-flash-260915",
+		"doubao-seedream-5-0-flash": "doubao-seedream-5-0-flash-260915",
+		"doubao-seedream-5.0-lite":  "doubao-seedream-5-0-lite-260128",
+		"doubao-seedream-5-0-lite":  "doubao-seedream-5-0-lite-260128",
+		"doubao-seedream-4.5":       "doubao-seedream-4-5-251128",
+		"doubao-seedream-4-5":       "doubao-seedream-4-5-251128",
+		"doubao-seedream-4.0":       "doubao-seedream-4-0-250828",
+		"doubao-seedream-4-0":       "doubao-seedream-4-0-250828",
+	} {
+		t.Run(alias, func(t *testing.T) {
+			plugins := generation.PluginsByModel(alias)
+			require.Len(t, plugins, 1)
+			require.Equal(t, "doubao", plugins[0].Meta.Key)
+			aliasSchema, _ := plugins[0].Meta.UsageForModel(alias)
+			targetSchema, _ := plugins[0].Meta.UsageForModel(target)
+			require.NotEmpty(t, aliasSchema)
+			assert.Equal(t, targetSchema, aliasSchema)
+		})
+	}
+}
