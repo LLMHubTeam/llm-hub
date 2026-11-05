@@ -48,10 +48,7 @@ export const meta = {
   ],
   usageProfiles: [
     {
-      models: [
-        "veo-3.1-lite-generate-001",
-        "veo-3.1-lite-generate-preview",
-      ],
+      models: ["veo-3.1-lite-generate-001", "veo-3.1-lite-generate-preview"],
       schema: {
         seconds: {
           type: "number",

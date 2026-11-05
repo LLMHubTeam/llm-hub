@@ -800,7 +800,7 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		count := 2
 		cost, _, err := billingexpr.RunExprWithRequest(imageExpr, billingexpr.TokenParams{}, billingexpr.RequestInput{ImageCount: &count})
 		require.NoError(t, err)
-		assert.Equal(t, 0.00625, cost)
+		assert.Equal(t, 6250.0, cost) // 2 images * $0.003125, in expression cost units (USD * 1e6)
 
 		// 4. MiniMax-H3 video task: 2K vs 768P with input media
 		h3Expr, ok := billing_setting.GetBillingExpr("MiniMax-H3")
@@ -817,9 +817,9 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		h3Res, err := billingexpr.ComputeTieredQuotaWithRequest(h3Snap, billingexpr.TokenParams{}, billingexpr.RequestInput{
 			Usage: map[string]any{
 				"resolution":          "2K",
-				"seconds":             5,
-				"input_images":        7,
-				"input_video_seconds": 10,
+				"seconds":             float64(5),
+				"input_images":        float64(7),
+				"input_video_seconds": float64(10),
 			},
 		})
 		require.NoError(t, err)
