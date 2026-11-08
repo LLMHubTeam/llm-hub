@@ -7,7 +7,7 @@ export const meta = {
     en: "Google Veo video generation on the Gemini API (text-to-video and image-to-video)",
     zh: "Google Veo 视频生成（文生视频、图生视频），Gemini API 版本",
   },
-  version: "1.2.1",
+  version: "1.2.0",
   author: { name: "QuantumNous" },
   channelTypes: [24],
   models: [
@@ -39,18 +39,12 @@ export const meta = {
       enumLabels: { "720p": { en: "720p", zh: "720p" }, "1080p": { en: "1080p", zh: "1080p" }, "4k": { en: "4k", zh: "4k" } },
       description: { en: "Output video resolution", zh: "输出视频分辨率" },
     },
-    // The Gemini API always generates audio; the fact keeps the schema equal to vertex-ai's,
-    // whose built-in Veo prices are shared and distinguish video-only output.
-    generate_audio: {
-      type: "boolean",
-      description: { en: "Whether audio is generated", zh: "是否生成音频" },
-    },
   },
   usageExamples: [
-    { label: "8s × 720p", facts: { seconds: 8, resolution: "720p", generate_audio: true } },
-    { label: "8s × 1080p", facts: { seconds: 8, resolution: "1080p", generate_audio: true } },
-    { label: "8s × 4k", facts: { seconds: 8, resolution: "4k", generate_audio: true } },
-    { label: "4s × 720p", facts: { seconds: 4, resolution: "720p", generate_audio: true } },
+    { label: "8s × 720p", facts: { seconds: 8, resolution: "720p" } },
+    { label: "8s × 1080p", facts: { seconds: 8, resolution: "1080p" } },
+    { label: "8s × 4k", facts: { seconds: 8, resolution: "4k" } },
+    { label: "4s × 720p", facts: { seconds: 4, resolution: "720p" } },
   ],
   usageProfiles: [
     {
@@ -66,15 +60,11 @@ export const meta = {
           enumLabels: { "720p": { en: "720p", zh: "720p" }, "1080p": { en: "1080p", zh: "1080p" } },
           description: { en: "Output video resolution", zh: "输出视频分辨率" },
         },
-        generate_audio: {
-          type: "boolean",
-          description: { en: "Whether audio is generated", zh: "是否生成音频" },
-        },
       },
       examples: [
-        { label: "8s × 720p", facts: { seconds: 8, resolution: "720p", generate_audio: true } },
-        { label: "8s × 1080p", facts: { seconds: 8, resolution: "1080p", generate_audio: true } },
-        { label: "4s × 720p", facts: { seconds: 4, resolution: "720p", generate_audio: true } },
+        { label: "8s × 720p", facts: { seconds: 8, resolution: "720p" } },
+        { label: "8s × 1080p", facts: { seconds: 8, resolution: "1080p" } },
+        { label: "4s × 720p", facts: { seconds: 4, resolution: "720p" } },
       ],
     },
   ],
@@ -328,7 +318,7 @@ export function extractUsage(ctx) {
   if (!Number.isFinite(seconds) || seconds <= 0) seconds = 8;
   if (seconds > 3600) seconds = 3600;
   const resolution = String(metadata.resolution || resolutionForSize(req.size) || "720p").toLowerCase();
-  return { seconds: seconds, resolution: resolution, generate_audio: true };
+  return { seconds: seconds, resolution: resolution };
 }
 
 export function extractUsageOnComplete() {

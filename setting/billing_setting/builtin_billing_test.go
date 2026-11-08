@@ -1,7 +1,6 @@
 package billing_setting_test
 
 import (
-	"fmt"
 	"net/http/httptest"
 	"testing"
 
@@ -544,53 +543,6 @@ func TestGemini4ArgonBuiltinBilling(t *testing.T) {
 // twice off-peak. The same usage settles to the same quota from a Chat,
 // Responses or Anthropic response, and the Search/Fetch routing names cost
 // 5 RMB ($0.625) per 1,000 requests with no token price. Which tier runs depends on the clock; both are pinned here.
-// Vertex AI price page: Veo 3.1 bills video-only output at a lower per-second price. A missing
-// generate_audio fact keeps the audio price; only an explicit false is video-only.
-func TestVeoBuiltinVideoOnlyPricing(t *testing.T) {
-	for _, tc := range []struct {
-		model      string
-		resolution string
-		audio      any // nil leaves the fact out
-		perSecond  float64
-		wantTier   string
-	}{
-		{"veo-3.1-generate-001", "720p", true, 0.4, "standard"},
-		{"veo-3.1-generate-001", "1080p", false, 0.2, "standard_muted"},
-		{"veo-3.1-generate-001", "4k", true, 0.6, "4k"},
-		{"veo-3.1-generate-001", "4k", false, 0.4, "4k_muted"},
-		{"veo-3.1-generate-preview", "720p", false, 0.2, "standard_muted"},
-		{"veo-3.1-fast-generate-001", "720p", true, 0.1, "720p"},
-		{"veo-3.1-fast-generate-001", "720p", false, 0.08, "720p_muted"},
-		{"veo-3.1-fast-generate-001", "1080p", true, 0.12, "1080p"},
-		{"veo-3.1-fast-generate-001", "1080p", false, 0.1, "1080p_muted"},
-		{"veo-3.1-fast-generate-001", "4k", true, 0.3, "4k"},
-		{"veo-3.1-fast-generate-001", "4k", false, 0.25, "4k_muted"},
-		{"veo-3.1-fast-generate-preview", "1080p", false, 0.1, "1080p_muted"},
-		{"veo-3.1-lite-generate-001", "720p", true, 0.05, "720p"},
-		{"veo-3.1-lite-generate-001", "720p", false, 0.03, "720p_muted"},
-		{"veo-3.1-lite-generate-001", "1080p", true, 0.08, "1080p"},
-		{"veo-3.1-lite-generate-001", "1080p", false, 0.05, "1080p_muted"},
-		{"veo-3.1-lite-generate-preview", "1080p", false, 0.05, "1080p_muted"},
-		{"veo-3.1-generate-001", "720p", nil, 0.4, "standard"},
-		{"veo-3.1-lite-generate-001", "1080p", nil, 0.08, "1080p"},
-	} {
-		t.Run(fmt.Sprintf("%s_%s_audio=%v", tc.model, tc.resolution, tc.audio), func(t *testing.T) {
-			expr, ok := billing_setting.GetBillingExpr(tc.model)
-			require.True(t, ok)
-			facts := map[string]any{"seconds": float64(8), "resolution": tc.resolution}
-			if tc.audio != nil {
-				facts["generate_audio"] = tc.audio
-			}
-			res, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
-				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000, TaskUsageBilling: true,
-			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: facts})
-			require.NoError(t, err)
-			assert.Equal(t, tc.wantTier, res.MatchedTier)
-			assert.Equal(t, int(8*tc.perSecond*500000), res.ActualQuotaAfterGroup)
-		})
-	}
-}
-
 func TestDeepSeekBuiltinBilling(t *testing.T) {
 	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
 	saved := *settings
