@@ -38,7 +38,7 @@ func TestGoogleResponsesProtocol(t *testing.T) {
 			"size":     "1280x720",
 			"metadata": map[string]any{},
 		},
-		wantUsageKeys:  []string{"resolution", "seconds"},
+		wantUsageKeys:  []string{"generate_audio", "resolution", "seconds"},
 		wantVendorName: "gemini",
 	})
 }

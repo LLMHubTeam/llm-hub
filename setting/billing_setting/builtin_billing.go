@@ -70,18 +70,20 @@ var builtinBillingExpr = map[string]string{
 	"gpt-4o-transcribe-diarize": `tier("standard", p * 2.5 + ai * 2.5 + c * 10)`,
 
 	// [LLM Hub BEGIN: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
-	// https://ai.google.dev/gemini-api/docs/pricing#veo-3.1
-	// Google Veo 3.1 Standard: 720p/1080p $0.40/s, 4k $0.60/s
-	"veo-3.1-generate-001":     `u("resolution") == "4k" ? tier("4k", u("seconds") * 0.6) : tier("standard", u("seconds") * 0.4)`,
-	"veo-3.1-generate-preview": `u("resolution") == "4k" ? tier("4k", u("seconds") * 0.6) : tier("standard", u("seconds") * 0.4)`,
+	// Vertex AI (cloud.google.com Agent Platform pricing), per second of video. generate_audio is
+	// reported by the vertex-ai and google plugins; only an explicit false bills the video-only
+	// price, so a missing fact keeps the audio price.
+	// Veo 3.1: audio 720p/1080p $0.40, 4k $0.60; video-only $0.20, 4k $0.40
+	"veo-3.1-generate-001":     `u("resolution") == "4k" && u("generate_audio") == false ? tier("4k_muted", u("seconds") * 0.4) : u("resolution") == "4k" ? tier("4k", u("seconds") * 0.6) : u("generate_audio") == false ? tier("standard_muted", u("seconds") * 0.2) : tier("standard", u("seconds") * 0.4)`,
+	"veo-3.1-generate-preview": `u("resolution") == "4k" && u("generate_audio") == false ? tier("4k_muted", u("seconds") * 0.4) : u("resolution") == "4k" ? tier("4k", u("seconds") * 0.6) : u("generate_audio") == false ? tier("standard_muted", u("seconds") * 0.2) : tier("standard", u("seconds") * 0.4)`,
 
-	// Google Veo 3.1 Fast: 720p $0.10/s, 1080p $0.12/s, 4k $0.30/s
-	"veo-3.1-fast-generate-001":     `u("resolution") == "4k" ? tier("4k", u("seconds") * 0.3) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.12) : tier("720p", u("seconds") * 0.1)`,
-	"veo-3.1-fast-generate-preview": `u("resolution") == "4k" ? tier("4k", u("seconds") * 0.3) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.12) : tier("720p", u("seconds") * 0.1)`,
+	// Veo 3.1 Fast: audio 720p $0.10, 1080p $0.12, 4k $0.30; video-only $0.08, $0.10, $0.25
+	"veo-3.1-fast-generate-001":     `u("resolution") == "4k" && u("generate_audio") == false ? tier("4k_muted", u("seconds") * 0.25) : u("resolution") == "4k" ? tier("4k", u("seconds") * 0.3) : u("resolution") == "1080p" && u("generate_audio") == false ? tier("1080p_muted", u("seconds") * 0.1) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.12) : u("generate_audio") == false ? tier("720p_muted", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.1)`,
+	"veo-3.1-fast-generate-preview": `u("resolution") == "4k" && u("generate_audio") == false ? tier("4k_muted", u("seconds") * 0.25) : u("resolution") == "4k" ? tier("4k", u("seconds") * 0.3) : u("resolution") == "1080p" && u("generate_audio") == false ? tier("1080p_muted", u("seconds") * 0.1) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.12) : u("generate_audio") == false ? tier("720p_muted", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.1)`,
 
-	// Google Veo 3.1 Lite: 720p $0.05/s, 1080p $0.08/s (4k output not supported)
-	"veo-3.1-lite-generate-001":     `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.05)`,
-	"veo-3.1-lite-generate-preview": `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.05)`,
+	// Veo 3.1 Lite: audio 720p $0.05, 1080p $0.08; video-only $0.03, $0.05 (4k output not supported)
+	"veo-3.1-lite-generate-001":     `u("resolution") == "1080p" && u("generate_audio") == false ? tier("1080p_muted", u("seconds") * 0.05) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : u("generate_audio") == false ? tier("720p_muted", u("seconds") * 0.03) : tier("720p", u("seconds") * 0.05)`,
+	"veo-3.1-lite-generate-preview": `u("resolution") == "1080p" && u("generate_audio") == false ? tier("1080p_muted", u("seconds") * 0.05) : u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : u("generate_audio") == false ? tier("720p_muted", u("seconds") * 0.03) : tier("720p", u("seconds") * 0.05)`,
 	// [LLM Hub END: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Google Gemini 4 Argon 官方计费表达式] -- LLM Hub
