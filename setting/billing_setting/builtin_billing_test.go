@@ -685,6 +685,36 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		}
 	})
 
+	t.Run("qwen omni audio-only output billing", func(t *testing.T) {
+		for _, tc := range []struct {
+			name     string
+			model    string
+			params   billingexpr.TokenParams
+			wantTier string
+			want     int
+		}{
+			// 3.5 Omni: 7/53 RMB input, 40 RMB text output; with audio output only the audio (213 RMB) is billed.
+			{"text output", "qwen3.5-omni-plus", billingexpr.TokenParams{P: 50000, AI: 50000, C: 20000, Len: 100000}, "text_output", 237500},
+			{"audio output ignores its text", "qwen3.5-omni-plus", billingexpr.TokenParams{P: 50000, AI: 50000, C: 7000, AO: 10000, Len: 100000}, "audio_output", 320625},
+			{"realtime audio output", "qwen3.5-omni-plus-realtime", billingexpr.TokenParams{P: 10000, C: 3000, AO: 20000, Len: 10000}, "audio_output", 381250},
+			// 3 Omni flash: text output costs 6.9 RMB for text-only input and 12.7 RMB for multimodal input.
+			{"text-only input", "qwen3-omni-flash", billingexpr.TokenParams{P: 100000, C: 10000, Len: 100000}, "text_input", 15563},
+			{"multimodal input", "qwen3-omni-flash", billingexpr.TokenParams{P: 80000, Img: 20000, C: 10000, Len: 100000}, "multimodal_input", 21063},
+			{"audio output", "qwen3-omni-flash", billingexpr.TokenParams{P: 100000, C: 5000, AO: 10000, Len: 100000}, "audio_output", 50375},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				expr, ok := billing_setting.GetBillingExpr(tc.model)
+				require.True(t, ok)
+				res, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+					ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+				}, tc.params)
+				require.NoError(t, err)
+				assert.Equal(t, tc.wantTier, res.MatchedTier)
+				assert.Equal(t, tc.want, res.ActualQuotaAfterGroup)
+			})
+		}
+	})
+
 	t.Run("task plugin builtin expressions", func(t *testing.T) {
 		for _, tc := range []struct {
 			model     string
