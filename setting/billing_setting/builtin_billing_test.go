@@ -575,6 +575,7 @@ func TestDeepSeekBuiltinBilling(t *testing.T) {
 		"deepseek-v4-flash":            {"off_peak": 190, "peak": 380},
 		"deepseek-v4-flash-vision-exp": {"off_peak": 190, "peak": 380},
 		"deepseek-v4-1-flash":          {"off_peak": 190, "peak": 380},
+		"deepseek-v4.1-flash":          {"off_peak": 190, "peak": 380},
 		// pro: 1000*0.5625 + 2000*0.01875 + 500*1.6875 = $0.00144375 off-peak.
 		"deepseek-v4-pro": {"off_peak": 722, "peak": 1444},
 	} {

@@ -430,8 +430,10 @@ var builtinBillingExpr = map[string]string{
 	"deepseek-v4-flash-vision-exp": deepSeekFlashExpr,
 	"deepseek-v4-pro":              deepSeekPeak + ` ? tier("peak", p * 1.125 + cr * 0.0375 + c * 3.375) : tier("off_peak", p * 0.5625 + cr * 0.01875 + c * 1.6875)`,
 	// Volcano Ark serves the same V4.1 Flash as deepseek-v4-1-flash at the same
-	// peak and off-peak prices (volcengine-pricing.md, online inference).
+	// peak and off-peak prices (volcengine-pricing.md, online inference);
+	// deepseek-v4.1-flash is the dotted spelling of the same model.
 	"deepseek-v4-1-flash": deepSeekFlashExpr,
+	"deepseek-v4.1-flash": deepSeekFlashExpr,
 	// The Search and Fetch API routing names: 5 RMB ($0.625) per 1,000
 	// successful requests each, the same pricing page. The calls carry no tokens.
 	constant.DeepSeekSearchModel: `tier("request", fixed(0.000625))`,
