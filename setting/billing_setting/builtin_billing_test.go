@@ -685,6 +685,42 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		}
 	})
 
+	t.Run("gemini omni alias bills through the declared model", func(t *testing.T) {
+		// The client name from Google's price table is not declared by the plugin; a
+		// channel mapping must resolve it to the declared model's usage expression,
+		// never to a token-priced expression that evaluates to 0 for task usage.
+		declared, ok := billing_setting.GetBillingExpr("gemini-omni-1.1-flash-preview")
+		require.True(t, ok)
+		resolved, ok := billing_setting.ResolveTaskBillingExpr("vertex-ai", "gemini-omni-1.1-flash", "gemini-omni-1.1-flash-preview")
+		require.True(t, ok)
+		assert.Equal(t, declared, resolved)
+		cost, _, err := billingexpr.RunExprWithRequest(resolved, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{"input_tokens": float64(0), "output_tokens": float64(0), "video_tokens": float64(57920)}})
+		require.NoError(t, err)
+		assert.InDelta(t, 57920*17.5/1000000, cost, 1e-9)
+	})
+
+	t.Run("qwen-plus input-length tiers", func(t *testing.T) {
+		expr, ok := billing_setting.GetBillingExpr("qwen-plus")
+		require.True(t, ok)
+		// Non-thinking prices in RMB / 8: <=128K 0.8 in 2 out, <=256K 2.4 in 20 out, else 4.8 in 48 out.
+		for _, tc := range []struct {
+			length   float64
+			wantTier string
+			want     int
+		}{
+			{128000, "standard", 6525},      // 128000*0.1 + 1000*0.25 = 13050
+			{128001, "mid_context", 20450},  // 128001*0.3 + 1000*2.5 = 40900.3
+			{256001, "long_context", 79800}, // 256001*0.6 + 1000*6 = 159600.6
+		} {
+			res, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, billingexpr.TokenParams{P: tc.length, C: 1000, Len: tc.length})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTier, res.MatchedTier, tc.length)
+			assert.Equal(t, tc.want, res.ActualQuotaAfterGroup, tc.length)
+		}
+	})
+
 	t.Run("qwen omni audio-only output billing", func(t *testing.T) {
 		for _, tc := range []struct {
 			name     string
@@ -731,6 +767,10 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			// 100k input + 10k text output + 57,920 video tokens (10s of 720p), USD per 1M tokens: 1.5 / 9 / 12 (1.2) or 17.5 (1.1).
 			{"gemini-omni-1.2-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 467520},
 			{"gemini-omni-1.1-flash-preview", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 626800},
+			{"wan2.2-i2v-flash", map[string]any{"resolution": "1080P", "seconds": float64(5)}, "1080p", 150000},
+			{"wan2.2-s2v", map[string]any{"resolution": "480P", "seconds": float64(5)}, "480p", 156250},
+			{"wanx2.1-t2v-turbo", map[string]any{"resolution": "720P", "seconds": float64(5)}, "standard", 75000},
+			{"wan2.2-t2i-plus", map[string]any{"image_count": float64(2)}, "standard", 25000},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": false, "images_up_to_1_5k": float64(0), "images_above_1_5k": float64(1), "input_images": float64(3)}, "standard", 40000},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 56250},
 		} {
