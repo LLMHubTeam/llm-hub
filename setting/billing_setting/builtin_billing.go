@@ -7,7 +7,7 @@ import "github.com/QuantumNous/new-api/constant"
 // off-peak are not known in advance and bill at peak here.
 const deepSeekPeak = `weekday("Asia/Shanghai") >= 1 && weekday("Asia/Shanghai") <= 5 && ((hour("Asia/Shanghai") >= 9 && hour("Asia/Shanghai") < 12) || (hour("Asia/Shanghai") >= 14 && hour("Asia/Shanghai") < 18))`
 
-const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.3 + cr * 0.006 + c * 1.2) : tier("off_peak", p * 0.15 + cr * 0.003 + c * 0.6)`
+const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.25 + cr * 0.005 + c * 1) : tier("off_peak", p * 0.125 + cr * 0.0025 + c * 0.5)`
 
 // Built-in token prices use actual USD per million tokens. Keep new model
 // defaults here instead of splitting them across the legacy ratio tables.
@@ -15,6 +15,8 @@ var builtinBillingExpr = map[string]string{
 	// https://developers.openai.com/api/docs/pricing (Standard, 2026-09-09).
 	// The Images API reports image output in output_tokens, normalized to c.
 	"gpt-image-2":            `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
+	"gpt-image-2.6-sunburst": `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
+	"gpt-image-2.6-flare":    `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
 	"gpt-image-2.5-sunburst": `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
 	"gpt-image-2.5-flare":    `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
 	"gpt-image-1.5":          `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 32)`,
@@ -29,6 +31,10 @@ var builtinBillingExpr = map[string]string{
 	"gpt-6-astra":               `len <= 272000 ? tier("standard", p * 10 + c * 50 + cr * 1 + cc * 12.5 + cc12h * 25) : tier("long_context", p * 20 + c * 75 + cr * 2 + cc * 25 + cc12h * 50)`,
 	"gpt-6-sol":                 `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.2 + cc * 2.5 + cc12h * 5) : tier("long_context", p * 4 + c * 15 + cr * 0.4 + cc * 5 + cc12h * 10)`,
 	"gpt-6-luna":                `len <= 272000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc12h * 0.25) : tier("long_context", p * 0.2 + c * 0.75 + cr * 0.02 + cc * 0.25 + cc12h * 0.5)`,
+	"gpt-6.1-terra":             `len <= 272000 ? tier("standard", p * 1 + c * 5 + cr * 0.05 + cc * 1.25 + cc12h * 2.5) : tier("long_context", p * 2 + c * 7.5 + cr * 0.1 + cc * 2.5 + cc12h * 5)`,
+	"gpt-6-cyber":               `tier("standard", p * 20 + c * 100 + cr * 2 + cc * 25 + cc12h * 50)`,
+	"gpt-6-rosalind":            `len <= 272000 ? tier("standard", p * 15 + c * 75 + cr * 1.5 + cc * 18.75 + cc12h * 37.5) : tier("long_context", p * 30 + c * 112.5 + cr * 3 + cc * 37.5 + cc12h * 75)`,
+	"gpt-6-astra-law":           `tier("standard", p * 10 + c * 50 + cr * 1)`,
 	"gpt-6.1-sol":               `len <= 272000 ? tier("standard", p * 2 + c * 10 + cr * 0.1 + cc * 2.5 + cc12h * 5) : tier("long_context", p * 4 + c * 15 + cr * 0.2 + cc * 5 + cc12h * 10)`,
 	"gpt-5.6-sol":               `len <= 272000 ? tier("standard", p * 4 + c * 20 + cr * 0.4 + cc * 5 + cc12h * 10) : tier("long_context", p * 8 + c * 30 + cr * 0.8 + cc * 10 + cc12h * 20)`,
 	"gpt-5.6-terra":             `len <= 272000 ? tier("standard", p * 2 + c * 12 + cr * 0.2 + cc * 2.5 + cc12h * 5) : tier("long_context", p * 4 + c * 18 + cr * 0.4 + cc * 5 + cc12h * 10)`,
@@ -84,17 +90,29 @@ var builtinBillingExpr = map[string]string{
 	// (Standard pricing starting December 1, 2026: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M)
 	"gemini-4-argon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
 	// Gemini 2.5 Pro 官方阶梯计费（<=200k: $1.25/$10/$0.125; >200k: $2.50/$15/$0.25）
-	"gemini-2.5-pro":                                `len <= 200000 ? tier("standard", p * 1.25 + c * 10 + cr * 0.125) : tier("long_context", p * 2.5 + c * 15 + cr * 0.25)`,
-	"gemini-3.8-flash":                              `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`,
-	"gemini-3.6-flash":                              `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`,
-	"gemini-3.5-flash-lite":                         `tier("base", p * 0.3 + c * 2.5 + cr * 0.03)`,
-	"gemini-3.1-flash-lite":                         `tier("base", p * 0.25 + ai * 0.5 + c * 1.5 + cr * 0.025)`,
-	"gemini-3.1-pro-preview":                        `len <= 200000 ? tier("standard", p * 2 + c * 12 + cr * 0.2) : tier("long_context", p * 4 + c * 18 + cr * 0.4)`,
-	"gemini-3.1-pro-preview-customtools":            `len <= 200000 ? tier("standard", p * 2 + c * 12 + cr * 0.2) : tier("long_context", p * 4 + c * 18 + cr * 0.4)`,
-	"gemini-3-flash-preview":                        `tier("base", p * 0.5 + ai * 1 + c * 3 + cr * 0.05)`,
-	"gemini-2.5-flash-lite":                         `tier("base", p * 0.1 + ai * 0.3 + c * 0.4 + cr * 0.01)`,
-	"gemini-omni-1.1-flash":                         `tier("base", p * 1.5 + c * 9)`,
-	"gemini-omni-flash-preview":                     `tier("base", p * 1.5 + c * 9)`,
+	"gemini-2.5-pro":                     `len <= 200000 ? tier("standard", p * 1.25 + c * 10 + cr * 0.125) : tier("long_context", p * 2.5 + c * 15 + cr * 0.25)`,
+	"gemini-3.8-flash":                   `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`,
+	"gemini-3.6-flash":                   `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`,
+	"gemini-3.5-flash-lite":              `tier("base", p * 0.3 + c * 2.5 + cr * 0.03)`,
+	"gemini-3.1-flash-lite":              `tier("base", p * 0.25 + ai * 0.5 + c * 1.5 + cr * 0.025)`,
+	"gemini-3.1-pro-preview":             `len <= 200000 ? tier("standard", p * 2 + c * 12 + cr * 0.2) : tier("long_context", p * 4 + c * 18 + cr * 0.4)`,
+	"gemini-3.1-pro-preview-customtools": `len <= 200000 ? tier("standard", p * 2 + c * 12 + cr * 0.2) : tier("long_context", p * 4 + c * 18 + cr * 0.4)`,
+	"gemini-3-flash-preview":             `tier("base", p * 0.5 + ai * 1 + c * 3 + cr * 0.05)`,
+	"gemini-2.5-flash-lite":              `tier("base", p * 0.1 + ai * 0.3 + c * 0.4 + cr * 0.01)`,
+	// Gemini Omni is video generation served by the vertex-ai task plugin, which
+	// reports input_tokens, output_tokens (text, including thinking) and
+	// video_tokens. Task expressions only read those usage facts through u();
+	// p and c are always zero there, so a p/c expression would bill nothing.
+	// https://ai.google.dev/gemini-api/docs/pricing (Standard): input $1.50
+	// (text/image/video), text output $9.00, video output $12.00 for 1.2 and
+	// $17.50 for 1.1. From 2026-12-03 requests to 1.1 route to 1.2 and bill at
+	// the 1.2 rates; gemini-omni-flash-preview is priced like 1.1. The undeclared
+	// alias gemini-omni-1.1-flash has no entry on purpose: a channel mapping
+	// resolves it to the declared model above, while a p/c expression would bill
+	// nothing on the task path.
+	"gemini-omni-1.2-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 12 / 1000000)`,
+	"gemini-omni-1.1-flash-preview":                 `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
+	"gemini-omni-flash-preview":                     `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-nano-banana-2.1":                        `tier("standard", p * 1.5 + c * 7.5 + img_o * 30)`,
 	"gemini-3.1-flash-image":                        `tier("standard", p * 0.5 + c * 3 + img_o * 60)`,
 	"gemini-3.1-flash-lite-image":                   `tier("standard", p * 0.25 + c * 1.5 + img_o * 30)`,
@@ -363,18 +381,22 @@ var builtinBillingExpr = map[string]string{
 	"embedding-2":              `tier("base", p * 0.0625)`,
 	// [LLM Hub END: Zhipu GLM 官方定价表达式] -- LLM Hub
 
-	// https://api-docs.deepseek.com/quick_start/pricing (2026-10-17). Off-peak
-	// is half the peak price. deepseek-v4-flash and deepseek-v4-flash-vision-exp
+	// https://api-docs.deepseek.com/zh-cn/quick_start/pricing (RMB, 1 USD = 8
+	// RMB; flash peak 2/0.04/8 and pro peak 9/0.30/27 RMB per million input
+	// miss/cache hit/output tokens). Off-peak is half the peak price. deepseek-v4-flash and deepseek-v4-flash-vision-exp
 	// run on V4.1 Flash and bill at the Flash price. Images bill as input
 	// tokens, and there is no cache-write price.
 	"deepseek-flash":               deepSeekFlashExpr,
 	"deepseek-v4-flash":            deepSeekFlashExpr,
 	"deepseek-v4-flash-vision-exp": deepSeekFlashExpr,
-	"deepseek-v4-pro":              deepSeekPeak + ` ? tier("peak", p * 1.32 + cr * 0.044 + c * 3.96) : tier("off_peak", p * 0.66 + cr * 0.022 + c * 1.98)`,
-	// The Search and Fetch API routing names: $0.75 per 1,000 successful
-	// requests each, the same pricing page. The calls carry no tokens.
-	constant.DeepSeekSearchModel: `tier("request", fixed(0.00075))`,
-	constant.DeepSeekFetchModel:  `tier("request", fixed(0.00075))`,
+	"deepseek-v4-pro":              deepSeekPeak + ` ? tier("peak", p * 1.125 + cr * 0.0375 + c * 3.375) : tier("off_peak", p * 0.5625 + cr * 0.01875 + c * 1.6875)`,
+	// Volcano Ark serves the same V4.1 Flash as deepseek-v4-1-flash at the same
+	// peak and off-peak prices (volcengine-pricing.md, online inference).
+	"deepseek-v4-1-flash": deepSeekFlashExpr,
+	// The Search and Fetch API routing names: 5 RMB ($0.625) per 1,000
+	// successful requests each, the same pricing page. The calls carry no tokens.
+	constant.DeepSeekSearchModel: `tier("request", fixed(0.000625))`,
+	constant.DeepSeekFetchModel:  `tier("request", fixed(0.000625))`,
 
 	// [LLM Hub BEGIN: MiniMax 官方定价表达式] -- LLM Hub
 	// https://platform.minimaxi.com/docs/pricing/overview (汇率 1 USD = 8 RMB)

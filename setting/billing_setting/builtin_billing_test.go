@@ -570,12 +570,13 @@ func TestDeepSeekBuiltinBilling(t *testing.T) {
 		return result
 	}
 	for model, want := range map[string]map[string]int{
-		// flash: 1000*0.15 + 2000*0.003 + 500*0.6 = $0.000456 off-peak.
-		"deepseek-flash":               {"off_peak": 228, "peak": 456},
-		"deepseek-v4-flash":            {"off_peak": 228, "peak": 456},
-		"deepseek-v4-flash-vision-exp": {"off_peak": 228, "peak": 456},
-		// pro: 1000*0.66 + 2000*0.022 + 500*1.98 = $0.001694 off-peak.
-		"deepseek-v4-pro": {"off_peak": 847, "peak": 1694},
+		// flash (1 USD = 8 RMB): 1000*0.125 + 2000*0.0025 + 500*0.5 = $0.00038 off-peak.
+		"deepseek-flash":               {"off_peak": 190, "peak": 380},
+		"deepseek-v4-flash":            {"off_peak": 190, "peak": 380},
+		"deepseek-v4-flash-vision-exp": {"off_peak": 190, "peak": 380},
+		"deepseek-v4-1-flash":          {"off_peak": 190, "peak": 380},
+		// pro: 1000*0.5625 + 2000*0.01875 + 500*1.6875 = $0.00144375 off-peak.
+		"deepseek-v4-pro": {"off_peak": 722, "peak": 1444},
 	} {
 		t.Run(model, func(t *testing.T) {
 			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(model))
@@ -593,7 +594,7 @@ func TestDeepSeekBuiltinBilling(t *testing.T) {
 		require.True(t, ok, model)
 		result := quota(expression, &dto.Usage{})
 		assert.Equal(t, billingexpr.BillingUnitRequest, result.BillingUnit, model)
-		assert.Equal(t, 375, result.ActualQuotaAfterGroup, model)
+		assert.Equal(t, 313, result.ActualQuotaAfterGroup, model) // 5 RMB per 1,000 requests = $0.000625 each
 	}
 }
 
@@ -655,10 +656,12 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			quota int
 		}{
 			// 5000 uncached + 4000 cached + 3000 30m-write + 4000 12h-write (total input 16000)
-			{"gpt-6-sol", 19150},   // 5000*2 + 4000*0.2 + 3000*2.5 + 4000*5 = 38300 -> 19150
-			{"gpt-6-luna", 958},    // 38300 * 0.05 = 1915 -> 958
-			{"gpt-6.1-sol", 18950}, // 5000*2 + 4000*0.1 + 3000*2.5 + 4000*5 = 37900 -> 18950
-			{"gpt-5.6-sol", 38300}, // 5000*4 + 4000*0.4 + 3000*5 + 4000*10 = 76600 -> 38300
+			{"gpt-6-sol", 19150},       // 5000*2 + 4000*0.2 + 3000*2.5 + 4000*5 = 38300 -> 19150
+			{"gpt-6-luna", 958},        // 38300 * 0.05 = 1915 -> 958
+			{"gpt-6.1-sol", 18950},     // 5000*2 + 4000*0.1 + 3000*2.5 + 4000*5 = 37900 -> 18950
+			{"gpt-5.6-sol", 38300},     // 5000*4 + 4000*0.4 + 3000*5 + 4000*10 = 76600 -> 38300
+			{"gpt-6.1-terra", 9475},    // 5000*1 + 4000*0.05 + 3000*1.25 + 4000*2.5 = 18950 -> 9475
+			{"gpt-6-rosalind", 143625}, // 5000*15 + 4000*1.5 + 3000*18.75 + 4000*37.5 = 287250 -> 143625
 		} {
 			expr, ok := billing_setting.GetBillingExpr(tc.model)
 			require.True(t, ok, tc.model)
@@ -695,6 +698,9 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			{"z-image-turbo", map[string]any{"prompt_extend": true, "image_count": float64(2)}, "prompt_extend", 25000},
 			{"wan2.6-i2v-flash", map[string]any{"audio": true, "resolution": "1080P", "seconds": float64(5)}, "1080p_audio", 156250},
 			{"wan2.6-i2v-flash", map[string]any{"audio": false, "resolution": "720P", "seconds": float64(5)}, "720p_silent", 46875},
+			// 100k input + 10k text output + 57,920 video tokens (10s of 720p), USD per 1M tokens: 1.5 / 9 / 12 (1.2) or 17.5 (1.1).
+			{"gemini-omni-1.2-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 467520},
+			{"gemini-omni-1.1-flash-preview", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 626800},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": false, "images_up_to_1_5k": float64(0), "images_above_1_5k": float64(1), "input_images": float64(3)}, "standard", 40000},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 56250},
 		} {
