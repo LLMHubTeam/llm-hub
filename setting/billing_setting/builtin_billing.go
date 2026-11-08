@@ -106,11 +106,9 @@ var builtinBillingExpr = map[string]string{
 	// https://ai.google.dev/gemini-api/docs/pricing (Standard): input $1.50
 	// (text/image/video), text output $9.00, video output $12.00 for 1.2 and
 	// $17.50 for 1.1. From 2026-12-03 requests to 1.1 route to 1.2 and bill at
-	// the 1.2 rates; gemini-omni-flash-preview is priced like 1.1. The undeclared
-	// alias gemini-omni-1.1-flash has no entry on purpose: a channel mapping
-	// resolves it to the declared model above, while a p/c expression would bill
-	// nothing on the task path.
+	// the 1.2 rates; gemini-omni-flash-preview is priced like 1.1.
 	"gemini-omni-1.2-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 12 / 1000000)`,
+	"gemini-omni-1.1-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-omni-1.1-flash-preview":                 `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-omni-flash-preview":                     `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-nano-banana-2.1":                        `tier("standard", p * 1.5 + c * 7.5 + img_o * 30)`,
@@ -200,7 +198,7 @@ var builtinBillingExpr = map[string]string{
 	"wan2.5-t2i-preview":              `tier("standard", u("image_count") * 0.025)`,
 	"wan2.5-i2i-preview":              `tier("standard", u("image_count") * 0.025)`,
 	"wan3.0-video-prime":              `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.225) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.1125) : tier("480p", u("seconds") * 0.05625)`,
-	"wan3.0-video":                    `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.15) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.075) : tier("480p", u("seconds") * 0.0375)`,
+	"wan3.0-video":                    `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.105) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.0525) : tier("480p", u("seconds") * 0.02625)`,
 	"wan2.7-t2v":                      `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
 	"wan2.7-t2v-2026-04-25":           `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
 	"wan2.7-t2v-2026-06-12":           `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
@@ -217,9 +215,9 @@ var builtinBillingExpr = map[string]string{
 	"qwen3.8-max":                     `tier("standard", p * 1.5 + c * 4.5)`,
 	"qwen3.8-flash":                   `tier("standard", p * 0.1 + c * 0.3375)`,
 	"qwen3.8-omni-flash":              `tier("standard", p * 0.1 + c * 0.3375 + cr * 0.0125)`,
-	"qwen3.8-omni-flash-realtime":     `tier("standard", p * 0.1875 + ai * 0.75 + c * 0.5625 + ao * 1.5 + cr * 0.025 + img_cr * 0.025)`,
+	"qwen3.8-omni-flash-realtime":     `ao > 0 ? tier("audio_output", p * 0.1875 + ai * 0.75 + ao * 1.5) : tier("text_output", p * 0.1875 + ai * 0.75 + c * 0.5625)`,
 	"qwen3.7-max":                     `tier("standard", p * 1.5 + c * 4.5)`,
-	"qwen3.7-plus":                    `len <= 256000 ? tier("standard", p * 0.25 + c * 1) : tier("long_context", p * 0.75 + c * 3)`,
+	"qwen3.7-plus":                    `len <= 256000 ? tier("standard", p * 0.2 + c * 0.8) : tier("long_context", p * 0.6 + c * 2.4)`,
 	"qwen3.7-flash":                   `len <= 32000 ? tier("standard", p * 0.025 + c * 0.1) : len <= 256000 ? tier("mid_context", p * 0.075 + c * 0.3) : tier("long_context", p * 0.15 + c * 0.6)`,
 	"qwen3.6-plus":                    `len <= 256000 ? tier("standard", p * 0.25 + c * 1.5) : tier("long_context", p * 1 + c * 6)`,
 	"qwen3.6-flash":                   `len <= 256000 ? tier("standard", p * 0.15 + c * 0.9) : tier("long_context", p * 0.6 + c * 3.6)`,
@@ -331,14 +329,21 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Moonshot Kimi 官方定价表达式] -- LLM Hub
 	// https://platform.kimi.com/docs/ (人民币价, 汇率 1 USD = 8 RMB)
-	"kimi-k3":                `tier("base", p * 2.5 + c * 12.5 + cr * 0.25 + cc * 2.5 + cc1h * 5)`,
-	"kimi-k2.7-code":         `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
-	"kimi-k2.6":              `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
-	"kimi-k2.5":              `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
-	"kimi-k2-thinking":       `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
-	"kimi-k2-thinking-turbo": `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
-	"kimi-k2-turbo-preview":  `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
-	"kimi-k2-0905-preview":   `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
+	"kimi-k3": `tier("base", p * 2.5 + c * 12.5 + cr * 0.25 + cc * 2.5 + cc1h * 5)`,
+	// https://platform.kimi.com/docs/pricing/chat (RMB, 1 USD = 8 RMB): K3.1 Pro
+	// 13/68, cache hit 1.3, cache write 13 (5m) / 26 (1h); the highspeed variants
+	// double the input and output price and keep the cache-hit price of the
+	// standard variant (K2.7 Code highspeed doubles it).
+	"kimi-k3.1-pro":            `tier("base", p * 1.625 + c * 8.5 + cr * 0.1625 + cc * 1.625 + cc1h * 3.25)`,
+	"kimi-k3.1-pro-highspeed":  `tier("base", p * 3.25 + c * 17 + cr * 0.1625 + cc * 3.25 + cc1h * 6.5)`,
+	"kimi-k2.7-code":           `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1625)`,
+	"kimi-k2.7-code-highspeed": `tier("base", p * 1.625 + c * 6.75 + cr * 0.325)`,
+	"kimi-k2.6":                `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
+	"kimi-k2.5":                `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
+	"kimi-k2-thinking":         `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
+	"kimi-k2-thinking-turbo":   `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
+	"kimi-k2-turbo-preview":    `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
+	"kimi-k2-0905-preview":     `tier("base", p * 0.8125 + c * 3.375 + cr * 0.1375)`,
 	// [LLM Hub END: Moonshot Kimi 官方定价表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Volcengine Doubao 官方定价表达式] -- LLM Hub

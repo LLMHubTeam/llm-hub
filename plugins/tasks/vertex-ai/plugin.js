@@ -37,7 +37,7 @@ export const meta = {
     en: "Google Veo and Gemini Omni Flash video generation on Vertex AI (text-to-video and image-to-video)",
     zh: "Google Veo 与 Gemini Omni Flash 视频生成（文生视频、图生视频），Vertex AI 版本",
   },
-  version: "1.3.0",
+  version: "1.3.1",
   channelTypes: [41],
   author: { name: "QuantumNous" },
   models: [
@@ -53,6 +53,7 @@ export const meta = {
     "veo-3.1-lite-generate-001",
     // [LLM Hub END: 支持 Google Veo 3.1 系列模型] -- LLM Hub
     "gemini-omni-1.2-flash",
+    "gemini-omni-1.1-flash",
     "gemini-omni-1.1-flash-preview",
     "gemini-omni-flash-preview",
   ],
@@ -87,7 +88,7 @@ export const meta = {
   ],
   usageProfiles: [
     {
-      models: ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash-preview", "gemini-omni-flash-preview"],
+      models: ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash", "gemini-omni-1.1-flash-preview", "gemini-omni-flash-preview"],
       schema: OMNI_USAGE_SCHEMA,
       examples: [
         { label: "3s 360p", facts: omniUsageFacts(3, "360p") },

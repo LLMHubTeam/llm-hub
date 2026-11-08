@@ -42,8 +42,8 @@ const DEFAULT_PRICES: Record<string, number> = {
   'web_search:grok*': 5.0,
   x_search_posts: 5.0,
   x_search_profiles: 10.0,
-  deepseek_search: 0.75,
-  deepseek_fetch: 0.75,
+  deepseek_search: 0.625,
+  deepseek_fetch: 0.625,
 }
 
 type ToolPriceRow = {

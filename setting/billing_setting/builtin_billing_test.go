@@ -542,7 +542,7 @@ func TestGemini4ArgonBuiltinBilling(t *testing.T) {
 // DeepSeek prices are peak/off-peak expressions in USD per 1M tokens; peak is
 // twice off-peak. The same usage settles to the same quota from a Chat,
 // Responses or Anthropic response, and the Search/Fetch routing names cost
-// $0.75 per 1,000 requests with no token price. Which tier runs depends on the clock; both are pinned here.
+// 5 RMB ($0.625) per 1,000 requests with no token price. Which tier runs depends on the clock; both are pinned here.
 func TestDeepSeekBuiltinBilling(t *testing.T) {
 	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
 	saved := *settings
@@ -646,8 +646,8 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		k2Params := service.BuildTieredTokenParams(k2Usage, false, billingexpr.UsedVars(k2Expr))
 		k2Res, err := billingexpr.ComputeTieredQuota(k2Snap, k2Params)
 		require.NoError(t, err)
-		// 800*0.8125 + 200*3.375 + 200*0.1375 = 650 + 675 + 27.5 = 1352.5 ($0.0013525) -> 676 quota
-		assert.Equal(t, 676, k2Res.ActualQuotaAfterGroup)
+		// 800*0.8125 + 200*3.375 + 200*0.1625 = 650 + 675 + 32.5 = 1357.5 ($0.0013575) -> 679 quota
+		assert.Equal(t, 679, k2Res.ActualQuotaAfterGroup)
 	})
 
 	t.Run("gpt 12h cache write pricing", func(t *testing.T) {
@@ -685,18 +685,33 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		}
 	})
 
-	t.Run("gemini omni alias bills through the declared model", func(t *testing.T) {
-		// The client name from Google's price table is not declared by the plugin; a
-		// channel mapping must resolve it to the declared model's usage expression,
-		// never to a token-priced expression that evaluates to 0 for task usage.
-		declared, ok := billing_setting.GetBillingExpr("gemini-omni-1.1-flash-preview")
-		require.True(t, ok)
-		resolved, ok := billing_setting.ResolveTaskBillingExpr("vertex-ai", "gemini-omni-1.1-flash", "gemini-omni-1.1-flash-preview")
-		require.True(t, ok)
-		assert.Equal(t, declared, resolved)
-		cost, _, err := billingexpr.RunExprWithRequest(resolved, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{"input_tokens": float64(0), "output_tokens": float64(0), "video_tokens": float64(57920)}})
-		require.NoError(t, err)
-		assert.InDelta(t, 57920*17.5/1000000, cost, 1e-9)
+	t.Run("current promotional and Kimi prices", func(t *testing.T) {
+		for _, tc := range []struct {
+			name     string
+			model    string
+			params   billingexpr.TokenParams
+			wantTier string
+			want     int
+		}{
+			// qwen3.7-plus at the current 8折 price: 1.6/6.4 RMB up to 256K, 4.8/19.2 RMB above (list 2/8 and 6/24).
+			{"qwen3.7-plus short context", "qwen3.7-plus", billingexpr.TokenParams{P: 100000, C: 1000, Len: 100000}, "standard", 10400},
+			{"qwen3.7-plus long context", "qwen3.7-plus", billingexpr.TokenParams{P: 300000, C: 1000, Len: 300000}, "long_context", 91200},
+			// Kimi price page: K3.1 Pro 13/68 RMB, cache hit 1.3, cache write 13 (5m) / 26 (1h); highspeed doubles input/output.
+			{"kimi-k3.1-pro", "kimi-k3.1-pro", billingexpr.TokenParams{P: 1000, C: 500, CR: 2000, CC: 400, CC1h: 200, Len: 3600}, "base", 3750},
+			{"kimi-k3.1-pro-highspeed", "kimi-k3.1-pro-highspeed", billingexpr.TokenParams{P: 1000, C: 500, CR: 2000, Len: 3000}, "base", 6038}, // 1000*3.25 + 500*17 + 2000*0.1625 = 12075 -> 6037.5
+			{"kimi-k2.7-code-highspeed", "kimi-k2.7-code-highspeed", billingexpr.TokenParams{P: 1000, C: 500, CR: 2000, Len: 3000}, "base", 2825},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				expr, ok := billing_setting.GetBillingExpr(tc.model)
+				require.True(t, ok)
+				res, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+					ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+				}, tc.params)
+				require.NoError(t, err)
+				assert.Equal(t, tc.wantTier, res.MatchedTier)
+				assert.Equal(t, tc.want, res.ActualQuotaAfterGroup)
+			})
+		}
 	})
 
 	t.Run("qwen-plus input-length tiers", func(t *testing.T) {
@@ -733,6 +748,9 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			{"text output", "qwen3.5-omni-plus", billingexpr.TokenParams{P: 50000, AI: 50000, C: 20000, Len: 100000}, "text_output", 237500},
 			{"audio output ignores its text", "qwen3.5-omni-plus", billingexpr.TokenParams{P: 50000, AI: 50000, C: 7000, AO: 10000, Len: 100000}, "audio_output", 320625},
 			{"realtime audio output", "qwen3.5-omni-plus-realtime", billingexpr.TokenParams{P: 10000, C: 3000, AO: 20000, Len: 10000}, "audio_output", 381250},
+			// 3.8 Omni realtime: 1.5/6 RMB input, 4.5 RMB text output; with audio output only the 12 RMB audio is billed.
+			{"3.8 realtime text output", "qwen3.8-omni-flash-realtime", billingexpr.TokenParams{P: 10000, AI: 4000, C: 2000, Len: 14000}, "text_output", 3000},
+			{"3.8 realtime audio output", "qwen3.8-omni-flash-realtime", billingexpr.TokenParams{P: 10000, AI: 4000, C: 2000, AO: 8000, Len: 14000}, "audio_output", 8438}, // 1875 + 3000 + 8000*1.5 = 16875 -> 8437.5, the 2000 text tokens are free
 			// 3 Omni flash: text output costs 6.9 RMB for text-only input and 12.7 RMB for multimodal input.
 			{"text-only input", "qwen3-omni-flash", billingexpr.TokenParams{P: 100000, C: 10000, Len: 100000}, "text_input", 15563},
 			{"multimodal input", "qwen3-omni-flash", billingexpr.TokenParams{P: 80000, Img: 20000, C: 10000, Len: 100000}, "multimodal_input", 21063},
@@ -767,6 +785,9 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			// 100k input + 10k text output + 57,920 video tokens (10s of 720p), USD per 1M tokens: 1.5 / 9 / 12 (1.2) or 17.5 (1.1).
 			{"gemini-omni-1.2-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 467520},
 			{"gemini-omni-1.1-flash-preview", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 626800},
+			{"gemini-omni-1.1-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 626800},
+			// wan3.0-video at the current 7折 price: 5s of 1080P = 5 * 0.84 RMB / 8 = $0.525.
+			{"wan3.0-video", map[string]any{"resolution": "1080P", "seconds": float64(5)}, "1080p", 262500},
 			{"wan2.2-i2v-flash", map[string]any{"resolution": "1080P", "seconds": float64(5)}, "1080p", 150000},
 			{"wan2.2-s2v", map[string]any{"resolution": "480P", "seconds": float64(5)}, "480p", 156250},
 			{"wanx2.1-t2v-turbo", map[string]any{"resolution": "720P", "seconds": float64(5)}, "standard", 75000},
