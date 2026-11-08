@@ -348,26 +348,28 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Volcengine Doubao 官方定价表达式] -- LLM Hub
 	// https://ark.volcengine.com/ (汇率 1 USD = 8 RMB)
-	"doubao-seed-evolving":             `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
-	"doubao-seed-2.1-pro":              `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
-	"doubao-seed-2.1-lite":             `tier("base", p * 0.1 + ai * 1.5 + c * 0.3375 + cr * 0.02)`,
-	"doubao-seed-2.1-turbo":            `tier("base", p * 0.375 + c * 1.875 + cr * 0.075)`,
-	"doubao-seed-2.0-pro":              `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
-	"doubao-seed-2.0-lite":             `len <= 32000 ? tier("standard", p * 0.075 + ai * 1.125 + c * 0.45 + cr * 0.015) : len <= 128000 ? tier("mid_context", p * 0.1125 + ai * 1.6875 + c * 0.675 + cr * 0.0225) : tier("long_context", p * 0.225 + ai * 3.375 + c * 1.35 + cr * 0.045)`,
-	"doubao-seed-2.0-mini":             `len <= 32000 ? tier("standard", p * 0.025 + ai * 0.375 + c * 0.25 + cr * 0.005) : len <= 128000 ? tier("mid_context", p * 0.05 + ai * 0.75 + c * 0.5 + cr * 0.01) : tier("long_context", p * 0.1 + ai * 1.5 + c * 1 + cr * 0.02)`,
-	"doubao-seed-2.0-code":             `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
-	"doubao-seed-character":            `len <= 32000 ? tier("standard", p * 0.1 + c * 0.25 + cr * 0.02) : tier("long_context", p * 0.15 + c * 0.75 + cr * 0.02)`,
-	"doubao-seed-translation":          `tier("base", p * 0.15 + c * 0.45)`,
-	"doubao-embedding-vision":          `tier("base", p * 0.0875 + img * 0.225)`,
-	"doubao-seed3d-2.0":                `tier("request", fixed(0.3))`,
-	"doubao-seedance-2-5-260628":       `u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 5.75 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 9.625 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 5.25 / 1000000) : tier("standard", u("tokens") * 8.75 / 1000000)`,
-	"doubao-seedance-2-0-260128":       `u("resolution") == "4k" && u("video_input") == "video" ? tier("4k_video", u("tokens") * 2 / 1000000) : u("resolution") == "4k" ? tier("4k", u("tokens") * 3.25 / 1000000) : u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 3.875 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 6.375 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 3.5 / 1000000) : tier("standard", u("tokens") * 5.75 / 1000000)`,
-	"doubao-seedance-2-0-fast-260128":  `u("video_input") == "video" ? tier("video", u("tokens") * 2.75 / 1000000) : tier("standard", u("tokens") * 4.625 / 1000000)`,
-	"doubao-seedance-2-0-mini-260615":  `u("video_input") == "video" ? tier("video", u("tokens") * 1.75 / 1000000) : tier("standard", u("tokens") * 2.875 / 1000000)`,
-	"doubao-seedance-1-0-pro-250528":   `tier("standard", u("tokens") * 1.875 / 1000000)`,
-	"doubao-seedream-5-0-pro-260628":   `u("layer_decomposition") ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + max(u("input_images") - 1, 0) * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + max(u("input_images") - 1, 0) * 0.0025)`,
-	"doubao-seedream-5.0-pro":          `u("layer_decomposition") ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + max(u("input_images") - 1, 0) * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + max(u("input_images") - 1, 0) * 0.0025)`,
-	"doubao-seedream-5-0-pro":          `u("layer_decomposition") ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + max(u("input_images") - 1, 0) * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + max(u("input_images") - 1, 0) * 0.0025)`,
+	"doubao-seed-evolving":            `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
+	"doubao-seed-2.1-pro":             `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
+	"doubao-seed-2.1-lite":            `tier("base", p * 0.1 + ai * 1.5 + c * 0.3375 + cr * 0.02)`,
+	"doubao-seed-2.1-turbo":           `tier("base", p * 0.375 + c * 1.875 + cr * 0.075)`,
+	"doubao-seed-2.0-pro":             `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
+	"doubao-seed-2.0-lite":            `len <= 32000 ? tier("standard", p * 0.075 + ai * 1.125 + c * 0.45 + cr * 0.015) : len <= 128000 ? tier("mid_context", p * 0.1125 + ai * 1.6875 + c * 0.675 + cr * 0.0225) : tier("long_context", p * 0.225 + ai * 3.375 + c * 1.35 + cr * 0.045)`,
+	"doubao-seed-2.0-mini":            `len <= 32000 ? tier("standard", p * 0.025 + ai * 0.375 + c * 0.25 + cr * 0.005) : len <= 128000 ? tier("mid_context", p * 0.05 + ai * 0.75 + c * 0.5 + cr * 0.01) : tier("long_context", p * 0.1 + ai * 1.5 + c * 1 + cr * 0.02)`,
+	"doubao-seed-2.0-code":            `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
+	"doubao-seed-character":           `len <= 32000 ? tier("standard", p * 0.1 + c * 0.25 + cr * 0.02) : tier("long_context", p * 0.15 + c * 0.75 + cr * 0.02)`,
+	"doubao-seed-translation":         `tier("base", p * 0.15 + c * 0.45)`,
+	"doubao-embedding-vision":         `tier("base", p * 0.0875 + img * 0.225)`,
+	"doubao-seed3d-2.0":               `tier("request", fixed(0.3))`,
+	"doubao-seedance-2-5-260628":      `u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 5.75 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 9.625 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 5.25 / 1000000) : tier("standard", u("tokens") * 8.75 / 1000000)`,
+	"doubao-seedance-2-0-260128":      `u("resolution") == "4k" && u("video_input") == "video" ? tier("4k_video", u("tokens") * 2 / 1000000) : u("resolution") == "4k" ? tier("4k", u("tokens") * 3.25 / 1000000) : u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 3.875 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 6.375 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 3.5 / 1000000) : tier("standard", u("tokens") * 5.75 / 1000000)`,
+	"doubao-seedance-2-0-fast-260128": `u("video_input") == "video" ? tier("video", u("tokens") * 2.75 / 1000000) : tier("standard", u("tokens") * 4.625 / 1000000)`,
+	"doubao-seedance-2-0-mini-260615": `u("video_input") == "video" ? tier("video", u("tokens") * 1.75 / 1000000) : tier("standard", u("tokens") * 2.875 / 1000000)`,
+	"doubao-seedance-1-0-pro-250528":  `tier("standard", u("tokens") * 1.875 / 1000000)`,
+	// Seedream 5.0 pro: official input images are free for the first one and 0.02 RMB ($0.0025) from the second; every input image is charged here on purpose
+	// so the price shows as a price table in the model square (a free quota needs max(), and a bare boolean condition has to be written "== true", which the table cannot display otherwise).
+	"doubao-seedream-5-0-pro-260628":   `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
+	"doubao-seedream-5.0-pro":          `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
+	"doubao-seedream-5-0-pro":          `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
 	"doubao-seedream-5-0-flash-260915": `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
 	"doubao-seedream-5.0-flash":        `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
 	"doubao-seedream-5-0-flash":        `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
@@ -469,8 +471,8 @@ var builtinBillingExpr = map[string]string{
 	"speech-2.5-turbo-preview": `tier("base", p * 25)`,
 
 	// 视频生成模型 (Hailuo 任务插件)
-	// MiniMax-H3: 2K 输出 0.80元/s ($0.10), 输入视频 0.80元/s ($0.10); 768P 输出 0.50元/s ($0.0625), 输入视频 0.50元/s ($0.0625); 输入图片超5张后 0.20元/张 ($0.025)
-	"MiniMax-H3": `u("resolution") == "2K" ? tier("2k", u("seconds") * 0.1 + u("input_video_seconds") * 0.1 + max(u("input_images") - 5, 0) * 0.025) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.0625 + max(u("input_images") - 5, 0) * 0.025)`,
+	// MiniMax-H3: 2K 输出 0.80元/s ($0.10), 输入视频 0.80元/s ($0.10); 768P 输出 0.50元/s ($0.0625), 输入视频 0.50元/s ($0.0625); 输入图片 0.20元/张 ($0.025)；官方前5张免费，这里不计免费额度（有意为之，使价格能在模型广场显示为价格表，输入图片多收至多 5×$0.025）
+	"MiniMax-H3": `u("resolution") == "2K" ? tier("2k", u("seconds") * 0.1 + u("input_video_seconds") * 0.1 + u("input_images") * 0.025) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.0625 + u("input_images") * 0.025)`,
 	// MiniMax-Hailuo-2.3 & 2.3-Fast: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s)
 	"MiniMax-Hailuo-2.3":      `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
 	"MiniMax-Hailuo-2.3-Fast": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,

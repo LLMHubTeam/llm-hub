@@ -792,8 +792,8 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			{"wan2.2-s2v", map[string]any{"resolution": "480P", "seconds": float64(5)}, "480p", 156250},
 			{"wanx2.1-t2v-turbo", map[string]any{"resolution": "720P", "seconds": float64(5)}, "standard", 75000},
 			{"wan2.2-t2i-plus", map[string]any{"image_count": float64(2)}, "standard", 25000},
-			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": false, "images_up_to_1_5k": float64(0), "images_above_1_5k": float64(1), "input_images": float64(3)}, "standard", 40000},
-			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 56250},
+			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": false, "images_up_to_1_5k": float64(0), "images_above_1_5k": float64(1), "input_images": float64(3)}, "standard", 41250},
+			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 57500},
 		} {
 			expr, ok := billing_setting.GetBillingExpr(tc.model)
 			require.True(t, ok, tc.model)
@@ -909,8 +909,8 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			QuotaPerUnit:     500000,
 			TaskUsageBilling: true,
 		}
-		// 2K 5s with 7 images (2 billable @ $0.025 = $0.05) and 10s input video (@ $0.10/s = $1.00)
-		// 5s output * $0.10/s = $0.50. Total = $1.55 -> Quota = 1.55 * 500000 = 775000
+		// 2K 5s with 7 images (all billable @ $0.025 = $0.175, no free quota) and 10s input video (@ $0.10/s = $1.00)
+		// 5s output * $0.10/s = $0.50. Total = $1.675 -> Quota = 1.675 * 500000 = 837500
 		h3Res, err := billingexpr.ComputeTieredQuotaWithRequest(h3Snap, billingexpr.TokenParams{}, billingexpr.RequestInput{
 			Usage: map[string]any{
 				"resolution":          "2K",
@@ -921,6 +921,6 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.Equal(t, "2k", h3Res.MatchedTier)
-		assert.Equal(t, 775000, h3Res.ActualQuotaAfterGroup)
+		assert.Equal(t, 837500, h3Res.ActualQuotaAfterGroup)
 	})
 }
