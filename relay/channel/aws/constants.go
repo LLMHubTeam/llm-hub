@@ -23,6 +23,7 @@ var awsModelIDMap = map[string]string{
 	// [LLM Hub BEGIN: Claude 5 与 5.1 AWS 模型映射] -- LLM Hub
 	"claude-fable-5":    "anthropic.claude-fable-5",
 	"claude-fable-5-1":  "anthropic.claude-fable-5-1",
+	"claude-fable-5-2":  "anthropic.claude-fable-5-2",
 	"claude-opus-5":     "anthropic.claude-opus-5",
 	"claude-opus-5-5":   "anthropic.claude-opus-5-5",
 	"claude-sonnet-5":   "anthropic.claude-sonnet-5",
@@ -119,6 +120,11 @@ var awsModelCanCrossRegionMap = map[string]map[string]bool{
 		"eu": true,
 	},
 	"anthropic.claude-fable-5-1": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-fable-5-2": {
 		"us": true,
 		"ap": true,
 		"eu": true,

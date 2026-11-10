@@ -371,6 +371,31 @@ func TestClaudeSonnetAndOpus55BuiltinBilling(t *testing.T) {
 		assert.Equal(t, "base", result.MatchedTier)
 	})
 
+	t.Run("claude-fable-5-2", func(t *testing.T) {
+		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-fable-5-2"))
+		expr, ok := billing_setting.GetBillingExpr("claude-fable-5-2")
+		require.True(t, ok)
+
+		usage := &dto.Usage{
+			UsageSemantic:               "anthropic",
+			PromptTokens:                1000,
+			CompletionTokens:            200,
+			ClaudeCacheCreation5mTokens: 300,
+			ClaudeCacheCreation1hTokens: 100,
+			PromptTokensDetails: dto.InputTokenDetails{
+				CachedTokens: 500,
+			},
+		}
+		params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
+		result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+			ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+		}, params)
+		require.NoError(t, err)
+		// 1000*8 + 200*40 + 500*0.2 + 300*10 + 100*16 = 20700 → $0.0207
+		assert.Equal(t, 10350, result.ActualQuotaAfterGroup)
+		assert.Equal(t, "base", result.MatchedTier)
+	})
+
 	t.Run("claude-sonnet-5-5", func(t *testing.T) {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-sonnet-5-5"))
 		expr, ok := billing_setting.GetBillingExpr("claude-sonnet-5-5")

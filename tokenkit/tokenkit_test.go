@@ -26,6 +26,7 @@ func TestModelFamily(t *testing.T) {
 		{"us.anthropic.claude-opus-4-7-v1:0", FamilyClaude47},
 		{"claude-sonnet-5", FamilyClaude47},
 		{"claude-fable-5-1", FamilyClaude47},
+		{"claude-fable-5-2", FamilyClaude47},
 		{"Claude-Opus-5-5", FamilyClaude47},
 		{"claude-haiku-5-5", FamilyClaude47},
 		{"claude-mythos-preview", FamilyClaude47},
