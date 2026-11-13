@@ -86,11 +86,14 @@ var builtinBillingExpr = map[string]string{
 	"veo-3.1-lite-generate-preview": `u("resolution") == "1080p" ? tier("1080p", u("seconds") * 0.08) : tier("720p", u("seconds") * 0.05)`,
 	// [LLM Hub END: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
 
-	// [LLM Hub BEGIN: Google Gemini 4 Argon 官方计费表达式] -- LLM Hub
+	// [LLM Hub BEGIN: Google Gemini 4 官方计费表达式] -- LLM Hub
 	// https://ai.google.dev/gemini-api/docs/pricing#gemini-4-argon
-	// Pricing through November 30, 2026: Input $2.00/1M, Output $10.00/1M, Context caching $0.10/1M
+	// Carbon and Argon pricing through November 30, 2026: Input $2.00/1M, Output $10.00/1M, Context caching $0.10/1M
 	// (Standard pricing starting December 1, 2026: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M)
-	"gemini-4-argon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	"gemini-4-carbon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	"gemini-4-argon":  `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	// Hydrogen: Input $1.50/1M, Output $7.50/1M, Context caching $0.075/1M (no scheduled change)
+	"gemini-4-hydrogen": `tier("base", p * 1.5 + c * 7.5 + cr * 0.075)`,
 	// Gemini 2.5 Pro 官方阶梯计费（<=200k: $1.25/$10/$0.125; >200k: $2.50/$15/$0.25）
 	"gemini-2.5-pro":                     `len <= 200000 ? tier("standard", p * 1.25 + c * 10 + cr * 0.125) : tier("long_context", p * 2.5 + c * 15 + cr * 0.25)`,
 	"gemini-3.8-flash":                   `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`,
@@ -136,7 +139,7 @@ var builtinBillingExpr = map[string]string{
 	"lyria-3-clip-preview":                          `tier("request", fixed(0.04))`,
 	"lyria-3-pro-preview":                           `tier("request", fixed(0.08))`,
 	"gemini-embedding-2":                            `tier("base", p * 0.2)`,
-	// [LLM Hub END: Google Gemini 4 Argon 官方计费表达式] -- LLM Hub
+	// [LLM Hub END: Google Gemini 4 官方计费表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Claude 5 系列官方定价表达式] -- LLM Hub
 	// https://docs.anthropic.com/en/docs/about-claude/models

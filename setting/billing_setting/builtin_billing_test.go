@@ -531,36 +531,62 @@ func TestGemini4ArgonBuiltinBilling(t *testing.T) {
 	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
 	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
 
-	assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("gemini-4-argon"))
-	expr, ok := billing_setting.GetBillingExpr("gemini-4-argon")
-	require.True(t, ok)
-
-	for _, tc := range []struct {
-		name                  string
-		input, output, cached int
-		wantQuota             int
-		wantTier              string
+	for _, model := range []struct {
+		name  string
+		cases []struct {
+			name                  string
+			input, output, cached int
+			wantQuota             int
+		}
 	}{
-		{"pure text without cache", 1000, 100, 0, 1500, "base"},
-		{"with implicit context cache", 1000, 100, 200, 1310, "base"},
-		{"large context with cache", 100000, 2000, 50000, 62500, "base"},
+		{"gemini-4-argon", []struct {
+			name                  string
+			input, output, cached int
+			wantQuota             int
+		}{
+			{"pure text without cache", 1000, 100, 0, 1500},
+			{"with implicit context cache", 1000, 100, 200, 1310},
+			{"large context with cache", 100000, 2000, 50000, 62500},
+		}},
+		{"gemini-4-carbon", []struct {
+			name                  string
+			input, output, cached int
+			wantQuota             int
+		}{
+			{"pure text without cache", 1000, 100, 0, 1500},
+			{"large context with cache", 100000, 2000, 50000, 62500},
+		}},
+		{"gemini-4-hydrogen", []struct {
+			name                  string
+			input, output, cached int
+			wantQuota             int
+		}{
+			{"pure text without cache", 1000, 100, 0, 1125},
+			{"large context with cache", 100000, 2000, 50000, 46875},
+		}},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			usage := &dto.Usage{
-				PromptTokens:     tc.input,
-				CompletionTokens: tc.output,
-				PromptTokensDetails: dto.InputTokenDetails{
-					CachedTokens: tc.cached,
-				},
-			}
-			params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
-			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
-				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
-			}, params)
-			require.NoError(t, err)
-			assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
-			assert.Equal(t, tc.wantTier, result.MatchedTier)
-		})
+		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(model.name))
+		expr, ok := billing_setting.GetBillingExpr(model.name)
+		require.True(t, ok)
+
+		for _, tc := range model.cases {
+			t.Run(model.name+"/"+tc.name, func(t *testing.T) {
+				usage := &dto.Usage{
+					PromptTokens:     tc.input,
+					CompletionTokens: tc.output,
+					PromptTokensDetails: dto.InputTokenDetails{
+						CachedTokens: tc.cached,
+					},
+				}
+				params := service.BuildTieredTokenParams(usage, false, billingexpr.UsedVars(expr))
+				result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+					ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+				}, params)
+				require.NoError(t, err)
+				assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
+				assert.Equal(t, "base", result.MatchedTier)
+			})
+		}
 	}
 }
 
