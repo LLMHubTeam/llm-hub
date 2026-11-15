@@ -168,6 +168,7 @@ func UpdateModelMeta(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
+		model.BumpSyncTopic(model.SyncTopicModels)
 		// [LLM Hub BEGIN: 仅更新排序权重分支] -- LLM Hub
 	} else if sortOrderOnly {
 		// 只更新排序权重，防止误清空其他字段
@@ -175,6 +176,7 @@ func UpdateModelMeta(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
+		model.BumpSyncTopic(model.SyncTopicModels)
 		// [LLM Hub END: 仅更新排序权重分支] -- LLM Hub
 	} else {
 		if strings.TrimSpace(m.ModelName) == "" {

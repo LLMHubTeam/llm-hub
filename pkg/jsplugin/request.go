@@ -16,37 +16,61 @@ func ValidateRequestURL(requestURL, baseURL string, allowedHosts []string) error
 	if err != nil || request.Scheme == "" || request.Host == "" {
 		return fmt.Errorf("plugin request URL must be absolute")
 	}
-	requestHost := canonicalHost(request)
+	// [LLM Hub BEGIN: 渠道 Base URL 为空时仅按 allowedHosts 白名单校验] -- LLM Hub
 	if baseURL != "" {
 		base, err := url.Parse(baseURL)
 		if err != nil || base.Host == "" {
 			return fmt.Errorf("channel base URL is invalid")
 		}
-		if requestHost == canonicalHost(base) {
+		if canonicalHost(request) == canonicalHost(base) {
 			return nil
 		}
 	}
-	for _, allowed := range allowedHosts {
-		trimmedAllowed := strings.TrimSpace(allowed)
-		if strings.HasPrefix(trimmedAllowed, "*") {
-			suffix := strings.ToLower(trimmedAllowed[1:])
-			reqHostOnly := strings.ToLower(request.Hostname())
-			if strings.HasSuffix(reqHostOnly, suffix) {
-				return nil
-			}
-			continue
-		}
-		// Parse with the request scheme so "host:443" matches an https request
-		// the same way an explicit default port on the request URL does.
-		allowedURL, parseErr := url.Parse(request.Scheme + "://" + trimmedAllowed)
-		if parseErr == nil && requestHost == canonicalHost(allowedURL) {
-			return nil
-		}
+	if hostAllowed(request, allowedHosts) {
+		return nil
 	}
 	if baseURL == "" {
 		return fmt.Errorf("channel base URL is invalid")
 	}
+	// [LLM Hub END: 渠道 Base URL 为空时仅按 allowedHosts 白名单校验] -- LLM Hub
 	return fmt.Errorf("plugin request host %q is not allowed", request.Host)
+}
+
+// ValidateServiceURL checks a utils.fetch URL of a hook that runs without a
+// channel: its host must be one of hosts, each `host` or `host:port`.
+func ValidateServiceURL(requestURL string, hosts []string) error {
+	request, err := url.Parse(requestURL)
+	if err != nil || request.Scheme == "" || request.Host == "" {
+		return fmt.Errorf("plugin request URL must be absolute")
+	}
+	if hostAllowed(request, hosts) {
+		return nil
+	}
+	return fmt.Errorf("plugin request host %q is not allowed", request.Host)
+}
+
+func hostAllowed(request *url.URL, allowedHosts []string) bool {
+	requestHost := canonicalHost(request)
+	for _, allowed := range allowedHosts {
+		trimmedAllowed := strings.TrimSpace(allowed)
+		// [LLM Hub BEGIN: allowedHosts 支持以 * 开头的通配后缀] -- LLM Hub
+		if strings.HasPrefix(trimmedAllowed, "*") {
+			suffix := strings.ToLower(trimmedAllowed[1:])
+			reqHostOnly := strings.ToLower(request.Hostname())
+			if strings.HasSuffix(reqHostOnly, suffix) {
+				return true
+			}
+			continue
+		}
+		// [LLM Hub END: allowedHosts 支持以 * 开头的通配后缀] -- LLM Hub
+		// Parse with the request scheme so "host:443" matches an https request
+		// the same way an explicit default port on the request URL does.
+		allowedURL, parseErr := url.Parse(request.Scheme + "://" + trimmedAllowed)
+		if parseErr == nil && requestHost == canonicalHost(allowedURL) {
+			return true
+		}
+	}
+	return false
 }
 
 // ValidateRequestHeaders rejects plugin-chosen headers that the host
