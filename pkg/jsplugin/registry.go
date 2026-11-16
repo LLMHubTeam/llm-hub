@@ -2490,6 +2490,15 @@ func normalizeAllowedHost(raw string) (string, error) {
 		}
 	}
 	host = strings.ToLower(host)
+	// [LLM Hub BEGIN: allowedHosts 通配符只允许 *.example.com 或 *-example.com 形式] -- LLM Hub
+	if strings.Contains(host, "*") {
+		rest, leading := strings.CutPrefix(host, "*")
+		if !leading || strings.Contains(rest, "*") || len(rest) < 2 || (rest[0] != '.' && rest[0] != '-') ||
+			!strings.Contains(rest[1:], ".") || strings.Contains(rest, "..") {
+			return "", fmt.Errorf("plugin meta allowedHosts wildcard must look like *.example.com or *-example.com")
+		}
+	}
+	// [LLM Hub END: allowedHosts 通配符只允许 *.example.com 或 *-example.com 形式] -- LLM Hub
 	if strings.Contains(host, ":") {
 		if net.ParseIP(host) == nil {
 			return "", fmt.Errorf("plugin meta allowedHosts entries must be host or host:port; IPv6 literals must be bracketed")

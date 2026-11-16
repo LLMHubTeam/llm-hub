@@ -7845,6 +7845,8 @@
     "Use one API key directly in these clients — no per-provider setup needed.": "Dùng một khóa API trực tiếp trong các ứng dụng này — không cần cấu hình riêng cho từng nhà cung cấp.",
     "Welcome to LLM Hub...": "Chào mừng bạn đến với LLM Hub...",
     "Works with every model": "Hoạt động với mọi mô hình",
-    "Your API key": "Khóa API của bạn"
+    "Your API key": "Khóa API của bạn",
+    "Sort list cannot be empty": "Danh sách sắp xếp không được để trống",
+    "Invalid model ID": "ID mô hình không hợp lệ"
   }
 }

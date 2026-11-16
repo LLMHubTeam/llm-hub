@@ -1296,6 +1296,13 @@ func TestValidateRequestURL(t *testing.T) {
 		{name: "empty baseURL with wildcard approved host", requestURL: "https://us-central1-aiplatform.googleapis.com/v1/task", baseURL: "", allowedHosts: []string{"*-aiplatform.googleapis.com"}},
 		{name: "empty baseURL with unapproved host", requestURL: "https://evil.example.com/v1/task", baseURL: "", allowedHosts: []string{"*-aiplatform.googleapis.com"}, wantError: "channel base URL is invalid"},
 		{name: "empty baseURL with empty allowedHosts", requestURL: "https://api.example.com/v1/task", baseURL: "", wantError: "channel base URL is invalid"},
+		{name: "wildcard host", requestURL: "https://us.example.com/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com"}},
+		{name: "wildcard host keeps the default port rule", requestURL: "https://us.example.com:8443/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com"}, wantError: "not allowed"},
+		{name: "wildcard host with port", requestURL: "https://us.example.com:8443/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com:8443"}},
+		{name: "wildcard host with explicit default port", requestURL: "https://us.example.com/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com:443"}},
+		{name: "wildcard host port mismatch", requestURL: "https://us.example.com:9000/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com:8443"}, wantError: "not allowed"},
+		{name: "wildcard does not match the bare domain", requestURL: "https://example.com/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com"}, wantError: "not allowed"},
+		{name: "wildcard needs a label boundary", requestURL: "https://evilexample.com/task", baseURL: "https://api.other.com", allowedHosts: []string{"*.example.com"}, wantError: "not allowed"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

@@ -117,7 +117,7 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 	// 先创建订单记录，使用产品配置的金额和充值额度
 	creemAmount := float64(selectedProduct.Quota) / common.QuotaPerUnit
 	if creemAmount >= 10000000000.0 { // decimal(12,2) 上限 9999999999.99
-		c.JSON(http.StatusOK, gin.H{"message": "error", "data": "充值配额超出单笔上限"})
+		paymentError(c, common.NewMessage("Top-up quota exceeds the range the system can represent"))
 		return
 	}
 	topUp := &model.TopUp{

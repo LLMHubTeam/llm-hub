@@ -7845,6 +7845,8 @@
     "Use one API key directly in these clients — no per-provider setup needed.": "Utilisez une seule clé API directement dans ces clients — aucune configuration par fournisseur nécessaire.",
     "Welcome to LLM Hub...": "Bienvenue sur LLM Hub...",
     "Works with every model": "Fonctionne avec tous les modèles",
-    "Your API key": "Votre clé API"
+    "Your API key": "Votre clé API",
+    "Sort list cannot be empty": "La liste de tri ne peut pas être vide",
+    "Invalid model ID": "ID de modèle invalide"
   }
 }

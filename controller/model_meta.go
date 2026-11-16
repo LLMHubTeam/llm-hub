@@ -1,7 +1,6 @@
 package controller
 
 import (
-	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
@@ -366,7 +365,7 @@ func GetAllModelsForReorder(c *gin.Context) {
 		return
 	}
 	if len(modelsMeta) >= maxReorderModelsLimit {
-		logger.LogWarn(c.Request.Context(), fmt.Sprintf("GetAllModelsForReorder: model count reached limit %d, please check if pagination is needed", maxReorderModelsLimit))
+		logger.LogWarn(c.Request.Context(), common.LogText("GetAllModelsForReorder: model count reached limit %d, please check if pagination is needed", maxReorderModelsLimit))
 	}
 	if err := enrichModels(modelsMeta); err != nil {
 		common.ApiError(c, err)
@@ -388,12 +387,12 @@ func ReorderModels(c *gin.Context) {
 		return
 	}
 	if len(req.Items) == 0 {
-		common.ApiErrorMsg(c, "排序列表不能为空")
+		common.ApiErrorT(c, "Sort list cannot be empty")
 		return
 	}
 	for _, item := range req.Items {
 		if item.Id <= 0 {
-			common.ApiErrorMsg(c, "无效的模型 ID")
+			common.ApiErrorT(c, "Invalid model ID")
 			return
 		}
 	}
@@ -411,6 +410,7 @@ func ReorderModels(c *gin.Context) {
 		return
 	}
 	model.RefreshPricing()
+	model.BumpSyncTopic(model.SyncTopicModels)
 	recordManageAudit(c, "model.reorder", map[string]any{"count": len(req.Items)})
 	common.ApiSuccess(c, nil)
 }

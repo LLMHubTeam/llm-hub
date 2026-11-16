@@ -53,16 +53,28 @@ func hostAllowed(request *url.URL, allowedHosts []string) bool {
 	requestHost := canonicalHost(request)
 	for _, allowed := range allowedHosts {
 		trimmedAllowed := strings.TrimSpace(allowed)
-		// [LLM Hub BEGIN: allowedHosts 支持以 * 开头的通配后缀] -- LLM Hub
+		// [LLM Hub BEGIN: allowedHosts 支持以 *. 或 *- 开头的通配后缀，端口规则与精确条目一致] -- LLM Hub
 		if strings.HasPrefix(trimmedAllowed, "*") {
-			suffix := strings.ToLower(trimmedAllowed[1:])
-			reqHostOnly := strings.ToLower(request.Hostname())
-			if strings.HasSuffix(reqHostOnly, suffix) {
+			pattern, port := trimmedAllowed, ""
+			if splitHost, splitPort, splitErr := net.SplitHostPort(trimmedAllowed); splitErr == nil {
+				pattern, port = splitHost, splitPort
+			}
+			requestHostname := request.Hostname()
+			if !strings.HasSuffix(strings.ToLower(requestHostname), strings.ToLower(pattern[1:])) {
+				continue
+			}
+			// The port is matched as for a host entry: without one only the
+			// default port of the request scheme is approved.
+			matched := &url.URL{Scheme: request.Scheme, Host: requestHostname}
+			if port != "" {
+				matched.Host = net.JoinHostPort(requestHostname, port)
+			}
+			if canonicalHost(matched) == requestHost {
 				return true
 			}
 			continue
 		}
-		// [LLM Hub END: allowedHosts 支持以 * 开头的通配后缀] -- LLM Hub
+		// [LLM Hub END: allowedHosts 支持以 *. 或 *- 开头的通配后缀，端口规则与精确条目一致] -- LLM Hub
 		// Parse with the request scheme so "host:443" matches an https request
 		// the same way an explicit default port on the request URL does.
 		allowedURL, parseErr := url.Parse(request.Scheme + "://" + trimmedAllowed)

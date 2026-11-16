@@ -7845,6 +7845,8 @@
     "Use one API key directly in these clients — no per-provider setup needed.": "Используйте один API-ключ прямо в этих клиентах — настройка для каждого провайдера не нужна.",
     "Welcome to LLM Hub...": "Добро пожаловать в LLM Hub...",
     "Works with every model": "Работает с любой моделью",
-    "Your API key": "Ваш API-ключ"
+    "Your API key": "Ваш API-ключ",
+    "Sort list cannot be empty": "Список сортировки не может быть пустым",
+    "Invalid model ID": "Недопустимый ID модели"
   }
 }

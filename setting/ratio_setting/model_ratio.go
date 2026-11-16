@@ -204,13 +204,11 @@ var defaultModelRatio = map[string]float64{
 	"glm-4-long":                               0.001 * RMB,
 	"glm-4-flash":                              0,
 	"glm-4v-plus":                              4.0 / 1000 * RMB,
-	"qwen-turbo":                               0.8572,           // ￥0.012 / 1k tokens
-	"qwen-plus":                                0.8 / 1000 * RMB, // ￥0.8 / 1M tokens (0~128K)
-	"text-embedding-v1":                        0.05,             // ￥0.0007 / 1k tokens
-	"SparkDesk-v1.1":                           1.2858,           // ￥0.018 / 1k tokens
-	"SparkDesk-v2.1":                           1.2858,           // ￥0.018 / 1k tokens
-	"SparkDesk-v3.1":                           1.2858,           // ￥0.018 / 1k tokens
-	"SparkDesk-v3.5":                           1.2858,           // ￥0.018 / 1k tokens
+	"qwen-turbo":                               0.8572, // ￥0.012 / 1k tokens
+	"SparkDesk-v1.1":                           1.2858, // ￥0.018 / 1k tokens
+	"SparkDesk-v2.1":                           1.2858, // ￥0.018 / 1k tokens
+	"SparkDesk-v3.1":                           1.2858, // ￥0.018 / 1k tokens
+	"SparkDesk-v3.5":                           1.2858, // ￥0.018 / 1k tokens
 	"SparkDesk-v4.0":                           1.2858,
 	"hunyuan":                                  7.143, // ¥0.1 / 1k tokens  // https://cloud.tencent.com/document/product/1729/97731#e0e6be58-60c8-469f-bdeb-6c264ce3b4d0
 	// https://platform.lingyiwanwu.com/docs#-计费单元
@@ -324,7 +322,6 @@ var defaultCompletionRatio = map[string]float64{
 	"gpt-4o-gizmo-*": 3,
 	"gpt-4-all":      2,
 	"gpt-image-1":    8,
-	"qwen-plus":      2.5,
 }
 
 // InitRatioSettings initializes all model related settings maps

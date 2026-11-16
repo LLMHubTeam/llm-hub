@@ -7845,6 +7845,8 @@
     "Use one API key directly in these clients — no per-provider setup needed.": "1 つの API キーをこれらのクライアントで直接使用でき、プロバイダーごとの設定は不要です。",
     "Welcome to LLM Hub...": "LLM Hub へようこそ...",
     "Works with every model": "すべてのモデルに対応",
-    "Your API key": "あなたの API キー"
+    "Your API key": "あなたの API キー",
+    "Sort list cannot be empty": "並べ替えリストは空にできません",
+    "Invalid model ID": "無効なモデルID"
   }
 }

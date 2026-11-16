@@ -45,7 +45,6 @@ func TestCompletionRatioAndCacheRatioResolution(t *testing.T) {
 	assert.Equal(t, 4.0, GetCompletionRatio("gpt-4.1-mini"))
 	assert.Equal(t, 4.0, GetCompletionRatio("gpt-4.1-nano"))
 	assert.Equal(t, 3.0, GetCompletionRatio("gpt-3.5-turbo"))
-	assert.Equal(t, 2.5, GetCompletionRatio("qwen-plus"))
 
 	cr, ok := GetCacheRatio("o4-mini")
 	assert.True(t, ok)
@@ -67,7 +66,7 @@ func TestCompletionRatioAndCacheRatioResolution(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, 0.1, cr)
 
-	ratio, ok, _ := GetModelRatio("qwen-plus")
+	ratio, ok, _ := GetModelRatio("qwen-turbo")
 	assert.True(t, ok)
-	assert.Equal(t, 0.05, ratio)
+	assert.Equal(t, 0.8572, ratio)
 }

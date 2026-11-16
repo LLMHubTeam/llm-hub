@@ -1029,6 +1029,15 @@ func TestRegistryNormalizesAllowedHosts(t *testing.T) {
 		{name: "non-numeric port rejected", hosts: `["upload.example.com:abc"]`, wantError: "between 1 and 65535"},
 		{name: "malformed ipv6 rejected", hosts: `["fe80::1::2"]`, wantError: "bracketed"},
 		{name: "duplicate after normalization rejected", hosts: `["a.example.com", "A.example.com"]`, wantError: "unique"},
+		{name: "wildcard subdomain accepted", hosts: `["*.Example.com"]`, want: []string{"*.example.com"}},
+		{name: "wildcard label prefix accepted", hosts: `["*-aiplatform.googleapis.com"]`, want: []string{"*-aiplatform.googleapis.com"}},
+		{name: "wildcard with port accepted", hosts: `["*.example.com:8443"]`, want: []string{"*.example.com:8443"}},
+		{name: "bare wildcard rejected", hosts: `["*"]`, wantError: "wildcard"},
+		{name: "wildcard without label boundary rejected", hosts: `["*example.com"]`, wantError: "wildcard"},
+		{name: "wildcard over a whole top-level domain rejected", hosts: `["*.com"]`, wantError: "wildcard"},
+		{name: "wildcard inside a hostname rejected", hosts: `["a.*.example.com"]`, wantError: "wildcard"},
+		{name: "second wildcard rejected", hosts: `["*.*.example.com"]`, wantError: "wildcard"},
+		{name: "wildcard with empty label rejected", hosts: `["*..example.com"]`, wantError: "wildcard"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

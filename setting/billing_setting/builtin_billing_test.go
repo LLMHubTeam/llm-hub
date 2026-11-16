@@ -185,6 +185,34 @@ func TestVeo31BuiltinBilling(t *testing.T) {
 
 // [LLM Hub END: Google Veo 3.1 官方阶梯计费单测] -- LLM Hub
 
+// A built-in expression only applies while no legacy ratio or fixed price is
+// configured for the model, so a default left in the legacy tables silently
+// keeps the model on flat ratio billing. Start-up loads exactly those defaults.
+func TestBuiltinExpressionsAreNotShadowedByDefaultLegacyPrices(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+	ratio_setting.InitRatioSettings()
+
+	var shadowed []string
+	for name := range billing_setting.GetBuiltinBillingExprCopy() {
+		if billing_setting.GetBillingMode(name) != billing_setting.BillingModeTieredExpr {
+			shadowed = append(shadowed, name)
+		}
+	}
+	assert.Empty(t, shadowed, "remove these models from the default legacy ratio and price tables")
+}
+
 func TestImageModelBuiltinPricesAndOverrides(t *testing.T) {
 	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
 	saved := *settings

@@ -722,7 +722,7 @@ func migrateTopUpAmount() {
 		if err := DB.Raw(`SELECT data_type FROM information_schema.columns
 			WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?`,
 			tableName, columnName).Scan(&dataType).Error; err != nil {
-			common.SysLog(fmt.Sprintf("Warning: failed to query metadata for %s.%s: %v", tableName, columnName, err))
+			common.SysLog(common.LogText("Warning: failed to query metadata for %s.%s: %v", tableName, columnName, err))
 			return
 		}
 		if dataType == "numeric" {
@@ -735,7 +735,7 @@ func migrateTopUpAmount() {
 		if err := DB.Raw(`SELECT COLUMN_TYPE FROM information_schema.columns
 				WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?`,
 			tableName, columnName).Scan(&columnType).Error; err != nil {
-			common.SysLog(fmt.Sprintf("Warning: failed to query metadata for %s.%s: %v", tableName, columnName, err))
+			common.SysLog(common.LogText("Warning: failed to query metadata for %s.%s: %v", tableName, columnName, err))
 			return
 		}
 		if strings.HasPrefix(strings.ToLower(columnType), "decimal") {
@@ -748,9 +748,9 @@ func migrateTopUpAmount() {
 	}
 
 	if err := DB.Exec(alterSQL).Error; err != nil {
-		common.SysLog(fmt.Sprintf("Warning: failed to migrate %s.%s to decimal(12,2): %v", tableName, columnName, err))
+		common.SysLog(common.LogText("Warning: failed to migrate %s.%s to decimal(12,2): %v", tableName, columnName, err))
 	} else {
-		common.SysLog(fmt.Sprintf("Successfully migrated %s.%s to decimal(12,2)", tableName, columnName))
+		common.SysLog(common.LogText("Successfully migrated %s.%s to decimal(12,2)", tableName, columnName))
 	}
 }
 

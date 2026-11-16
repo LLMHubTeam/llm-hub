@@ -7845,6 +7845,8 @@
     "Use one API key directly in these clients — no per-provider setup needed.": "在這些用戶端中直接使用一個 API Key，無需為每個廠商單獨配置。",
     "Welcome to LLM Hub...": "歡迎使用 LLM Hub...",
     "Works with every model": "適用於所有模型",
-    "Your API key": "你的 API Key"
+    "Your API key": "你的 API Key",
+    "Sort list cannot be empty": "排序列表不能為空",
+    "Invalid model ID": "無效的模型 ID"
   }
 }

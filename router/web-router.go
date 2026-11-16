@@ -36,7 +36,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 	servePage := func(c *gin.Context) {
 		page, err := seo.Render(assets.IndexPage, c.Request.Host, c.Request.URL.EscapedPath())
 		if err != nil {
-			common.SysError("render website metadata: " + err.Error())
+			common.SysError(common.LogText("render website metadata: %s", err.Error()))
 			c.Status(http.StatusInternalServerError)
 			return
 		}
