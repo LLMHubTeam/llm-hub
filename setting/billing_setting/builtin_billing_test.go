@@ -185,6 +185,62 @@ func TestVeo31BuiltinBilling(t *testing.T) {
 
 // [LLM Hub END: Google Veo 3.1 官方阶梯计费单测] -- LLM Hub
 
+// Seedream prices are per image in RMB at 8 RMB per USD, as published at
+// https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md:
+// 5.5 charges 0.05 per input image and 0.13 / 0.23 per output image up to 2.61M /
+// 4.63M pixels; 5.0 pro charges 0.02 per input image and 0.30 / 0.60 per output
+// image, or 0.15 / 0.30 when layers are decomposed. The built-in table charges
+// every input image on purpose, so the first free one of 5.0 pro is not modeled.
+func TestSeedreamBuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	tests := []struct {
+		name                  string
+		model                 string
+		lower, higher, inputs float64
+		layered               bool
+		wantQuota             int
+		wantTier              string
+	}{
+		{"5.5 one image up to 2.61M", "doubao-seedream-5-5-261028", 1, 0, 0, false, 8125, "standard"},
+		{"5.5 one image up to 4.63M", "doubao-seedream-5-5-261028", 0, 1, 0, false, 14375, "standard"},
+		{"5.5 every input image is charged", "doubao-seedream-5-5-261028", 0, 1, 3, false, 23750, "standard"},
+		{"5.5 layers are priced like single images", "doubao-seedream-5-5-261028", 5, 1, 1, true, 58125, "standard"},
+		{"5.0 pro one image up to 2.61M", "doubao-seedream-5-0-pro-260628", 1, 0, 0, false, 18750, "standard"},
+		{"5.0 pro one image above 2.61M", "doubao-seedream-5-0-pro-260628", 0, 1, 0, false, 37500, "standard"},
+		{"5.0 pro input images", "doubao-seedream-5-0-pro-260628", 1, 0, 2, false, 21250, "standard"},
+		{"5.0 pro layer decomposition", "doubao-seedream-5-0-pro-260628", 4, 1, 1, true, 57500, "layers"},
+		{"5.0 pro alias", "doubao-seedream-5.0-pro", 0, 1, 0, false, 37500, "standard"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(tt.model))
+			expr, ok := billing_setting.GetBillingExpr(tt.model)
+			require.True(t, ok)
+			result, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000, TaskUsageBilling: true,
+			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{
+				"images_up_to_1_5k": tt.lower, "images_above_1_5k": tt.higher, "input_images": tt.inputs, "layer_decomposition": tt.layered,
+			}})
+			require.NoError(t, err)
+			assert.Equal(t, tt.wantQuota, result.ActualQuotaAfterGroup)
+			assert.Equal(t, tt.wantTier, result.MatchedTier)
+		})
+	}
+}
+
 // A built-in expression only applies while no legacy ratio or fixed price is
 // configured for the model, so a default left in the legacy tables silently
 // keeps the model on flat ratio billing. Start-up loads exactly those defaults.

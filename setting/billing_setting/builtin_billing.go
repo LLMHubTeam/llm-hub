@@ -376,9 +376,12 @@ var builtinBillingExpr = map[string]string{
 	"doubao-seedance-1-0-pro-250528":  `tier("standard", u("tokens") * 1.875 / 1000000)`,
 	// Seedream 5.0 pro: official input images are free for the first one and 0.02 RMB ($0.0025) from the second; every input image is charged here on purpose
 	// so the price shows as a price table in the model square (a free quota needs max(), and a bare boolean condition has to be written "== true", which the table cannot display otherwise).
-	"doubao-seedream-5-0-pro-260628":   `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
-	"doubao-seedream-5.0-pro":          `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
-	"doubao-seedream-5-0-pro":          `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
+	"doubao-seedream-5-0-pro-260628": `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
+	"doubao-seedream-5.0-pro":        `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
+	"doubao-seedream-5-0-pro":        `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
+	// Seedream 5.5: 0.05 RMB ($0.00625) per input image with no free image; each output image is 0.13 RMB ($0.01625) up to 2.61M pixels and 0.23 RMB ($0.02875) up to 4.63M.
+	// Layer decomposition has no price of its own: every layer is charged at the tier of its own size.
+	"doubao-seedream-5-5-261028":       `tier("standard", u("images_up_to_1_5k") * 0.01625 + u("images_above_1_5k") * 0.02875 + u("input_images") * 0.00625)`,
 	"doubao-seedream-5-0-flash-260915": `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
 	"doubao-seedream-5.0-flash":        `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
 	"doubao-seedream-5-0-flash":        `tier("standard", u("images_up_to_1_5k") * 0.015 + u("images_above_1_5k") * 0.015)`,
