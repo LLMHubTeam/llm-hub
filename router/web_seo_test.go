@@ -30,16 +30,16 @@ func TestPublicWebsiteSEO(t *testing.T) {
 		name, host, path, title, canonical, language string
 		indexable                                    bool
 	}{
-		{"Chinese homepage", "www.llmhub.com.cn", "/?aff=campaign", "大模型 API 聚合平台", "https://www.llmhub.com.cn/", "zh-CN", true},
+		{"Chinese homepage", "www.llmhub.com.cn", "/?aff=campaign", "大模型 API 中转站", "https://www.llmhub.com.cn/", "zh-CN", true},
 		{"English homepage", "api.omninodetech.com", "/", "AI API Gateway", "https://api.omninodetech.com/", "en", true},
-		{"Chinese pricing", "llmhub.com.cn", "/pricing/?vendor=OpenAI", "大模型 API 价格", "https://www.llmhub.com.cn/pricing", "zh-CN", true},
+		{"Chinese pricing", "llmhub.com.cn", "/pricing/?vendor=OpenAI", "API 价格表", "https://www.llmhub.com.cn/pricing", "zh-CN", true},
 		{"English pricing", "api.omninodetech.com", "/pricing", "AI Model API Pricing", "https://api.omninodetech.com/pricing", "en", true},
 		{"Encoded model", "api.omninodetech.com", "/pricing/openai%2Fgpt-4o?group=default", "openai/gpt-4o API", "https://api.omninodetech.com/pricing/openai%2Fgpt-4o", "en", true},
 		{"HTML characters in model", "api.omninodetech.com", "/pricing/%3C%2Fscript%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E", "</script><script>alert(1)</script> API", "https://api.omninodetech.com/pricing/%3C%2Fscript%3E%3Cscript%3Ealert%281%29%3C%2Fscript%3E", "en", true},
 		{"Unlisted model", "api.omninodetech.com", "/pricing/not-in-catalog", "OmniNode Tech", "", "en", false},
 		{"Private route", "www.llmhub.com.cn", "/dashboard", "LLM Hub", "", "zh-CN", false},
 		{"Unknown route", "api.omninodetech.com", "/not-a-public-page", "OmniNode Tech", "", "en", false},
-		{"Unrecognised host", "api.omninodetech.com.attacker.invalid", "/pricing", "大模型 API 价格", "https://www.llmhub.com.cn/pricing", "zh-CN", false},
+		{"Unrecognised host", "api.omninodetech.com.attacker.invalid", "/pricing", "API 价格表", "https://www.llmhub.com.cn/pricing", "zh-CN", false},
 		{"Index alias", "api.omninodetech.com", "/index.html", "AI API Gateway", "https://api.omninodetech.com/", "en", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

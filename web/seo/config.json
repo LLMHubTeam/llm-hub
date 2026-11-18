@@ -26,12 +26,12 @@
     {
       "path": "/",
       "zh": {
-        "title": "大模型 API 聚合平台｜OpenAI、Claude、Gemini API",
-        "description": "LLM Hub 是大模型 API 聚合平台，提供统一的人工智能 API，兼容 OpenAI API，支持 GPT、Claude、Gemini、DeepSeek 等模型。查看模型价格与调用示例，快速接入应用。",
+        "title": "大模型 API 中转站｜Claude、GPT、Gemini 统一接入",
+        "description": "LLM Hub 是大模型 API 中转与聚合平台，一个 Key 调用 Claude、GPT、Gemini、DeepSeek，兼容 OpenAI 接口，支持 Claude Code，国内直连，按量计费。",
         "content": [
-          "LLM Hub 提供统一的大模型 API 接入：使用一个 API Key 即可调用 GPT、Claude、Gemini、DeepSeek 等主流模型，接口兼容 OpenAI API，现有应用只需替换 Base URL 即可迁移。",
-          "平台支持多云路由与负载均衡，并提供用量统计、令牌管理和模型价格对比，帮助团队按实际用量控制成本。",
-          "在模型目录中可按供应商与模型类型筛选，查看每个模型支持的接口与价格，并获取调用示例。"
+          "LLM Hub 是大模型 API 中转站：使用一个 API Key 即可调用 Claude、GPT、Gemini、DeepSeek 等主流模型，国内直连，接口兼容 OpenAI API，现有应用只需替换 Base URL 即可迁移。",
+          "支持 Claude Code、Cursor 等编程工具接入。Claude API 中转与 GPT API 中转统一在同一平台，按实际用量计费，用多少付多少。",
+          "平台提供多云路由、负载均衡、用量统计和令牌管理。在模型目录中可按供应商与模型类型筛选，查看每个模型的价格、支持的接口和调用示例。"
         ]
       },
       "en": {
@@ -47,11 +47,11 @@
     {
       "path": "/pricing",
       "zh": {
-        "title": "大模型 API 价格与模型目录",
-        "description": "查看 GPT、Claude、Gemini、DeepSeek 等模型的 API 价格、能力和接口支持，按供应商与模型类型筛选，选择适合应用的模型。",
+        "title": "Claude、GPT API 价格表｜大模型中转站模型目录",
+        "description": "查看 Claude、GPT、Gemini、DeepSeek 等模型的 API 中转价格、能力和接口支持，按量计费，可按供应商与模型类型筛选。",
         "content": [
-          "模型目录汇总平台提供的所有大模型，包括对话、推理、图像、音频和嵌入模型，每个模型均提供价格、能力说明和支持的接口类型。",
-          "点击任意模型可进入详情页，查看该模型的 API 接入方式与调用示例。"
+          "模型目录汇总 LLM Hub 中转站提供的所有大模型，包括对话、推理、图像、音频和嵌入模型，每个模型均提供按量计费的价格、能力说明和支持的接口类型。",
+          "点击任意模型可进入详情页，查看该模型的 API 中转接入方式与调用示例。"
         ]
       },
       "en": {
@@ -124,8 +124,8 @@
   ],
   "model": {
     "zh": {
-      "title": "{model} API：价格、参数与接入",
-      "description": "查看 {model} 的 API 价格、模型说明和支持的接口，了解如何通过统一 API 接入应用。"
+      "title": "{model} API 中转｜价格与接入方式",
+      "description": "查看 {model} API 中转的价格、模型说明和支持的接口，国内直连、按量计费，兼容 OpenAI 接口，快速接入应用。"
     },
     "en": {
       "title": "{model} API: Pricing, Specifications & Integration",
