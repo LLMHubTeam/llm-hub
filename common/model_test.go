@@ -125,6 +125,12 @@ func TestGetEndpointTypesByChannelTypePriorities(t *testing.T) {
 	geminiEmbeddingEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeGemini, "gemini-embedding-2")
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeEmbeddings}, geminiEmbeddingEndpoints)
 
+	// GPT-6 模型同时支持 Chat Completions 与 Responses；其他 GPT 模型保持仅 openai
+	for _, name := range []string{"gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"} {
+		assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse}, common.GetEndpointTypesByChannelType(constant.ChannelTypeOpenAI, name))
+	}
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, common.GetEndpointTypesByChannelType(constant.ChannelTypeOpenAI, "gpt-4o"))
+
 	// 5. 生图模型：必须仅包含独占单一端点 image-generation
 	doubaoSeedreamEndpoints := common.GetEndpointTypesByChannelType(constant.ChannelTypeVolcEngine, "doubao-seedream-5.0-lite")
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeImageGeneration}, doubaoSeedreamEndpoints)

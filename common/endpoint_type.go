@@ -76,9 +76,13 @@ func GetEndpointTypesByChannelType(channelType int, modelName string) []constant
 	case constant.ChannelTypeVLLM, constant.ChannelTypeSGLang:
 		endpointTypes = GetAdvancedCustomPreset(channelType).SupportedEndpointTypesForModel(modelName)
 	default:
-		if IsOpenAIResponseOnlyModel(modelName) {
+		switch {
+		case IsOpenAIResponseOnlyModel(modelName):
 			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAIResponse}
-		} else {
+		case strings.HasPrefix(strings.ToLower(modelName), "gpt-6"):
+			// GPT-6 models are served by both Chat Completions and Responses.
+			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI, constant.EndpointTypeOpenAIResponse}
+		default:
 			endpointTypes = []constant.EndpointType{constant.EndpointTypeOpenAI}
 		}
 	}
