@@ -8,6 +8,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/controller"
 	"github.com/QuantumNous/new-api/middleware"
+	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/web/seo"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -22,6 +24,33 @@ type WebAssets struct {
 func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.HandlerFunc) {
 	frontendFS := common.EmbedFolder(assets.BuildFS, "web/dist")
 	compress := gzip.Gzip(gzip.DefaultCompression)
+
+	// Anonymous visitors and crawlers see the same models as the public pricing page.
+	seo.ModelSource = func() []seo.Model {
+		usableGroup := service.GetUserUsableGroups("")
+		vendors := map[int]string{}
+		for _, vendor := range model.GetVendors() {
+			vendors[vendor.ID] = vendor.Name
+		}
+		var models []seo.Model
+		for _, item := range model.GetPricing() {
+			visible := common.StringsContains(item.EnableGroup, "all")
+			for _, group := range item.EnableGroup {
+				if _, ok := usableGroup[group]; ok {
+					visible = true
+				}
+			}
+			if !visible || item.ModelName == "" {
+				continue
+			}
+			endpoints := make([]string, 0, len(item.SupportedEndpointTypes))
+			for _, endpoint := range item.SupportedEndpointTypes {
+				endpoints = append(endpoints, string(endpoint))
+			}
+			models = append(models, seo.Model{Name: item.ModelName, Description: item.Description, Vendor: vendors[item.VendorID], Endpoints: endpoints})
+		}
+		return models
+	}
 
 	router.GET("/robots.txt", func(c *gin.Context) {
 		c.Header("Cache-Control", "public, max-age=86400")

@@ -2,7 +2,10 @@
   "sites": {
     "zh": {
       "origin": "https://www.llmhub.com.cn",
-      "hosts": ["www.llmhub.com.cn", "llmhub.com.cn"],
+      "hosts": [
+        "www.llmhub.com.cn",
+        "llmhub.com.cn"
+      ],
       "name": "LLM Hub",
       "language": "zh-CN",
       "interfaceLanguage": "zhCN",
@@ -10,7 +13,9 @@
     },
     "en": {
       "origin": "https://api.omninodetech.com",
-      "hosts": ["api.omninodetech.com"],
+      "hosts": [
+        "api.omninodetech.com"
+      ],
       "name": "OmniNode Tech",
       "language": "en",
       "interfaceLanguage": "en",
@@ -22,44 +27,76 @@
       "path": "/",
       "zh": {
         "title": "大模型 API 聚合平台｜OpenAI、Claude、Gemini API",
-        "description": "LLM Hub 是大模型 API 聚合平台，提供统一的人工智能 API，兼容 OpenAI API，支持 GPT、Claude、Gemini、DeepSeek 等模型。查看模型价格与调用示例，快速接入应用。"
+        "description": "LLM Hub 是大模型 API 聚合平台，提供统一的人工智能 API，兼容 OpenAI API，支持 GPT、Claude、Gemini、DeepSeek 等模型。查看模型价格与调用示例，快速接入应用。",
+        "content": [
+          "LLM Hub 提供统一的大模型 API 接入：使用一个 API Key 即可调用 GPT、Claude、Gemini、DeepSeek 等主流模型，接口兼容 OpenAI API，现有应用只需替换 Base URL 即可迁移。",
+          "平台支持多云路由与负载均衡，并提供用量统计、令牌管理和模型价格对比，帮助团队按实际用量控制成本。",
+          "在模型目录中可按供应商与模型类型筛选，查看每个模型支持的接口与价格，并获取调用示例。"
+        ]
       },
       "en": {
         "title": "AI API Gateway for OpenAI, Claude, Gemini & DeepSeek",
-        "description": "Access GPT, Claude, Gemini and DeepSeek through one OpenAI-compatible API. Explore model pricing, multi-cloud routing, load balancing and usage management."
+        "description": "Access GPT, Claude, Gemini and DeepSeek through one OpenAI-compatible API. Explore model pricing, multi-cloud routing, load balancing and usage management.",
+        "content": [
+          "One API key gives access to GPT, Claude, Gemini, DeepSeek and other leading models through an OpenAI-compatible API. Existing applications migrate by changing the base URL.",
+          "The platform provides multi-cloud routing, load balancing, usage statistics, token management and model price comparison so teams can keep costs under control.",
+          "Filter the model catalog by provider and model type to see the supported endpoints and pricing of each model, together with integration examples."
+        ]
       }
     },
     {
       "path": "/pricing",
       "zh": {
         "title": "大模型 API 价格与模型目录",
-        "description": "查看 GPT、Claude、Gemini、DeepSeek 等模型的 API 价格、能力和接口支持，按供应商与模型类型筛选，选择适合应用的模型。"
+        "description": "查看 GPT、Claude、Gemini、DeepSeek 等模型的 API 价格、能力和接口支持，按供应商与模型类型筛选，选择适合应用的模型。",
+        "content": [
+          "模型目录汇总平台提供的所有大模型，包括对话、推理、图像、音频和嵌入模型，每个模型均提供价格、能力说明和支持的接口类型。",
+          "点击任意模型可进入详情页，查看该模型的 API 接入方式与调用示例。"
+        ]
       },
       "en": {
         "title": "AI Model API Pricing & Model Catalog",
-        "description": "Explore API pricing, capabilities and supported endpoints for GPT, Claude, Gemini, DeepSeek and more. Filter by provider and model type to find the right fit."
+        "description": "Explore API pricing, capabilities and supported endpoints for GPT, Claude, Gemini, DeepSeek and more. Filter by provider and model type to find the right fit.",
+        "content": [
+          "The catalog lists every model available on the platform, including chat, reasoning, image, audio and embedding models, with pricing, capabilities and supported endpoint types.",
+          "Open any model to see its integration details and request examples."
+        ]
       }
     },
     {
       "path": "/rankings",
       "zh": {
         "title": "大模型使用排行榜",
-        "description": "查看平台的大模型使用排行与趋势，结合模型价格和能力，为应用选择合适的 AI 模型。"
+        "description": "查看平台的大模型使用排行与趋势，结合模型价格和能力，为应用选择合适的 AI 模型。",
+        "content": [
+          "排行榜按调用量统计平台上最常被使用的大模型，并展示使用趋势，可结合模型价格与能力选择适合业务的模型。"
+        ]
       },
       "en": {
         "title": "AI Model Usage Rankings",
-        "description": "Explore model usage rankings and trends on the platform. Compare popularity alongside pricing and capabilities when choosing an AI model."
+        "description": "Explore model usage rankings and trends on the platform. Compare popularity alongside pricing and capabilities when choosing an AI model.",
+        "content": [
+          "The rankings show which models are used most on the platform and how usage changes over time. Compare popularity with pricing and capabilities to choose the right model."
+        ]
       }
     },
     {
       "path": "/about",
       "zh": {
         "title": "关于我们",
-        "description": "了解我们的 AI API 聚合服务，以及统一模型接入、多云路由和开发者支持。"
+        "description": "了解我们的 AI API 聚合服务，以及统一模型接入、多云路由和开发者支持。",
+        "content": [
+          "我们提供统一的 AI API 聚合服务，把多家模型供应商的接口整合为一套兼容 OpenAI 的 API，并通过多云路由保障稳定性。",
+          "开发者可以通过统一入口接入多种模型，集中管理令牌、额度和用量。"
+        ]
       },
       "en": {
         "title": "About Us",
-        "description": "Learn about our AI API gateway, unified model access, multi-cloud routing and developer support."
+        "description": "Learn about our AI API gateway, unified model access, multi-cloud routing and developer support.",
+        "content": [
+          "We provide a unified AI API gateway that combines the interfaces of multiple model providers into one OpenAI-compatible API, with multi-cloud routing for reliability.",
+          "Developers connect to many models through a single entry point and manage tokens, quota and usage in one place."
+        ]
       }
     },
     {

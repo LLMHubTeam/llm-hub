@@ -27,7 +27,27 @@ type site struct {
 type copyText struct {
 	Title       string
 	Description string
+	// Content holds the paragraphs rendered into the initial HTML for crawlers
+	// that do not execute JavaScript.
+	Content []string
 }
+
+// Model is the public catalog entry used for model landing pages.
+type Model struct {
+	Name        string
+	Description string
+	Vendor      string
+	Endpoints   []string
+}
+
+// ModelSource lists the models visible to anonymous visitors. It is set once at
+// startup; while nil, any model path is treated as a valid landing page.
+var ModelSource func() []Model
+
+const (
+	maxSitemapModels = 1000
+	maxLinkedModels  = 30
+)
 
 type page struct {
 	Path string
@@ -121,6 +141,20 @@ func Render(index []byte, host, path string) ([]byte, error) {
 	current, recognised := website(host)
 	text, canonicalPath, public := publicPage(path, current.Language == "zh-CN")
 	indexable := recognised && public
+	var listedModel *Model
+	if modelID, ok := strings.CutPrefix(canonicalPath, "/pricing/"); ok && public && ModelSource != nil {
+		modelID, _ = url.PathUnescape(modelID)
+		for _, candidate := range ModelSource() {
+			if candidate.Name == modelID {
+				listedModel = &candidate
+				break
+			}
+		}
+		// Unknown model IDs would be soft-404 pages, so treat them as private routes.
+		if listedModel == nil {
+			public, indexable = false, false
+		}
+	}
 	if !public {
 		text = copyText{Title: current.Name}
 	}
@@ -236,30 +270,83 @@ func Render(index []byte, host, path string) ([]byte, error) {
 			node = next
 		}
 	}
-	// Noscript fallback summary for non-JS crawlers and environments.
-	// Kept outside #root so browsers with JS enabled do not render an unstyled flash.
-	if public && body != nil {
-		noscript := metadataElement("noscript")
+	// Crawler-readable content lives inside #root: React replaces it on first
+	// render, while crawlers that skip JavaScript still see real text and links.
+	if public && root != nil {
 		main := metadataElement("main", "style", "max-width:72rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui;line-height:1.6")
 		main.AppendChild(textElement("h1", text.Title))
 		main.AppendChild(textElement("p", text.Description))
+		for _, paragraph := range text.Content {
+			main.AppendChild(textElement("p", paragraph))
+		}
+		if listedModel != nil {
+			details := metadataElement("ul")
+			if listedModel.Vendor != "" {
+				details.AppendChild(textElement("li", localized(current, "供应商：", "Provider: ")+listedModel.Vendor))
+			}
+			if len(listedModel.Endpoints) > 0 {
+				details.AppendChild(textElement("li", localized(current, "支持的接口：", "Supported endpoints: ")+strings.Join(listedModel.Endpoints, ", ")))
+			}
+			if listedModel.Description != "" {
+				details.AppendChild(textElement("li", listedModel.Description))
+			}
+			main.AppendChild(details)
+		}
 		nav := metadataElement("nav")
 		for _, candidate := range config.Pages {
 			label := candidate.En.Title
 			if current.Language == "zh-CN" {
 				label = candidate.Zh.Title
 			}
-			link := textElement("a", label)
-			link.Attr = []html.Attribute{{Key: "href", Val: candidate.Path}, {Key: "style", Val: "display:inline-block;margin:0 1rem 1rem 0"}}
-			nav.AppendChild(link)
+			nav.AppendChild(linkElement(candidate.Path, label))
 		}
 		main.AppendChild(nav)
-		noscript.AppendChild(main)
-		body.AppendChild(noscript)
+		if canonicalPath == "/" || canonicalPath == "/pricing" {
+			models := listModels(maxLinkedModels)
+			if len(models) > 0 {
+				main.AppendChild(textElement("h2", localized(current, "热门模型", "Popular models")))
+				list := metadataElement("ul")
+				for _, item := range models {
+					entry := metadataElement("li")
+					entry.AppendChild(linkElement(modelPath(item.Name), item.Name+" API"))
+					list.AppendChild(entry)
+				}
+				main.AppendChild(list)
+			}
+		}
+		root.AppendChild(main)
 	}
 	var output bytes.Buffer
 	err = html.Render(&output, doc)
 	return output.Bytes(), err
+}
+
+func localized(current site, zh, en string) string {
+	if current.Language == "zh-CN" {
+		return zh
+	}
+	return en
+}
+
+func linkElement(href, label string) *html.Node {
+	link := textElement("a", label)
+	link.Attr = []html.Attribute{{Key: "href", Val: href}, {Key: "style", Val: "display:inline-block;margin:0 1rem 1rem 0"}}
+	return link
+}
+
+func modelPath(name string) string {
+	return "/pricing/" + strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
+}
+
+func listModels(limit int) []Model {
+	if ModelSource == nil {
+		return nil
+	}
+	models := ModelSource()
+	if len(models) > limit {
+		models = models[:limit]
+	}
+	return models
 }
 
 // Robots advertises the canonical deployment origin, never an arbitrary Host.
@@ -271,8 +358,7 @@ func Robots(host string) string {
 	return "User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /v1/\n\nSitemap: " + current.Origin + "/sitemap.xml\n"
 }
 
-// Sitemap contains the public routes on the current site. Model detail links
-// remain discoverable through the catalog; no unverified models are invented.
+// Sitemap lists the public routes and the catalog models visible to anonymous visitors.
 func Sitemap(host string) string {
 	current, recognised := website(host)
 	var output strings.Builder
@@ -286,7 +372,30 @@ func Sitemap(host string) string {
 			}
 			fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/></url>`, config.Sites["en"].Origin, candidate.Path)
 		}
+		for _, item := range listModels(maxSitemapModels) {
+			path := html.EscapeString(modelPath(item.Name))
+			fmt.Fprintf(&output, "<url><loc>%s%s</loc>", current.Origin, path)
+			for _, lang := range []string{"zh", "en"} {
+				other := config.Sites[lang]
+				fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="%s" href="%s%s"/>`, other.Language, other.Origin, path)
+			}
+			fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/></url>`, config.Sites["en"].Origin, path)
+		}
 	}
 	output.WriteString("</urlset>")
 	return output.String()
+}
+
+// URLs returns the canonical public URLs of every site, keyed by site origin.
+func URLs() map[string][]string {
+	urls := map[string][]string{}
+	for _, current := range config.Sites {
+		for _, candidate := range config.Pages {
+			urls[current.Origin] = append(urls[current.Origin], current.Origin+candidate.Path)
+		}
+		for _, item := range listModels(maxSitemapModels) {
+			urls[current.Origin] = append(urls[current.Origin], current.Origin+modelPath(item.Name))
+		}
+	}
+	return urls
 }
