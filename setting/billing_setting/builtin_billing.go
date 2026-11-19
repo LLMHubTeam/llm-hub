@@ -94,6 +94,8 @@ var builtinBillingExpr = map[string]string{
 	// (Standard pricing starting December 1, 2026: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M)
 	"gemini-4-carbon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
 	"gemini-4-argon":  `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	// Neon: Input $3.00/1M, Output $15.00/1M, Context caching $0.15/1M (no scheduled change)
+	"gemini-4-neon": `tier("base", p * 3 + c * 15 + cr * 0.15)`,
 	// Hydrogen: Input $1.50/1M, Output $7.50/1M, Context caching $0.075/1M (no scheduled change)
 	"gemini-4-hydrogen": `tier("base", p * 1.5 + c * 7.5 + cr * 0.075)`,
 	// Gemini 2.5 Pro 官方阶梯计费（<=200k: $1.25/$10/$0.125; >200k: $2.50/$15/$0.25）

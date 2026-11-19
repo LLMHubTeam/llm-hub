@@ -65,6 +65,13 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantEffort: EffortXHigh,
 		},
 		{
+			name:       "xhigh on gemini-4-neon is kept",
+			model:      "gemini-4-neon",
+			intent:     Intent{Mode: ModeEnabled, Effort: EffortXHigh},
+			wantLevel:  "xhigh",
+			wantEffort: EffortXHigh,
+		},
+		{
 			name:       "xhigh on gemini-4-carbon moves to high",
 			model:      "gemini-4-carbon",
 			intent:     Intent{Mode: ModeEnabled, Effort: EffortXHigh},

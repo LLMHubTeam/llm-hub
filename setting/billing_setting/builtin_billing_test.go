@@ -688,6 +688,14 @@ func TestGemini4ArgonBuiltinBilling(t *testing.T) {
 			{"pure text without cache", 1000, 100, 0, 1500},
 			{"large context with cache", 100000, 2000, 50000, 62500},
 		}},
+		{"gemini-4-neon", []struct {
+			name                  string
+			input, output, cached int
+			wantQuota             int
+		}{
+			{"pure text without cache", 1000, 100, 0, 2250},
+			{"large context with cache", 100000, 2000, 50000, 93750},
+		}},
 		{"gemini-4-hydrogen", []struct {
 			name                  string
 			input, output, cached int
