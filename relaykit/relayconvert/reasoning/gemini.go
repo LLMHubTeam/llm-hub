@@ -512,8 +512,25 @@ func geminiLevelForEffort(model string, effort Effort) (string, error) {
 			return string(EffortLow), nil
 		}
 		return string(EffortHigh), nil
-	case strings.HasPrefix(model, "gemini-4-hydrogen"), strings.HasPrefix(model, "gemini-4-neon"):
-		// Hydrogen and Neon are the Gemini 4 models with an xhigh thinking level.
+	case strings.HasPrefix(model, "gemini-4-argon"):
+		// Argon accepts max but rejects xhigh.
+		switch effort {
+		case EffortMinimal:
+			return string(EffortLow), nil
+		case EffortXHigh:
+			return string(EffortHigh), nil
+		case EffortMax:
+			return string(EffortMax), nil
+		}
+	case strings.HasPrefix(model, "gemini-4-hydrogen"):
+		switch effort {
+		case EffortMinimal:
+			return string(EffortLow), nil
+		case EffortXHigh, EffortMax:
+			return string(effort), nil
+		}
+	case strings.HasPrefix(model, "gemini-4-neon"):
+		// Neon is a Gemini 4 model with an xhigh thinking level and no max level.
 		if effort == EffortMinimal {
 			return string(EffortLow), nil
 		}
