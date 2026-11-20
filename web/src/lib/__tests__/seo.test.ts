@@ -28,7 +28,7 @@ describe('public website SEO', () => {
     [
       'www.llmhub.com.cn',
       '/pricing/',
-      '大模型 API 价格',
+      'Claude、GPT API 价格表',
       'https://www.llmhub.com.cn/pricing',
     ],
     [
@@ -64,7 +64,7 @@ describe('public website SEO', () => {
     const pricingTitle = document.title
     setSEOSystemName('LLM Hub')
     expect(document.title).toBe(pricingTitle)
-    expect(document.title).toContain('大模型 API 价格')
+    expect(document.title).toContain('Claude、GPT API 价格表')
     expect(document.querySelectorAll('meta[name="description"]')).toHaveLength(
       1
     )
