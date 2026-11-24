@@ -272,8 +272,17 @@ func Render(index []byte, host, path string) ([]byte, error) {
 	}
 	// Crawler-readable content lives inside #root: React replaces it on first
 	// render, while crawlers that skip JavaScript still see real text and links.
+	// The text is visually hidden (not display:none) so users never see an
+	// unstyled flash; a skeleton fills the gap until the bundle loads.
 	if public && root != nil {
-		main := metadataElement("main", "style", "max-width:72rem;margin:4rem auto;padding:0 1.5rem;font-family:system-ui;line-height:1.6")
+		skeleton, err := html.ParseFragment(strings.NewReader(loadingSkeleton), root)
+		if err != nil {
+			return nil, err
+		}
+		for _, node := range skeleton {
+			root.AppendChild(node)
+		}
+		main := metadataElement("main", "style", visuallyHiddenStyle)
 		main.AppendChild(textElement("h1", text.Title))
 		main.AppendChild(textElement("p", text.Description))
 		for _, paragraph := range text.Content {
@@ -320,6 +329,33 @@ func Render(index []byte, host, path string) ([]byte, error) {
 	err = html.Render(&output, doc)
 	return output.Bytes(), err
 }
+
+const visuallyHiddenStyle = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0"
+
+// loadingSkeleton is styled inline because the CSS bundle has not loaded yet.
+// It follows the theme class that index.html sets on <html> before first paint.
+const loadingSkeleton = `<style>
+#seo-skeleton{--sk:#ececf0;--bg:#fff;min-height:100vh;box-sizing:border-box;padding:1.5rem;background:var(--bg)}
+.dark #seo-skeleton{--sk:#26262b;--bg:#0a0a0a}
+#seo-skeleton .sk{background:var(--sk);border-radius:.5rem;animation:seo-sk-pulse 1.4s ease-in-out infinite}
+#seo-skeleton .wrap{max-width:72rem;margin:0 auto}
+#seo-skeleton .bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:5rem}
+#seo-skeleton .hero{display:flex;gap:3rem;flex-wrap:wrap}
+#seo-skeleton .hero>*{flex:1 1 20rem}
+@keyframes seo-sk-pulse{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){#seo-skeleton .sk{animation:none}}
+</style>
+<div id="seo-skeleton" aria-hidden="true"><div class="wrap">
+<div class="bar"><div class="sk" style="width:8rem;height:2rem"></div><div class="sk" style="width:16rem;height:1.5rem"></div></div>
+<div class="hero"><div>
+<div class="sk" style="width:7rem;height:1.5rem;margin-bottom:1.5rem"></div>
+<div class="sk" style="width:80%;height:3.5rem;margin-bottom:1rem"></div>
+<div class="sk" style="width:60%;height:3.5rem;margin-bottom:2rem"></div>
+<div class="sk" style="width:100%;height:1rem;margin-bottom:.75rem"></div>
+<div class="sk" style="width:85%;height:1rem;margin-bottom:2rem"></div>
+<div class="sk" style="width:9rem;height:2.75rem"></div>
+</div><div class="sk" style="height:20rem;border-radius:1.5rem"></div></div>
+</div></div>`
 
 func localized(current site, zh, en string) string {
 	if current.Language == "zh-CN" {
