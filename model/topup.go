@@ -18,7 +18,10 @@ type TopUp struct {
 	// [LLM Hub BEGIN: 充值记录金额浮点支持] -- LLM Hub
 	// 原上游代码:
 	// 	Amount          int64   `json:"amount"`
-	Amount float64 `json:"amount" gorm:"type:decimal(12,2)"`
+	// precision/scale instead of type:decimal(12,2): the SQLite migrator reads
+	// that column back as a bare "decimal" and rebuilds the table on every
+	// AutoMigrate. MySQL still gets decimal(12,2) and PostgreSQL numeric(12,2).
+	Amount float64 `json:"amount" gorm:"precision:12;scale:2"`
 	// [LLM Hub END: 充值记录金额浮点支持] -- LLM Hub
 	Money           float64 `json:"money"`
 	TradeNo         string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`

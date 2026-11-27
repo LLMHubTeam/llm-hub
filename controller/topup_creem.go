@@ -115,7 +115,16 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
 	// 先创建订单记录，使用产品配置的金额和充值额度
-	creemAmount := float64(selectedProduct.Quota) / common.QuotaPerUnit
+	// top_ups.amount keeps two decimal places on MySQL and PostgreSQL, and the
+	// webhook credits amount * QuotaPerUnit. A product quota that is not a whole
+	// number of cents would be rounded on insert and credit a different quota.
+	creemUSD := decimal.NewFromInt(selectedProduct.Quota).Div(decimal.NewFromFloat(common.QuotaPerUnit))
+	if !creemUSD.Equal(creemUSD.Round(2)) {
+		logger.LogError(c.Request.Context(), common.LogText("Creem product quota is not a whole number of cents user_id=%d product_id=%s quota=%d", id, selectedProduct.ProductId, selectedProduct.Quota))
+		paymentError(c, common.NewMessage("This product's quota cannot be recorded exactly. Please contact the administrator."))
+		return
+	}
+	creemAmount := creemUSD.InexactFloat64()
 	if creemAmount >= 10000000000.0 { // decimal(12,2) 上限 9999999999.99
 		paymentError(c, common.NewMessage("Top-up quota exceeds the range the system can represent"))
 		return

@@ -7878,6 +7878,7 @@
     "Works with every model": "Works with every model",
     "Your API key": "Your API key",
     "Sort list cannot be empty": "Sort list cannot be empty",
-    "Invalid model ID": "Invalid model ID"
+    "Invalid model ID": "Invalid model ID",
+    "This product's quota cannot be recorded exactly. Please contact the administrator.": "This product's quota cannot be recorded exactly. Please contact the administrator."
   }
 }

@@ -369,7 +369,7 @@ export function RechargeFormCard({
                   <Input
                     id='topup-amount'
                     type='number'
-                    step='any'
+                    step='0.01'
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={toDisplayAmount(minTopup)}

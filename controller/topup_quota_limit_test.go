@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/gin-gonic/gin"
 	"github.com/glebarez/sqlite"
@@ -51,7 +52,7 @@ func TestTopUpQuotaValidation(t *testing.T) {
 			wantQuota:   2_147_500_000,
 		},
 		{
-			name:        "token amount preserves settlement truncation",
+			name:        "token amount converts at QuotaPerUnit",
 			displayType: operation_setting.QuotaDisplayTypeTokens,
 			amount:      2_147_500_000,
 			wantQuota:   2_147_500_000,
@@ -233,3 +234,112 @@ func TestStripeCreditedQuotaIncludesGroupRatio(t *testing.T) {
 	require.NoError(t, common.UpdateTopupGroupRatioByJSONString(`{"free":0}`))
 	assert.True(t, decimal.NewFromInt(500000).Equal(getStripeCreditedQuota(1, "free")))
 }
+
+// [LLM Hub BEGIN: 充值金额按分定价、存储与入账一致] -- LLM Hub
+// top_ups.amount keeps two decimal places on MySQL and PostgreSQL, and the
+// Epay callback credits the stored amount * QuotaPerUnit. The amount that is
+// priced, validated and stored must therefore be the same cent-rounded value.
+func TestTopUpAmountIsPricedStoredAndCreditedAtTheSameCents(t *testing.T) {
+	oldQuotaPerUnit := common.QuotaPerUnit
+	oldDisplayType := operation_setting.GetGeneralSetting().QuotaDisplayType
+	oldPrice := operation_setting.Price
+	common.QuotaPerUnit = 500000
+	operation_setting.Price = 7.3
+	t.Cleanup(func() {
+		common.QuotaPerUnit = oldQuotaPerUnit
+		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplayType
+		operation_setting.Price = oldPrice
+	})
+
+	testCases := []struct {
+		name        string
+		displayType string
+		amount      float64
+		wantStored  float64
+		wantQuota   int
+	}{
+		{name: "whole USD amount is unchanged", displayType: operation_setting.QuotaDisplayTypeUSD, amount: 10, wantStored: 10, wantQuota: 5_000_000},
+		{name: "third decimal rounds to cents", displayType: operation_setting.QuotaDisplayTypeUSD, amount: 10.005, wantStored: 10.01, wantQuota: 5_005_000},
+		{name: "CNY input converted to four-decimal USD rounds to cents", displayType: operation_setting.QuotaDisplayTypeCNY, amount: 1.3699, wantStored: 1.37, wantQuota: 685_000},
+		{name: "token amount rounds to cents of USD", displayType: operation_setting.QuotaDisplayTypeTokens, amount: 1_234_567, wantStored: 2.47, wantQuota: 1_235_000},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			operation_setting.GetGeneralSetting().QuotaDisplayType = tc.displayType
+
+			stored := topUpUSDAmount(tc.amount).InexactFloat64()
+			assert.Equal(t, tc.wantStored, stored)
+
+			validatedQuota, err := validateTopUpQuota(tc.amount)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantQuota, validatedQuota)
+
+			// The Epay callback credits the stored amount (model.RechargeEpay).
+			creditedQuota, err := common.WalletQuotaFromDecimalStrict(
+				decimal.NewFromFloat(stored).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
+			)
+			require.NoError(t, err)
+			assert.Equal(t, validatedQuota, creditedQuota)
+
+			assert.InDelta(t, tc.wantStored*operation_setting.Price, getPayMoney(tc.amount, "default"), 1e-9)
+		})
+	}
+}
+
+func TestValidateTopUpQuotaRejectsAmountBelowOneCent(t *testing.T) {
+	oldQuotaPerUnit := common.QuotaPerUnit
+	oldDisplayType := operation_setting.GetGeneralSetting().QuotaDisplayType
+	common.QuotaPerUnit = 500000
+	operation_setting.GetGeneralSetting().QuotaDisplayType = operation_setting.QuotaDisplayTypeUSD
+	t.Cleanup(func() {
+		common.QuotaPerUnit = oldQuotaPerUnit
+		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplayType
+	})
+
+	_, err := validateTopUpQuota(0.004)
+	require.EqualError(t, err, "Invalid top-up amount")
+}
+
+func TestCreemRequestPayRejectsProductQuotaThatIsNotWholeCents(t *testing.T) {
+	oldQuotaPerUnit := common.QuotaPerUnit
+	oldProducts := setting.CreemProducts
+	oldDB := model.DB
+	common.QuotaPerUnit = 500000
+
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, db.AutoMigrate(&model.User{}, &model.TopUp{}))
+	model.DB = db
+	t.Cleanup(func() {
+		common.QuotaPerUnit = oldQuotaPerUnit
+		setting.CreemProducts = oldProducts
+		model.DB = oldDB
+		sqlDB, dbErr := db.DB()
+		if dbErr == nil {
+			require.NoError(t, sqlDB.Close())
+		}
+	})
+	require.NoError(t, model.DB.Create(&model.User{
+		Id:       43,
+		Username: "creem_cents_user",
+		Status:   common.UserStatusEnabled,
+	}).Error)
+	// 1,234,567 quota is 2.469134 USD, which top_ups.amount cannot keep exactly.
+	setting.CreemProducts = `[{"productId":"prod_odd","name":"Odd","price":3,"currency":"USD","quota":1234567}]`
+
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	ctx.Set("id", 43)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/user/creem/pay", nil)
+
+	(&CreemAdaptor{}).RequestPay(ctx, &CreemPayRequest{PaymentMethod: model.PaymentMethodCreem, ProductId: "prod_odd"})
+
+	assert.JSONEq(t, `{"message":"error","data":"This product's quota cannot be recorded exactly. Please contact the administrator.","message_key":"This product's quota cannot be recorded exactly. Please contact the administrator."}`, recorder.Body.String())
+	var orders int64
+	require.NoError(t, model.DB.Model(&model.TopUp{}).Count(&orders).Error)
+	assert.Zero(t, orders)
+}
+
+// [LLM Hub END: 充值金额按分定价、存储与入账一致] -- LLM Hub

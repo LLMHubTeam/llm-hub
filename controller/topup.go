@@ -217,13 +217,9 @@ func epayCallbackPartnerMatches(client *epay.Client, params map[string]string) b
 //		return payMoney.InexactFloat64()
 //	}
 func getPayMoney(amount float64, group string) float64 {
-	dAmount := decimal.NewFromFloat(amount)
 	// 充值金额以”展示类型”为准：
 	// - USD/CNY: 前端传 amount 为金额单位；TOKENS: 前端传 tokens，需要换成 USD 金额
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		dAmount = dAmount.Div(dQuotaPerUnit)
-	}
+	dAmount := topUpUSDAmount(amount)
 
 	topupGroupRatio := common.GetTopupGroupRatio(group)
 	if topupGroupRatio == 0 {
@@ -245,6 +241,19 @@ func getPayMoney(amount float64, group string) float64 {
 	payMoney := dAmount.Mul(dPrice).Mul(dTopupGroupRatio).Mul(dDiscount)
 
 	return payMoney.InexactFloat64()
+}
+
+// topUpUSDAmount converts a requested top-up amount (tokens in the TOKENS
+// display type, otherwise USD) into the USD amount an order is priced, stored
+// and credited with. It is rounded to cents because top_ups.amount keeps two
+// decimal places on MySQL and PostgreSQL; pricing an unrounded amount would
+// charge one value and credit another.
+func topUpUSDAmount(amount float64) decimal.Decimal {
+	usd := decimal.NewFromFloat(amount)
+	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
+		usd = usd.Div(decimal.NewFromFloat(common.QuotaPerUnit))
+	}
+	return usd.Round(2)
 }
 
 // [LLM Hub END: 支付金额换算支持浮点金额与字符串折扣键] -- LLM Hub
@@ -356,13 +365,9 @@ func getMinTopup() float64 {
 }
 
 func getTopUpQuota(amount float64) (int, error) {
-	quota := decimal.NewFromFloat(amount)
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		quotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		quota = decimal.NewFromInt(quota.Div(quotaPerUnit).IntPart()).Mul(quotaPerUnit)
-	} else {
-		quota = quota.Mul(decimal.NewFromFloat(common.QuotaPerUnit))
-	}
+	// Same cent-rounded USD amount the order stores, so this check validates
+	// exactly the quota the payment callback will credit.
+	quota := topUpUSDAmount(amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit))
 	return common.WalletQuotaFromDecimalStrict(quota)
 }
 
@@ -533,12 +538,8 @@ func RequestEpay(c *gin.Context) {
 	// 	dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
 	// 	amount = dAmount.Div(dQuotaPerUnit).IntPart()
 	// }
-	amount := req.Amount
-	if operation_setting.GetQuotaDisplayType() == operation_setting.QuotaDisplayTypeTokens {
-		dAmount := decimal.NewFromFloat(amount)
-		dQuotaPerUnit := decimal.NewFromFloat(common.QuotaPerUnit)
-		amount = dAmount.Div(dQuotaPerUnit).InexactFloat64()
-	}
+	// Store the same cent-rounded USD amount getPayMoney priced.
+	amount := topUpUSDAmount(req.Amount).InexactFloat64()
 	// [LLM Hub END: 易支付代币额度浮点换算] -- LLM Hub
 	topUp := &model.TopUp{
 		UserId:          id,

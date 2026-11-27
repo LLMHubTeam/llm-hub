@@ -7878,6 +7878,7 @@
     "Works with every model": "すべてのモデルに対応",
     "Your API key": "あなたの API キー",
     "Sort list cannot be empty": "並べ替えリストは空にできません",
-    "Invalid model ID": "無効なモデルID"
+    "Invalid model ID": "無効なモデルID",
+    "This product's quota cannot be recorded exactly. Please contact the administrator.": "この商品のクォータを正確に記録できません。管理者にお問い合わせください。"
   }
 }

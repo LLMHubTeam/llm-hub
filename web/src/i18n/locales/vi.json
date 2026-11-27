@@ -7878,6 +7878,7 @@
     "Works with every model": "Hoạt động với mọi mô hình",
     "Your API key": "Khóa API của bạn",
     "Sort list cannot be empty": "Danh sách sắp xếp không được để trống",
-    "Invalid model ID": "ID mô hình không hợp lệ"
+    "Invalid model ID": "ID mô hình không hợp lệ",
+    "This product's quota cannot be recorded exactly. Please contact the administrator.": "Không thể ghi nhận chính xác hạn mức của sản phẩm này. Vui lòng liên hệ quản trị viên."
   }
 }

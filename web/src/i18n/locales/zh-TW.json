@@ -7878,6 +7878,7 @@
     "Works with every model": "適用於所有模型",
     "Your API key": "你的 API Key",
     "Sort list cannot be empty": "排序列表不能為空",
-    "Invalid model ID": "無效的模型 ID"
+    "Invalid model ID": "無效的模型 ID",
+    "This product's quota cannot be recorded exactly. Please contact the administrator.": "該商品的額度無法精確記錄，請聯繫管理員。"
   }
 }

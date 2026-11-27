@@ -7878,6 +7878,7 @@
     "Works with every model": "Fonctionne avec tous les modèles",
     "Your API key": "Votre clé API",
     "Sort list cannot be empty": "La liste de tri ne peut pas être vide",
-    "Invalid model ID": "ID de modèle invalide"
+    "Invalid model ID": "ID de modèle invalide",
+    "This product's quota cannot be recorded exactly. Please contact the administrator.": "Le quota de ce produit ne peut pas être enregistré avec exactitude. Veuillez contacter l'administrateur."
   }
 }
