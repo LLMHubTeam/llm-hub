@@ -115,17 +115,18 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
 	// 先创建订单记录，使用产品配置的金额和充值额度
-	// top_ups.amount keeps two decimal places on MySQL and PostgreSQL, and the
-	// webhook credits amount * QuotaPerUnit. A product quota that is not a whole
-	// number of cents would be rounded on insert and credit a different quota.
+	// top_ups.amount keeps model.TopUpAmountDecimalPlaces decimal places on MySQL
+	// and PostgreSQL, and the webhook credits amount * QuotaPerUnit. A product
+	// quota whose USD amount needs more places would be rounded on insert and
+	// credit a different quota.
 	creemUSD := decimal.NewFromInt(selectedProduct.Quota).Div(decimal.NewFromFloat(common.QuotaPerUnit))
-	if !creemUSD.Equal(creemUSD.Round(2)) {
-		logger.LogError(c.Request.Context(), common.LogText("Creem product quota is not a whole number of cents user_id=%d product_id=%s quota=%d", id, selectedProduct.ProductId, selectedProduct.Quota))
+	if !creemUSD.Equal(creemUSD.Round(model.TopUpAmountDecimalPlaces)) {
+		logger.LogError(c.Request.Context(), common.LogText("Creem product quota cannot be stored exactly user_id=%d product_id=%s quota=%d", id, selectedProduct.ProductId, selectedProduct.Quota))
 		paymentError(c, common.NewMessage("This product's quota cannot be recorded exactly. Please contact the administrator."))
 		return
 	}
 	creemAmount := creemUSD.InexactFloat64()
-	if creemAmount >= 10000000000.0 { // decimal(12,2) 上限 9999999999.99
+	if creemAmount >= 10000000000.0 { // decimal(14,4) 上限 9999999999.9999
 		paymentError(c, common.NewMessage("Top-up quota exceeds the range the system can represent"))
 		return
 	}
@@ -134,7 +135,7 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 		// [LLM Hub BEGIN: 订单额度浮点类型转换] -- LLM Hub
 		// 原上游代码:
 		// Amount:          selectedProduct.Quota, // 充值额度
-		Amount: creemAmount, // 转换为统一的标准金额单位（USD），避免直接存配额点数导致 decimal(12,2) 溢出
+		Amount: creemAmount, // 转换为统一的标准金额单位（USD），避免直接存配额点数导致 decimal(14,4) 溢出
 		// [LLM Hub END: 订单额度浮点类型转换] -- LLM Hub
 		Money:           selectedProduct.Price, // 支付金额
 		TradeNo:         referenceId,

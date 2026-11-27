@@ -12,16 +12,26 @@ import (
 	"gorm.io/gorm"
 )
 
+// [LLM Hub BEGIN: 充值金额保留小数位数] -- LLM Hub
+// TopUpAmountDecimalPlaces is how many decimal places top_ups.amount keeps on
+// MySQL and PostgreSQL. Orders are priced, stored and credited with the amount
+// rounded to this many places. Four places keep a typed CNY amount exact at a
+// rate of 8 (¥15 = $1.875), matching the four decimals the web console sends.
+const TopUpAmountDecimalPlaces = 4
+
+// [LLM Hub END: 充值金额保留小数位数] -- LLM Hub
+
 type TopUp struct {
 	Id     int `json:"id"`
 	UserId int `json:"user_id" gorm:"index"`
 	// [LLM Hub BEGIN: 充值记录金额浮点支持] -- LLM Hub
 	// 原上游代码:
 	// 	Amount          int64   `json:"amount"`
-	// precision/scale instead of type:decimal(12,2): the SQLite migrator reads
+	// precision/scale instead of type:decimal(...): the SQLite migrator reads
 	// that column back as a bare "decimal" and rebuilds the table on every
-	// AutoMigrate. MySQL still gets decimal(12,2) and PostgreSQL numeric(12,2).
-	Amount float64 `json:"amount" gorm:"precision:12;scale:2"`
+	// AutoMigrate. MySQL gets decimal(14,4) and PostgreSQL numeric(14,4); the
+	// scale must stay equal to TopUpAmountDecimalPlaces.
+	Amount float64 `json:"amount" gorm:"precision:14;scale:4"`
 	// [LLM Hub END: 充值记录金额浮点支持] -- LLM Hub
 	Money           float64 `json:"money"`
 	TradeNo         string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`

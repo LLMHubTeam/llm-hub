@@ -332,7 +332,7 @@ func migrateDB() error {
 	// Migrate price_amount column from float/double to decimal for existing tables
 	migrateSubscriptionPlanPriceAmount()
 	// [LLM Hub BEGIN: 充值表金额字段迁移调用] -- LLM Hub
-	// Migrate top_ups.amount column from bigint to decimal(12,2)
+	// Migrate top_ups.amount column from bigint to decimal(14,4)
 	migrateTopUpAmount()
 	// [LLM Hub END: 充值表金额字段迁移调用] -- LLM Hub
 	// Migrate model_limits column from varchar to text for existing tables
@@ -702,8 +702,10 @@ func migrateSubscriptionPlanPriceAmount() {
 }
 
 // [LLM Hub BEGIN: 充值表金额列类型迁移] -- LLM Hub
-// migrateTopUpAmount migrates top_ups.amount column from bigint to decimal(12,2)
-// to support fractional USD amounts (e.g. 1.25, 2.5). Safe to run multiple times.
+// migrateTopUpAmount migrates top_ups.amount column from bigint to decimal(14,4)
+// to support fractional USD amounts (e.g. 1.25, 1.875). A column that is already
+// decimal is left to AutoMigrate, which widens decimal(12,2) to decimal(14,4)
+// from the TopUp precision/scale tags. Safe to run multiple times.
 func migrateTopUpAmount() {
 	if common.UsingMainDatabase(common.DatabaseTypeSQLite) {
 		return // SQLite type affinity handles this automatically
@@ -728,7 +730,7 @@ func migrateTopUpAmount() {
 		if dataType == "numeric" {
 			return
 		}
-		alterSQL = fmt.Sprintf(`ALTER TABLE %s ALTER COLUMN %s TYPE decimal(12,2) USING %s::decimal(12,2)`,
+		alterSQL = fmt.Sprintf(`ALTER TABLE %s ALTER COLUMN %s TYPE decimal(14,4) USING %s::decimal(14,4)`,
 			tableName, columnName, columnName)
 	} else if common.UsingMainDatabase(common.DatabaseTypeMySQL) {
 		var columnType string
@@ -741,16 +743,16 @@ func migrateTopUpAmount() {
 		if strings.HasPrefix(strings.ToLower(columnType), "decimal") {
 			return
 		}
-		alterSQL = fmt.Sprintf("ALTER TABLE %s MODIFY COLUMN %s decimal(12,2) NOT NULL DEFAULT 0",
+		alterSQL = fmt.Sprintf("ALTER TABLE %s MODIFY COLUMN %s decimal(14,4) NOT NULL DEFAULT 0",
 			tableName, columnName)
 	} else {
 		return
 	}
 
 	if err := DB.Exec(alterSQL).Error; err != nil {
-		common.SysLog(common.LogText("Warning: failed to migrate %s.%s to decimal(12,2): %v", tableName, columnName, err))
+		common.SysLog(common.LogText("Warning: failed to migrate %s.%s to decimal(14,4): %v", tableName, columnName, err))
 	} else {
-		common.SysLog(common.LogText("Successfully migrated %s.%s to decimal(12,2)", tableName, columnName))
+		common.SysLog(common.LogText("Successfully migrated %s.%s to decimal(14,4)", tableName, columnName))
 	}
 }
 

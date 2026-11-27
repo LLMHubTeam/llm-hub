@@ -73,6 +73,21 @@ type migrationTopUpV1 struct {
 	Status          string
 }
 
+// migrationTopUpCents is the TopUp model released by LLM Hub before top-up
+// amounts kept four decimal places.
+type migrationTopUpCents struct {
+	Id              int
+	UserId          int     `gorm:"index"`
+	Amount          float64 `gorm:"type:decimal(12,2)"`
+	Money           float64
+	TradeNo         string `gorm:"unique;type:varchar(255);index"`
+	PaymentMethod   string `gorm:"type:varchar(50)"`
+	PaymentProvider string `gorm:"type:varchar(50);default:''"`
+	CreateTime      int64
+	CompleteTime    int64
+	Status          string
+}
+
 // [LLM Hub END: 充值金额列迁移稳定性] -- LLM Hub
 
 func TestMigrationSchemaStability(t *testing.T) {
@@ -161,37 +176,48 @@ func TestMigrationSchemaStability(t *testing.T) {
 			})
 
 			// [LLM Hub BEGIN: 充值金额列迁移稳定性] -- LLM Hub
-			t.Run("top_up_amount_upgrade", func(t *testing.T) {
-				const table = "migration_top_up_test"
-				t.Cleanup(func() { _ = db.Migrator().DropTable(table) })
-				require.NoError(t, db.Table(table).AutoMigrate(&migrationTopUpV1{}))
-				require.NoError(t, db.Table(table).Create(&migrationTopUpV1{Id: 1, Amount: 123, TradeNo: "migration-top-up-1"}).Error)
+			for _, upgrade := range []struct {
+				name     string
+				previous any
+				existing float64
+			}{
+				{name: "top_up_amount_upgrade_from_integer", previous: &migrationTopUpV1{Id: 1, Amount: 123, TradeNo: "migration-top-up-1"}, existing: 123},
+				{name: "top_up_amount_upgrade_from_cents", previous: &migrationTopUpCents{Id: 1, Amount: 1.88, TradeNo: "migration-top-up-1"}, existing: 1.88},
+			} {
+				t.Run(upgrade.name, func(t *testing.T) {
+					const table = "migration_top_up_test"
+					t.Cleanup(func() { _ = db.Migrator().DropTable(table) })
+					require.NoError(t, db.Table(table).AutoMigrate(upgrade.previous))
+					require.NoError(t, db.Table(table).Create(upgrade.previous).Error)
 
-				require.NoError(t, db.Table(table).AutoMigrate(&TopUp{}))
-				// A restart must not touch the column again: SQLite used to
-				// rebuild the whole table on every start for type:decimal(12,2).
-				recorder.reset()
-				require.NoError(t, db.Table(table).AutoMigrate(&TopUp{}))
-				assert.Empty(t, recorder.schemaMutations())
+					require.NoError(t, db.Table(table).AutoMigrate(&TopUp{}))
+					// A restart must not touch the column again: SQLite used to
+					// rebuild the whole table on every start for type:decimal(12,2).
+					recorder.reset()
+					require.NoError(t, db.Table(table).AutoMigrate(&TopUp{}))
+					assert.Empty(t, recorder.schemaMutations())
 
-				require.NoError(t, db.Table(table).Create(&TopUp{Id: 2, Amount: 2.47, TradeNo: "migration-top-up-2"}).Error)
-				var amounts []float64
-				require.NoError(t, db.Table(table).Order("id").Pluck("amount", &amounts).Error)
-				assert.Equal(t, []float64{123, 2.47}, amounts)
-				if dialect == "sqlite" {
-					return
-				}
-				columns, err := db.Table(table).Migrator().ColumnTypes(&TopUp{})
-				require.NoError(t, err)
-				for _, column := range columns {
-					if column.Name() == "amount" {
-						precision, scale, ok := column.DecimalSize()
-						require.True(t, ok)
-						assert.EqualValues(t, 12, precision)
-						assert.EqualValues(t, 2, scale)
+					// 15 CNY at 8 CNY per USD is 1.875 USD and must be kept exactly.
+					require.NoError(t, db.Table(table).Create(&TopUp{Id: 2, Amount: 1.875, TradeNo: "migration-top-up-2"}).Error)
+					require.NoError(t, db.Table(table).Create(&TopUp{Id: 3, Amount: 0.1263, TradeNo: "migration-top-up-3"}).Error)
+					var amounts []float64
+					require.NoError(t, db.Table(table).Order("id").Pluck("amount", &amounts).Error)
+					assert.Equal(t, []float64{upgrade.existing, 1.875, 0.1263}, amounts)
+					if dialect == "sqlite" {
+						return
 					}
-				}
-			})
+					columns, err := db.Table(table).Migrator().ColumnTypes(&TopUp{})
+					require.NoError(t, err)
+					for _, column := range columns {
+						if column.Name() == "amount" {
+							precision, scale, ok := column.DecimalSize()
+							require.True(t, ok)
+							assert.EqualValues(t, 14, precision)
+							assert.EqualValues(t, TopUpAmountDecimalPlaces, scale)
+						}
+					}
+				})
+			}
 			// [LLM Hub END: 充值金额列迁移稳定性] -- LLM Hub
 
 			if dialect == "postgres" {

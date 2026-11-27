@@ -235,16 +235,17 @@ func TestStripeCreditedQuotaIncludesGroupRatio(t *testing.T) {
 	assert.True(t, decimal.NewFromInt(500000).Equal(getStripeCreditedQuota(1, "free")))
 }
 
-// [LLM Hub BEGIN: 充值金额按分定价、存储与入账一致] -- LLM Hub
-// top_ups.amount keeps two decimal places on MySQL and PostgreSQL, and the
-// Epay callback credits the stored amount * QuotaPerUnit. The amount that is
-// priced, validated and stored must therefore be the same cent-rounded value.
-func TestTopUpAmountIsPricedStoredAndCreditedAtTheSameCents(t *testing.T) {
+// [LLM Hub BEGIN: 充值金额定价、存储与入账一致] -- LLM Hub
+// top_ups.amount keeps model.TopUpAmountDecimalPlaces decimal places on MySQL
+// and PostgreSQL, and the Epay callback credits the stored amount *
+// QuotaPerUnit. The amount that is priced, validated and stored must therefore
+// be the same rounded value. Price 8 matches a CNY site at 8 CNY per USD.
+func TestTopUpAmountIsPricedStoredAndCreditedAtTheSameAmount(t *testing.T) {
 	oldQuotaPerUnit := common.QuotaPerUnit
 	oldDisplayType := operation_setting.GetGeneralSetting().QuotaDisplayType
 	oldPrice := operation_setting.Price
 	common.QuotaPerUnit = 500000
-	operation_setting.Price = 7.3
+	operation_setting.Price = 8
 	t.Cleanup(func() {
 		common.QuotaPerUnit = oldQuotaPerUnit
 		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplayType
@@ -257,11 +258,14 @@ func TestTopUpAmountIsPricedStoredAndCreditedAtTheSameCents(t *testing.T) {
 		amount      float64
 		wantStored  float64
 		wantQuota   int
+		wantPay     float64
 	}{
-		{name: "whole USD amount is unchanged", displayType: operation_setting.QuotaDisplayTypeUSD, amount: 10, wantStored: 10, wantQuota: 5_000_000},
-		{name: "third decimal rounds to cents", displayType: operation_setting.QuotaDisplayTypeUSD, amount: 10.005, wantStored: 10.01, wantQuota: 5_005_000},
-		{name: "CNY input converted to four-decimal USD rounds to cents", displayType: operation_setting.QuotaDisplayTypeCNY, amount: 1.3699, wantStored: 1.37, wantQuota: 685_000},
-		{name: "token amount rounds to cents of USD", displayType: operation_setting.QuotaDisplayTypeTokens, amount: 1_234_567, wantStored: 2.47, wantQuota: 1_235_000},
+		{name: "whole USD amount is unchanged", displayType: operation_setting.QuotaDisplayTypeUSD, amount: 10, wantStored: 10, wantQuota: 5_000_000, wantPay: 80},
+		{name: "typed 15 CNY is charged exactly 15 CNY", displayType: operation_setting.QuotaDisplayTypeCNY, amount: 1.875, wantStored: 1.875, wantQuota: 937_500, wantPay: 15},
+		{name: "typed 25 CNY is charged exactly 25 CNY", displayType: operation_setting.QuotaDisplayTypeCNY, amount: 3.125, wantStored: 3.125, wantQuota: 1_562_500, wantPay: 25},
+		{name: "four-decimal USD from a CNY cent amount is kept", displayType: operation_setting.QuotaDisplayTypeCNY, amount: 0.1263, wantStored: 0.1263, wantQuota: 63_150, wantPay: 1.0104},
+		{name: "fifth decimal rounds to four places", displayType: operation_setting.QuotaDisplayTypeUSD, amount: 10.00005, wantStored: 10.0001, wantQuota: 5_000_050, wantPay: 80.0008},
+		{name: "token amount rounds to four places of USD", displayType: operation_setting.QuotaDisplayTypeTokens, amount: 1_234_567, wantStored: 2.4691, wantQuota: 1_234_550, wantPay: 19.7528},
 	}
 
 	for _, tc := range testCases {
@@ -282,12 +286,12 @@ func TestTopUpAmountIsPricedStoredAndCreditedAtTheSameCents(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, validatedQuota, creditedQuota)
 
-			assert.InDelta(t, tc.wantStored*operation_setting.Price, getPayMoney(tc.amount, "default"), 1e-9)
+			assert.InDelta(t, tc.wantPay, getPayMoney(tc.amount, "default"), 1e-9)
 		})
 	}
 }
 
-func TestValidateTopUpQuotaRejectsAmountBelowOneCent(t *testing.T) {
+func TestValidateTopUpQuotaRejectsAmountThatRoundsToZero(t *testing.T) {
 	oldQuotaPerUnit := common.QuotaPerUnit
 	oldDisplayType := operation_setting.GetGeneralSetting().QuotaDisplayType
 	common.QuotaPerUnit = 500000
@@ -297,11 +301,11 @@ func TestValidateTopUpQuotaRejectsAmountBelowOneCent(t *testing.T) {
 		operation_setting.GetGeneralSetting().QuotaDisplayType = oldDisplayType
 	})
 
-	_, err := validateTopUpQuota(0.004)
+	_, err := validateTopUpQuota(0.00004)
 	require.EqualError(t, err, "Invalid top-up amount")
 }
 
-func TestCreemRequestPayRejectsProductQuotaThatIsNotWholeCents(t *testing.T) {
+func TestCreemRequestPayRejectsProductQuotaThatCannotBeStoredExactly(t *testing.T) {
 	oldQuotaPerUnit := common.QuotaPerUnit
 	oldProducts := setting.CreemProducts
 	oldDB := model.DB
@@ -322,10 +326,11 @@ func TestCreemRequestPayRejectsProductQuotaThatIsNotWholeCents(t *testing.T) {
 	})
 	require.NoError(t, model.DB.Create(&model.User{
 		Id:       43,
-		Username: "creem_cents_user",
+		Username: "creem_exact_user",
 		Status:   common.UserStatusEnabled,
 	}).Error)
-	// 1,234,567 quota is 2.469134 USD, which top_ups.amount cannot keep exactly.
+	// 1,234,567 quota is 2.469134 USD, which needs more decimal places than
+	// top_ups.amount keeps.
 	setting.CreemProducts = `[{"productId":"prod_odd","name":"Odd","price":3,"currency":"USD","quota":1234567}]`
 
 	gin.SetMode(gin.TestMode)
@@ -342,4 +347,4 @@ func TestCreemRequestPayRejectsProductQuotaThatIsNotWholeCents(t *testing.T) {
 	assert.Zero(t, orders)
 }
 
-// [LLM Hub END: 充值金额按分定价、存储与入账一致] -- LLM Hub
+// [LLM Hub END: 充值金额定价、存储与入账一致] -- LLM Hub
