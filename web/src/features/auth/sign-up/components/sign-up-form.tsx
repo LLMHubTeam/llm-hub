@@ -117,6 +117,10 @@ export function SignUpForm({
     status?.oauth_register_enabled ??
     status?.data?.oauth_register_enabled ??
     true
+  const passwordRegisterEnabled =
+    (status?.password_register_enabled ??
+      status?.data?.password_register_enabled ??
+      true) !== false
   const hasWeChatLogin = Boolean(status?.wechat_login)
   const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
 
@@ -325,6 +329,8 @@ export function SignUpForm({
         className={cn('grid gap-4', className, isOidcRedirecting && 'hidden')}
         {...props}
       >
+        {passwordRegisterEnabled && (
+          <>
         {/* Username Field */}
         <FormField
           control={form.control}
@@ -450,6 +456,9 @@ export function SignUpForm({
           </div>
         )}
 
+          </>
+        )}
+
         <LegalConsent
           status={status}
           checked={agreedToLegal}
@@ -458,6 +467,7 @@ export function SignUpForm({
         />
 
         {/* Submit Button */}
+        {passwordRegisterEnabled && (
         <Button
           type='submit'
           className='mt-2 w-full justify-center gap-2'
@@ -470,6 +480,7 @@ export function SignUpForm({
           {isLoading ? <Loader2 className='h-4 w-4 animate-spin' /> : null}
           {t('Create account')}
         </Button>
+        )}
 
         {oauthRegisterEnabled && (
           <OAuthProviders
@@ -477,6 +488,8 @@ export function SignUpForm({
             disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
             onWeChatLogin={hasWeChatLogin ? handleOpenWeChatDialog : undefined}
             isWeChatLoading={isWeChatSubmitting}
+            redirectTo={redirectTo}
+            showDivider={passwordRegisterEnabled}
             className='pt-2'
           />
         )}
