@@ -34,13 +34,6 @@ var (
 		"prefix:grok-imagine-image",
 		"prefix:grok-2-image",
 	}
-	OpenAITextModels = []string{
-		"gpt-",
-		"o1",
-		"o3",
-		"o4",
-		"chatgpt",
-	}
 	VideoGenerationModels = []string{
 		"prefix:wan3.0-video",
 		"prefix:wan3.1-video",
@@ -130,16 +123,6 @@ func IsEmbeddingModel(modelName string) bool {
 			}
 			continue
 		}
-		if strings.Contains(modelName, m) {
-			return true
-		}
-	}
-	return false
-}
-
-func IsOpenAITextModel(modelName string) bool {
-	modelName = strings.ToLower(modelName)
-	for _, m := range OpenAITextModels {
 		if strings.Contains(modelName, m) {
 			return true
 		}

@@ -25,9 +25,7 @@ const createAmountDiscountDialogSchema = (t: (key: string) => string) =>
     //   .number()
     //   .positive(t('Amount must be greater than 0'))
     //   .int(t('Amount must be a whole number')),
-    amount: z
-      .number()
-      .positive(t('Amount must be greater than 0')),
+    amount: z.number().positive(t('Amount must be greater than 0')),
     // [LLM Hub END: 充值金额校验支持浮点数] -- LLM Hub
     discountRate: z
       .number()

@@ -143,8 +143,14 @@ function SortableModelRow({
   vendorMap: Record<number, Vendor>
   isMatch: boolean
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: model.id })
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: model.id })
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -181,9 +187,7 @@ export function ModelsReorderView({
   const [activeId, setActiveId] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
-  const initialOrderRef = useRef<Array<{ id: number; sort_order: number }>>(
-    []
-  )
+  const initialOrderRef = useRef<Array<{ id: number; sort_order: number }>>([])
   const hasLoadedRef = useRef(false)
   const dragStartSnapshotRef = useRef<Model[] | null>(null)
 
@@ -401,9 +405,7 @@ export function ModelsReorderView({
 
       <div className='flex justify-end'>
         <Button size='sm' onClick={handleDone} disabled={mutation.isPending}>
-          {mutation.isPending && (
-            <Loader2 className='size-4 animate-spin' />
-          )}
+          {mutation.isPending && <Loader2 className='size-4 animate-spin' />}
           {hasChanges ? t('Save & Done') : t('Done')}
         </Button>
       </div>
@@ -423,4 +425,3 @@ export function ModelsReorderView({
   )
 }
 // [LLM Hub END: 模型拖拽排序视图组件] -- LLM Hub
-

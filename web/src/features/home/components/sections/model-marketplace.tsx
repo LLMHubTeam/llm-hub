@@ -91,11 +91,7 @@ export function ModelMarketplace() {
 
         <div className='grid gap-4 md:grid-cols-3'>
           {CURATED_MODELS.map((m, i) => (
-            <AnimateInView
-              key={m.id}
-              delay={i * 100}
-              animation='fade-up'
-            >
+            <AnimateInView key={m.id} delay={i * 100} animation='fade-up'>
               <Link
                 to='/pricing'
                 className='group border-border/50 bg-card hover:border-border hover:bg-muted/20 relative flex h-full flex-col rounded-xl border p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-12px_rgba(15,23,42,0.15)]'
@@ -105,7 +101,9 @@ export function ModelMarketplace() {
                     {m.icon}
                   </div>
                   <div className='min-w-0'>
-                    <h3 className='truncate text-base font-semibold'>{m.name}</h3>
+                    <h3 className='truncate text-base font-semibold'>
+                      {m.name}
+                    </h3>
                     <p className='text-muted-foreground truncate text-xs'>
                       {m.provider}
                     </p>
@@ -142,4 +140,3 @@ export function ModelMarketplace() {
   )
 }
 // [LLM Hub END: 官网首页改版 ModelMarketplace 组件] -- LLM Hub
-

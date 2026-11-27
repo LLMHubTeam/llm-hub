@@ -10,13 +10,17 @@ vi.mock('@/hooks/use-status', () => ({
   useStatus: () => ({ status: mocks.status }),
 }))
 vi.mock('@tanstack/react-router', () => ({
-  Link: (props: { children: React.ReactNode }) => <a href='/'>{props.children}</a>,
+  Link: (props: { children: React.ReactNode }) => (
+    <a href='/'>{props.children}</a>
+  ),
 }))
 vi.mock('../components/forgot-password-form', () => ({
   ForgotPasswordForm: () => null,
 }))
 vi.mock('../../auth-layout', () => ({
-  AuthLayout: (props: { children: React.ReactNode }) => <div>{props.children}</div>,
+  AuthLayout: (props: { children: React.ReactNode }) => (
+    <div>{props.children}</div>
+  ),
 }))
 
 describe('ForgotPassword sign-up link', () => {

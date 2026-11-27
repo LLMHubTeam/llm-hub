@@ -386,7 +386,8 @@ describe('task visual pricing preview', () => {
   // [LLM Hub BEGIN: 验证本地表达式求值内置函数支持] -- LLM Hub
   test('evalExprLocally safely evaluates expressions containing u, header, param, and has without throwing', async () => {
     const { evalExprLocally } = await import('../lib/tier-expr')
-    const expr = 'u("resolution") == "4k" ? tier("4k", u("seconds") * 0.6) : tier("standard", u("seconds") * 0.4)'
+    const expr =
+      'u("resolution") == "4k" ? tier("4k", u("seconds") * 0.6) : tier("standard", u("seconds") * 0.4)'
     const result = evalExprLocally(
       expr,
       0,

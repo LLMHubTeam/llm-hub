@@ -133,9 +133,12 @@ function getCurrentOrigin(): string {
 // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
 // 原上游代码: function normalizeEndpoint(sourceUrl?: string): string {
 // 原上游代码:   const fallback = `${getCurrentOrigin()}/v1/chat/completions`
-function normalizeEndpoint(sourceUrl?: string, fallbackOrigin?: string): string {
+function normalizeEndpoint(
+  sourceUrl?: string,
+  fallbackOrigin?: string
+): string {
   const fallback = `${fallbackOrigin ?? getCurrentOrigin()}/v1/chat/completions`
-// [LLM Hub END: API 网关域名解耦] -- LLM Hub
+  // [LLM Hub END: API 网关域名解耦] -- LLM Hub
   const trimmed = sourceUrl?.trim()
   if (!trimmed) return fallback
 

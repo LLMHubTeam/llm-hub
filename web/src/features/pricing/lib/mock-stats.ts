@@ -818,7 +818,10 @@ function apiCategoryOf(model: PricingModel): ApiCategory {
 
   if (model.custom_endpoints) {
     for (const [key, ep] of Object.entries(model.custom_endpoints)) {
-      const path = (ep.path ?? '').toLowerCase().split('?')[0].replace(/\/+$/, '')
+      const path = (ep.path ?? '')
+        .toLowerCase()
+        .split('?')[0]
+        .replace(/\/+$/, '')
       const k = key.toLowerCase().trim()
       if (k.includes('video') || path.endsWith('/videos')) return 'video'
       if (
@@ -828,7 +831,9 @@ function apiCategoryOf(model: PricingModel): ApiCategory {
       ) {
         return 'image'
       }
-      if (k.includes('embed') || path.endsWith('/embeddings')) return 'embedding'
+      if (k.includes('embed') || path.endsWith('/embeddings')) {
+        return 'embedding'
+      }
     }
   }
 
@@ -864,7 +869,10 @@ export function buildSupportedParameters(
   activeEndpointPath?: string
 ): SupportedParameter[] {
   const type = (activeEndpointType ?? '').toLowerCase().trim()
-  const path = (activeEndpointPath ?? '').toLowerCase().split('?')[0].replace(/\/+$/, '')
+  const path = (activeEndpointPath ?? '')
+    .toLowerCase()
+    .split('?')[0]
+    .replace(/\/+$/, '')
 
   // 1. If explicit active endpoint is provided, align parameter table with current endpoint
   if (type === 'image-edit' || path.endsWith('/images/edits')) {

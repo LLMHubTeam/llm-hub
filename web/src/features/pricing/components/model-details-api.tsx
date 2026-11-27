@@ -55,7 +55,8 @@ function CodeSamplesSection(props: {
     const candidate =
       // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
       (status as Record<string, unknown> | null)?.api_server_address ??
-      (status?.data as Record<string, unknown> | undefined)?.api_server_address ??
+      (status?.data as Record<string, unknown> | undefined)
+        ?.api_server_address ??
       // [LLM Hub END: API 网关域名解耦] -- LLM Hub
       (status as Record<string, unknown> | null)?.server_address ??
       (status as Record<string, unknown> | null)?.serverAddress ??

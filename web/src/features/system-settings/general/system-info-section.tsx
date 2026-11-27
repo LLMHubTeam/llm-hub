@@ -123,8 +123,12 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
           let v = normalizeValue(value)
           // [LLM Hub BEGIN: API 网关域名配置] -- LLM Hub
           // 原上游代码: if (key === 'ServerAddress' || key === 'TaskPublicAddress') {
-          if (key === 'ServerAddress' || key === 'ApiServerAddress' || key === 'TaskPublicAddress') {
-          // [LLM Hub END: API 网关域名配置] -- LLM Hub
+          if (
+            key === 'ServerAddress' ||
+            key === 'ApiServerAddress' ||
+            key === 'TaskPublicAddress'
+          ) {
+            // [LLM Hub END: API 网关域名配置] -- LLM Hub
             v = v.replace(/\/+$/, '')
           }
           await updateOption.mutateAsync({
@@ -194,7 +198,10 @@ export function SystemInfoSection({ defaultValues }: SystemInfoSectionProps) {
                   <FormItem>
                     <FormLabel>{t('API Server Address')}</FormLabel>
                     <FormControl>
-                      <Input placeholder='https://api.yourdomain.com' {...field} />
+                      <Input
+                        placeholder='https://api.yourdomain.com'
+                        {...field}
+                      />
                     </FormControl>
                     <FormDescription>
                       {t(

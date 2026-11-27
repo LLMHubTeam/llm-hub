@@ -87,7 +87,7 @@ export function useFilters(models: PricingModel[]) {
       // [LLM Hub BEGIN: 排序过滤器重置判断] -- LLM Hub
       // 原上游代码: updateFilters({ sort: v === SORT_OPTIONS.NAME ? undefined : v }),
       updateFilters({ sort: v === SORT_OPTIONS.DEFAULT ? undefined : v }), // -- LLM Hub
-      // [LLM Hub END: 排序过滤器重置判断] -- LLM Hub
+    // [LLM Hub END: 排序过滤器重置判断] -- LLM Hub
     [updateFilters]
   )
   const setVendorFilter = useCallback(

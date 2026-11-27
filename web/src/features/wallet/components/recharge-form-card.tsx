@@ -6,7 +6,6 @@ import { useState, useEffect, useCallback } from 'react'
 // [LLM Hub END: 充值表单导入 useCallback 钩子] -- LLM Hub
 import { useTranslation } from 'react-i18next'
 
-
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
@@ -284,16 +283,14 @@ export function RechargeFormCard({
                       //   savedAmount,
                       //   hasDiscount,
                       // } = calculatePresetPricing(
-                      const {
-                        displayValue,
-                        hasDiscount,
-                      } = calculatePresetPricing(
-                      // [LLM Hub END: 预设卡片解构仅保留展示值与折扣状态] -- LLM Hub
-                        preset.value,
-                        priceRatio,
-                        discount,
-                        usdExchangeRate
-                      )
+                      const { displayValue, hasDiscount } =
+                        calculatePresetPricing(
+                          // [LLM Hub END: 预设卡片解构仅保留展示值与折扣状态] -- LLM Hub
+                          preset.value,
+                          priceRatio,
+                          discount,
+                          usdExchangeRate
+                        )
                       return (
                         <Button
                           key={preset.value}

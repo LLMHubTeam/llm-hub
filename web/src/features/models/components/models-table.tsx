@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 // [LLM Hub BEGIN: 拖拽重排模式依赖导入] -- LLM Hub
-import { ArrowUpDown } from 'lucide-react'         // -- LLM Hub
-import { useMemo, useState } from 'react'          // -- LLM Hub
+import { ArrowUpDown } from 'lucide-react' // -- LLM Hub
+import { useMemo, useState } from 'react' // -- LLM Hub
 // 原上游代码: import { useMemo } from 'react'
 // [LLM Hub END: 拖拽重排模式依赖导入] -- LLM Hub
 import { useTranslation } from 'react-i18next'
@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { DataTablePage, useDataTable } from '@/components/data-table'
 import { ErrorState } from '@/components/error-state'
 // [LLM Hub BEGIN: 拖拽重排按钮组件导入] -- LLM Hub
-import { Button } from '@/components/ui/button'    // -- LLM Hub
+import { Button } from '@/components/ui/button' // -- LLM Hub
 // [LLM Hub END: 拖拽重排按钮组件导入] -- LLM Hub
 import { useModelPricing } from '@/features/model-pricing/api'
 import { useMediaQuery } from '@/hooks'

@@ -88,7 +88,9 @@ export function useModelsColumns(
         enableSorting: false,
         cell: ({ row }) => {
           const model = row.original
-          return <SortOrderCell id={model.id} sortOrder={model.sort_order ?? 0} />
+          return (
+            <SortOrderCell id={model.id} sortOrder={model.sort_order ?? 0} />
+          )
         },
         size: 90,
       },

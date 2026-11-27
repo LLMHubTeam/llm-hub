@@ -101,7 +101,5 @@ it.each([
     )
     expect(screen.getByRole('button', { name: '20' })).toHaveTextContent('20')
     expect(screen.getByPlaceholderText('Minimum 1')).toBeVisible()
-
-
   }
 )
