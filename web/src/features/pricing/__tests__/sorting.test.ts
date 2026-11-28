@@ -1,8 +1,20 @@
-import { describe, expect, test } from 'vitest'
+import { useSearch } from '@tanstack/react-router'
+import { renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { SORT_OPTIONS } from '../constants'
-import { sortModels } from '../lib/filters'
-import type { PricingModel } from '../types'
+import { useFilters } from '../hooks/use-filters'
+import { compareModelUsage, sortModels } from '../lib/filters'
+import type { ModelOrder, PricingModel } from '../types'
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
+  useSearch: vi.fn(() => ({})),
+}))
+
+afterEach(() => {
+  vi.mocked(useSearch).mockReturnValue({})
+})
 
 function pricingModel(
   modelName: string,
@@ -138,4 +150,97 @@ test('sorts a plugin model by the token price its ordinary requests pay', () => 
     'expr-fixed',
     'expr-task',
   ])
+})
+
+describe('model order sorting', () => {
+  const squareModels = ['beta', 'Alpha', 'delta', 'gamma'].map((name) =>
+    pricingModel(name, {})
+  )
+  const order: ModelOrder = {
+    recommended: ['retired', 'gamma', 'beta'],
+    requests: ['delta', 'gamma'],
+    tokens: [],
+  }
+  const nameOrder = ['Alpha', 'beta', 'delta', 'gamma']
+
+  test.each([
+    [SORT_OPTIONS.RECOMMENDED, order, ['gamma', 'beta', 'Alpha', 'delta']],
+    [SORT_OPTIONS.MOST_REQUESTS, order, ['delta', 'gamma', 'Alpha', 'beta']],
+    [SORT_OPTIONS.MOST_TOKENS, order, nameOrder],
+    [SORT_OPTIONS.RECOMMENDED, undefined, nameOrder],
+  ])(
+    '%s puts listed models first and the rest by name',
+    (sortBy, modelOrder, expected) => {
+      expect(
+        sortModels(squareModels, sortBy, modelOrder).map((m) => m.model_name)
+      ).toEqual(expected)
+    }
+  )
+
+  // [LLM Hub BEGIN: 价格页默认仍为本地默认排序，推荐排序需在链接中指定] -- LLM Hub
+  // 原上游代码:
+  // test('defaults to the recommended order without a sort in the link', () => {
+  //   const { result } = renderHook(() => useFilters(squareModels, order))
+  //
+  //   expect(result.current.sortBy).toBe(SORT_OPTIONS.RECOMMENDED)
+  //   expect(result.current.filteredModels.map((m) => m.model_name)).toEqual([
+  //     'gamma',
+  //     'beta',
+  //     'Alpha',
+  //     'delta',
+  //   ])
+  // })
+  test('defaults to the weight order without a sort in the link', () => {
+    const { result } = renderHook(() => useFilters(squareModels, order))
+
+    expect(result.current.sortBy).toBe(SORT_OPTIONS.DEFAULT)
+    expect(result.current.filteredModels.map((m) => m.model_name)).toEqual(
+      nameOrder
+    )
+  })
+
+  test('uses the recommended order when the link asks for it', () => {
+    vi.mocked(useSearch).mockReturnValue({ sort: 'recommended' })
+
+    const { result } = renderHook(() => useFilters(squareModels, order))
+
+    expect(result.current.sortBy).toBe(SORT_OPTIONS.RECOMMENDED)
+    expect(result.current.filteredModels.map((m) => m.model_name)).toEqual([
+      'gamma',
+      'beta',
+      'Alpha',
+      'delta',
+    ])
+  })
+  // [LLM Hub END: 价格页默认仍为本地默认排序，推荐排序需在链接中指定] -- LLM Hub
+
+  test('keeps name order for old links with sort=name', () => {
+    vi.mocked(useSearch).mockReturnValue({ sort: 'name' })
+
+    const { result } = renderHook(() => useFilters(squareModels, order))
+
+    expect(result.current.filteredModels.map((m) => m.model_name)).toEqual(
+      nameOrder
+    )
+  })
+
+  test('breaks usage ties like the server and lists unused models by name', () => {
+    const rows = [
+      { name: 'gamma', usage: 5 },
+      { name: 'Zeta', usage: 0 },
+      { name: 'Kappa', usage: 5 },
+      { name: 'beta', usage: 0 },
+      { name: 'delta', usage: 9 },
+    ]
+
+    // The server lists Kappa before gamma (byte order); unused models
+    // follow the name sort, which puts beta before Zeta.
+    expect(rows.sort(compareModelUsage).map((row) => row.name)).toEqual([
+      'delta',
+      'Kappa',
+      'gamma',
+      'beta',
+      'Zeta',
+    ])
+  })
 })

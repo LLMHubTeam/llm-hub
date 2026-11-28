@@ -284,6 +284,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/models/missing":               accessTokenScopeRule("model:read"),
 	"GET /api/models/all_for_reorder":       accessTokenScopeRule("model:read"),
 	"PUT /api/models/reorder":               accessTokenScopeRule("model:write"),
+	"GET /api/models/square_usage":          accessTokenScopeRule("log:read"),
 	"GET /api/models/":                      accessTokenScopeRule("model:read"),
 	"GET /api/models/search":                accessTokenScopeRule("model:read"),
 	"GET /api/models/:id":                   accessTokenScopeRule("model:read"),

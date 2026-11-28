@@ -13,6 +13,8 @@ export const modelsQueryKeys = {
   // [LLM Hub BEGIN: 排序列表 QueryKey 缓存标识] -- LLM Hub
   reorderList: () => [...modelsQueryKeys.all, 'reorder-list'] as const, // -- LLM Hub
   // [LLM Hub END: 排序列表 QueryKey 缓存标识] -- LLM Hub
+  squareUsage: (days: number) =>
+    [...modelsQueryKeys.all, 'square-usage', days] as const,
 }
 
 /**

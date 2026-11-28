@@ -13,7 +13,7 @@ import {
   type ViewMode,
 } from '../constants'
 import { filterAndSortModels, extractAllTags } from '../lib/filters'
-import type { PricingModel, TokenUnit } from '../types'
+import type { ModelOrder, PricingModel, TokenUnit } from '../types'
 
 type FilterState = {
   search?: string
@@ -35,7 +35,7 @@ function normalizeViewMode(value: unknown): ViewMode {
   return VIEW_MODES.CARD
 }
 
-export function useFilters(models: PricingModel[]) {
+export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
   const search = useSearch({ from: '/pricing/' })
   const [filterState, setFilterState] = useState<FilterState>(() => ({
     search: search.search,
@@ -53,7 +53,7 @@ export function useFilters(models: PricingModel[]) {
   const searchInput = filterState.search || ''
   const debouncedSearchInput = useDebounce(searchInput, 200)
   // [LLM Hub BEGIN: 默认排序使用 DEFAULT] -- LLM Hub
-  // 原上游代码: const sortBy = filterState.sort || SORT_OPTIONS.NAME
+  // 原上游代码: const sortBy = filterState.sort || SORT_OPTIONS.RECOMMENDED
   const sortBy = filterState.sort || SORT_OPTIONS.DEFAULT // -- LLM Hub
   // [LLM Hub END: 默认排序使用 DEFAULT] -- LLM Hub
   const vendorFilter = filterState.vendor || FILTER_ALL
@@ -85,7 +85,7 @@ export function useFilters(models: PricingModel[]) {
   const setSortBy = useCallback(
     (v: string) =>
       // [LLM Hub BEGIN: 排序过滤器重置判断] -- LLM Hub
-      // 原上游代码: updateFilters({ sort: v === SORT_OPTIONS.NAME ? undefined : v }),
+      // 原上游代码: updateFilters({ sort: v === SORT_OPTIONS.RECOMMENDED ? undefined : v }),
       updateFilters({ sort: v === SORT_OPTIONS.DEFAULT ? undefined : v }), // -- LLM Hub
     // [LLM Hub END: 排序过滤器重置判断] -- LLM Hub
     [updateFilters]
@@ -145,9 +145,11 @@ export function useFilters(models: PricingModel[]) {
       endpointType: endpointTypeFilter,
       tag: tagFilter,
       sortBy,
+      modelOrder,
     })
   }, [
     models,
+    modelOrder,
     debouncedSearchInput,
     vendorFilter,
     groupFilter,
