@@ -7915,6 +7915,11 @@
     "Invalid model ID": "無効なモデルID",
     "This product's quota cannot be recorded exactly. Please contact the administrator.": "この商品のクォータを正確に記録できません。管理者にお問い合わせください。",
     "Plugin routes": "プラグインルート",
-    "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン"
+    "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
+    "Casdoor URL (Optional)": "Casdoor の URL（任意）",
+    "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.": "設定すると、OIDC に連携済みのユーザーは LLM Hub ではなくこの Casdoor サイトでパスワードを変更します。",
+    "This account's password is managed in Casdoor. Change it in Casdoor.": "このアカウントのパスワードは Casdoor で管理されています。Casdoor で変更してください。",
+    "The Casdoor URL must be an https:// address without a query string or fragment": "Casdoor の URL は、クエリ文字列やフラグメントを含まない https:// のアドレスである必要があります",
+    "Add a password after verifying your identity": "本人確認後にパスワードを追加します"
   }
 }

@@ -13,6 +13,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
 import { useProfile } from '@/features/profile/hooks/use-profile'
+import { useStatus } from '@/hooks/use-status'
 
 import { AccessTokensCard } from './components/access-tokens-card'
 import { AccountActionCard } from './components/account-action-card'
@@ -25,6 +26,7 @@ import { TwoFACard } from './components/two-fa-card'
 export function Security() {
   const { t } = useTranslation()
   const { profile, loading, refreshProfile, fetchProfile } = useProfile()
+  const { status } = useStatus()
 
   let content: ReactNode
   if (loading) {
@@ -68,6 +70,11 @@ export function Security() {
               action='password'
               username={profile.username}
               hasPassword={profile.has_password}
+              casdoorAccountUrl={
+                profile.oidc_id
+                  ? status?.oidc_casdoor_account_url || undefined
+                  : undefined
+              }
               onUpdate={refreshProfile}
             />
             <TitledCard

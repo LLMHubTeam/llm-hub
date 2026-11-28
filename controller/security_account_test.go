@@ -906,3 +906,53 @@ func TestSecurityAccountUnbindPreservesUsableLoginMethod(t *testing.T) {
 		})
 	}
 }
+
+// [LLM Hub BEGIN: Casdoor 账号的密码只在 Casdoor 中修改] -- LLM Hub
+func TestSecurityAccountCasdoorLinkedPasswordIsManagedInCasdoor(t *testing.T) {
+	oidc := system_setting.GetOIDCSettings()
+	previous := *oidc
+	t.Cleanup(func() { *oidc = previous })
+	for _, test := range []struct {
+		name        string
+		oidcEnabled bool
+		casdoorURL  string
+		oidcID      string
+		refused     bool
+	}{
+		{name: "linked user with Casdoor configured is refused", oidcEnabled: true, casdoorURL: "https://auth.example.com", oidcID: "casdoor-subject", refused: true},
+		{name: "unlinked user still sets the password in LLM Hub", oidcEnabled: true, casdoorURL: "https://auth.example.com"},
+		{name: "linked user without a Casdoor URL sets the password in LLM Hub", oidcEnabled: true, oidcID: "casdoor-subject"},
+		{name: "disabled OIDC leaves the password in LLM Hub", casdoorURL: "https://auth.example.com", oidcID: "casdoor-subject"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			oidc.Enabled, oidc.CasdoorURL = test.oidcEnabled, test.casdoorURL
+			user, identity := setupSecurityEnrollmentTest(t)
+			require.NoError(t, model.DB.Model(user).Updates(map[string]any{"password": "", "oidc_id": test.oidcID}).Error)
+			require.NoError(t, model.DB.Create(&model.PasskeyCredential{UserID: user.Id, CredentialID: "casdoor-key", PublicKey: "public-key"}).Error)
+			proof := issueSecurityEnrollmentProof(t, identity, service.VerificationOperation{Scope: service.VerificationScopePasswordSet}, service.VerificationMethodPasskey)
+			request := `{"password":"local-account-password!42"}`
+
+			response := securityEnrollmentRequest(http.MethodPut, "/api/user/self", request, proof, identity, UpdateSelf)
+			var result securityEnrollmentResponse
+			require.NoError(t, common.Unmarshal(response.Body.Bytes(), &result))
+			stored, err := model.GetUserById(user.Id, true)
+			require.NoError(t, err)
+			if !test.refused {
+				assert.True(t, result.Success, response.Body.String())
+				assert.True(t, common.ValidatePasswordAndHash("local-account-password!42", stored.Password))
+				return
+			}
+			assert.False(t, result.Success)
+			assert.Equal(t, "This account's password is managed in Casdoor. Change it in Casdoor.", result.Message)
+			assert.Empty(t, stored.Password)
+			// The refusal happens before the proof is checked, so the proof is
+			// still unused once Casdoor no longer manages the password.
+			oidc.CasdoorURL = ""
+			retried := securityEnrollmentRequest(http.MethodPut, "/api/user/self", request, proof, identity, UpdateSelf)
+			require.NoError(t, common.Unmarshal(retried.Body.Bytes(), &result))
+			assert.True(t, result.Success, retried.Body.String())
+		})
+	}
+}
+
+// [LLM Hub END: Casdoor 账号的密码只在 Casdoor 中修改] -- LLM Hub

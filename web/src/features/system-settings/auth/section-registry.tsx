@@ -46,6 +46,7 @@ const AUTH_SECTIONS = [
             settings['oidc.authorization_endpoint'],
           'oidc.token_endpoint': settings['oidc.token_endpoint'],
           'oidc.user_info_endpoint': settings['oidc.user_info_endpoint'],
+          'oidc.casdoor_url': settings['oidc.casdoor_url'], // -- LLM Hub
           TelegramOAuthEnabled: settings.TelegramOAuthEnabled,
           'telegram.client_id': settings['telegram.client_id'],
           'telegram.client_secret': settings['telegram.client_secret'],

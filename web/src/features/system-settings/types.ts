@@ -161,6 +161,7 @@ export type AuthSettings = {
   'oidc.authorization_endpoint': string
   'oidc.token_endpoint': string
   'oidc.user_info_endpoint': string
+  'oidc.casdoor_url': string // -- LLM Hub
   TelegramOAuthEnabled: boolean
   'telegram.client_id': string
   'telegram.client_secret': string

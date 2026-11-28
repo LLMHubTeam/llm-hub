@@ -7915,6 +7915,11 @@
     "Invalid model ID": "無效的模型 ID",
     "This product's quota cannot be recorded exactly. Please contact the administrator.": "該商品的額度無法精確記錄，請聯繫管理員。",
     "Plugin routes": "外掛路由",
-    "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}"
+    "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}",
+    "Casdoor URL (Optional)": "Casdoor 位址（選填）",
+    "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.": "填寫後，已綁定 OIDC 的使用者將在此 Casdoor 站點修改密碼，而不是在 LLM Hub 中修改。",
+    "This account's password is managed in Casdoor. Change it in Casdoor.": "此帳號的密碼由 Casdoor 管理，請前往 Casdoor 修改。",
+    "The Casdoor URL must be an https:// address without a query string or fragment": "Casdoor 位址必須是 https:// 開頭的位址，且不能包含查詢參數或片段",
+    "Add a password after verifying your identity": "驗證身分後新增密碼"
   }
 }

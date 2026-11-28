@@ -29,6 +29,7 @@ const defaultAuthSettings: AuthSettings = {
   'oidc.authorization_endpoint': '',
   'oidc.token_endpoint': '',
   'oidc.user_info_endpoint': '',
+  'oidc.casdoor_url': '', // -- LLM Hub
   TelegramOAuthEnabled: false,
   'telegram.client_id': '',
   'telegram.client_secret': '',

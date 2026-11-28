@@ -18,6 +18,7 @@ import { api } from '@/lib/api'
 import { STATUS_QUERY_KEY } from '@/lib/status-query'
 import { useAuthStore } from '@/stores/auth-store'
 
+import { AccountActionCard } from '../components/account-action-card'
 import { ChangePasswordDialog } from '../components/dialogs/change-password-dialog'
 import { DeleteAccountDialog } from '../components/dialogs/delete-account-dialog'
 import { EmailBindDialog } from '../components/dialogs/email-bind-dialog'
@@ -688,6 +689,38 @@ it('sets a first password after verifying an existing factor without asking for 
     password: 'first-account-password!42',
   })
 })
+
+// [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
+it('links to the Casdoor account page instead of the password dialog when Casdoor manages the password', () => {
+  render(
+    <AccountActionCard
+      action='password'
+      username='user'
+      hasPassword={false}
+      casdoorAccountUrl='https://auth.example.com/account'
+    />
+  )
+  const link = screen.getByRole('link', { name: 'Set Password' })
+  expect(link).toHaveAttribute('href', 'https://auth.example.com/account')
+  expect(link).toHaveAttribute('target', '_blank')
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  expect(
+    screen.queryByRole('button', { name: 'Set Password' })
+  ).not.toBeInTheDocument()
+})
+
+it('keeps the LLM Hub password dialog when Casdoor does not manage the password', async () => {
+  const user = userEvent.setup()
+  render(
+    <AccountActionCard action='password' username='user' hasPassword={false} />
+  )
+  expect(
+    screen.queryByRole('link', { name: 'Set Password' })
+  ).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Set Password' }))
+  expect(await screen.findByLabelText('New Password')).toBeVisible()
+})
+// [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
 
 it('confirms both email addresses after identity verification and freezes the submitted address', async () => {
   vi.spyOn(api, 'get').mockResolvedValue({

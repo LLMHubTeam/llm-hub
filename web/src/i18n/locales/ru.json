@@ -7915,6 +7915,11 @@
     "Invalid model ID": "Недопустимый ID модели",
     "This product's quota cannot be recorded exactly. Please contact the administrator.": "Квоту этого товара нельзя записать точно. Обратитесь к администратору.",
     "Plugin routes": "Маршруты плагина",
-    "{{on}} of {{total}} on": "Включено {{on}} из {{total}}"
+    "{{on}} of {{total}} on": "Включено {{on}} из {{total}}",
+    "Casdoor URL (Optional)": "URL Casdoor (необязательно)",
+    "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.": "Если задано, пользователи, привязанные к OIDC, меняют пароль на этом сайте Casdoor, а не в LLM Hub.",
+    "This account's password is managed in Casdoor. Change it in Casdoor.": "Пароль этой учётной записи управляется в Casdoor. Измените его в Casdoor.",
+    "The Casdoor URL must be an https:// address without a query string or fragment": "URL Casdoor должен быть адресом https:// без строки запроса и фрагмента",
+    "Add a password after verifying your identity": "Добавьте пароль после подтверждения личности"
   }
 }

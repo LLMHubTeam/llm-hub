@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumNous/new-api/service/authz"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/QuantumNous/new-api/constant"
 
@@ -883,6 +884,14 @@ func UpdateSelf(c *gin.Context) {
 			writeSecurityOperationError(c, err)
 			return
 		}
+		// [LLM Hub BEGIN: Casdoor 账号的密码只在 Casdoor 中修改] -- LLM Hub
+		// Checked before the security proof so a refused request does not
+		// consume the user's step-up verification.
+		if current.OidcId != "" && system_setting.GetOIDCSettings().CasdoorAccountURL() != "" {
+			common.ApiErrorT(c, "This account's password is managed in Casdoor. Change it in Casdoor.")
+			return
+		}
+		// [LLM Hub END: Casdoor 账号的密码只在 Casdoor 中修改] -- LLM Hub
 		firstPassword := current.Password == ""
 		scope := service.VerificationScopePasswordChange
 		if firstPassword {

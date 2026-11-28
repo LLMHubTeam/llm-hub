@@ -13,12 +13,20 @@ type AccountActionCardProps = {
   action: 'password' | 'delete'
   username: string
   hasPassword?: boolean
+  // [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
+  /** Casdoor account page; when set, the password is changed there. */
+  casdoorAccountUrl?: string
+  // [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
   onUpdate?: () => void
 }
 
 export function AccountActionCard(props: AccountActionCardProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  // [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
+  const casdoorPassword =
+    props.action === 'password' && Boolean(props.casdoorAccountUrl)
+  // [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
   const actions = {
     password: {
       title: t(
@@ -54,17 +62,37 @@ export function AccountActionCard(props: AccountActionCardProps) {
               {action.description}
             </p>
           </div>
-          <Button
-            type='button'
-            size='sm'
-            variant={props.action === 'delete' ? 'destructive' : 'outline'}
-            onClick={() => setOpen(true)}
-          >
-            {action.title}
-          </Button>
+          {/* [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub */}
+          {casdoorPassword ? (
+            <Button
+              role='link'
+              size='sm'
+              variant='outline'
+              nativeButton={false}
+              render={
+                <a
+                  href={props.casdoorAccountUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                />
+              }
+            >
+              {action.title}
+            </Button>
+          ) : (
+            <Button
+              type='button'
+              size='sm'
+              variant={props.action === 'delete' ? 'destructive' : 'outline'}
+              onClick={() => setOpen(true)}
+            >
+              {action.title}
+            </Button>
+          )}
+          {/* [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub */}
         </div>
       </Card>
-      {props.action === 'password' && (
+      {props.action === 'password' && !casdoorPassword && (
         <ChangePasswordDialog
           open={open}
           onOpenChange={setOpen}

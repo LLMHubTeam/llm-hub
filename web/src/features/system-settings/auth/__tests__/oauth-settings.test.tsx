@@ -36,6 +36,7 @@ const defaults: ComponentProps<typeof OAuthSection>['defaultValues'] = {
   'oidc.authorization_endpoint': '',
   'oidc.token_endpoint': '',
   'oidc.user_info_endpoint': '',
+  'oidc.casdoor_url': '',
   TelegramOAuthEnabled: false,
   'telegram.client_id': '',
   'telegram.client_secret': '',
@@ -319,3 +320,32 @@ describe('OAuth settings saves', () => {
     )
   })
 })
+
+// [LLM Hub BEGIN: Casdoor 地址] -- LLM Hub
+describe('OAuth settings Casdoor URL', () => {
+  it('saves an edited Casdoor URL as oidc.casdoor_url without OIDC discovery', async () => {
+    const discovery = vi.spyOn(axios, 'create')
+    const user = userEvent.setup()
+    await renderSettings({
+      'oidc.enabled': true,
+      'oidc.well_known':
+        'https://auth.example.com/.well-known/openid-configuration',
+    })
+    await user.click(screen.getByRole('tab', { name: 'OIDC' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Casdoor URL (Optional)' }),
+      'https://auth.example.com'
+    )
+    await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() =>
+      expect(api.put).toHaveBeenCalledWith('/api/option/', {
+        key: 'oidc.casdoor_url',
+        value: 'https://auth.example.com',
+      })
+    )
+    expect(api.put).toHaveBeenCalledTimes(1)
+    expect(discovery).not.toHaveBeenCalled()
+  })
+})
+// [LLM Hub END: Casdoor 地址] -- LLM Hub

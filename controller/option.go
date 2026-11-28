@@ -240,6 +240,15 @@ func UpdateOption(c *gin.Context) {
 			common.ApiErrorT(c, "Cannot enable {{provider}}. Enter the {{provider}} Client ID and Client Secret first.", map[string]any{"provider": "OIDC"})
 			return
 		}
+	// [LLM Hub BEGIN: Casdoor 地址校验] -- LLM Hub
+	case "oidc.casdoor_url":
+		normalized, err := system_setting.NormalizeCasdoorURL(option.Value.(string))
+		if err != nil {
+			common.ApiError(c, err)
+			return
+		}
+		option.Value = normalized
+	// [LLM Hub END: Casdoor 地址校验] -- LLM Hub
 	case "LinuxDOOAuthEnabled":
 		if option.Value == "true" && common.LinuxDOClientId == "" {
 			common.ApiErrorT(c, "Cannot enable {{provider}}. Enter the {{provider}} Client ID and Client Secret first.", map[string]any{"provider": "LinuxDO OAuth"})

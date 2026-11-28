@@ -7915,6 +7915,11 @@
     "Invalid model ID": "ID mô hình không hợp lệ",
     "This product's quota cannot be recorded exactly. Please contact the administrator.": "Không thể ghi nhận chính xác hạn mức của sản phẩm này. Vui lòng liên hệ quản trị viên.",
     "Plugin routes": "Tuyến của plugin",
-    "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}"
+    "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}",
+    "Casdoor URL (Optional)": "URL Casdoor (tùy chọn)",
+    "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.": "Khi được đặt, người dùng đã liên kết OIDC sẽ đổi mật khẩu trên trang Casdoor này thay vì trong LLM Hub.",
+    "This account's password is managed in Casdoor. Change it in Casdoor.": "Mật khẩu của tài khoản này được quản lý trong Casdoor. Hãy thay đổi trong Casdoor.",
+    "The Casdoor URL must be an https:// address without a query string or fragment": "URL Casdoor phải là địa chỉ https:// không có chuỗi truy vấn hoặc phân đoạn",
+    "Add a password after verifying your identity": "Thêm mật khẩu sau khi xác minh danh tính"
   }
 }

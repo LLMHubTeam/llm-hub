@@ -62,6 +62,7 @@ const oauthSchema = z.object({
     authorization_endpoint: z.string(),
     token_endpoint: z.string(),
     user_info_endpoint: z.string(),
+    casdoor_url: z.string(), // -- LLM Hub
   }),
   TelegramOAuthEnabled: z.boolean(),
   telegram: z.object({ client_id: z.string(), client_secret: z.string() }),
@@ -92,6 +93,7 @@ type FlatOAuthDefaults = {
   'oidc.authorization_endpoint': string
   'oidc.token_endpoint': string
   'oidc.user_info_endpoint': string
+  'oidc.casdoor_url': string // -- LLM Hub
   TelegramOAuthEnabled: boolean
   'telegram.client_id': string
   'telegram.client_secret': string
@@ -175,6 +177,7 @@ const buildFormDefaults = (defaults: FlatOAuthDefaults): OAuthFormValues => ({
     authorization_endpoint: defaults['oidc.authorization_endpoint'] ?? '',
     token_endpoint: defaults['oidc.token_endpoint'] ?? '',
     user_info_endpoint: defaults['oidc.user_info_endpoint'] ?? '',
+    casdoor_url: defaults['oidc.casdoor_url'] ?? '', // -- LLM Hub
   },
   TelegramOAuthEnabled: defaults.TelegramOAuthEnabled,
   telegram: {
@@ -206,6 +209,7 @@ const normalizeFormValues = (values: OAuthFormValues): FlatOAuthDefaults => ({
   'oidc.authorization_endpoint': values.oidc.authorization_endpoint,
   'oidc.token_endpoint': values.oidc.token_endpoint,
   'oidc.user_info_endpoint': values.oidc.user_info_endpoint,
+  'oidc.casdoor_url': values.oidc.casdoor_url, // -- LLM Hub
   'telegram.client_id': values.telegram.client_id,
   'telegram.client_secret': values.telegram.client_secret,
   TelegramOAuthEnabled: values.TelegramOAuthEnabled,
@@ -799,6 +803,36 @@ export function OAuthSection(props: OAuthSectionProps) {
                     </FormItem>
                   )}
                 />
+                {/* [LLM Hub BEGIN: Casdoor 地址] -- LLM Hub */}
+                <FormField
+                  control={form.control}
+                  name='oidc.casdoor_url'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Casdoor URL (Optional)')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder='https://auth.example.com'
+                          autoComplete='off'
+                          value={field.value ?? ''}
+                          onChange={(event) =>
+                            field.onChange(event.target.value)
+                          }
+                          name={field.name}
+                          onBlur={field.onBlur}
+                          ref={field.ref}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t(
+                          'When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.'
+                        )}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {/* [LLM Hub END: Casdoor 地址] -- LLM Hub */}
               </TabsContent>
 
               <TabsContent
