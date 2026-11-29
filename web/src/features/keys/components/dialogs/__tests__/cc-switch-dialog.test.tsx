@@ -15,22 +15,27 @@ beforeEach(() => {
 
 afterEach(() => {
   queryClient.clear()
+  localStorage.clear()
+  vi.restoreAllMocks()
 })
 
-function renderDialog(models = ['gpt-5.4', 'claude-sonnet-4-6']) {
+function renderDialog(
+  models = ['gpt-5.4', 'claude-sonnet-4-6'],
+  onOpenChange = vi.fn()
+) {
   queryClient.setQueryData(['user-models-ccswitch'], {
     success: true,
     data: models,
   })
   render(
     <QueryClientProvider client={queryClient}>
-      <CCSwitchDialog open onOpenChange={vi.fn()} tokenKey='test-only' />
+      <CCSwitchDialog open onOpenChange={onOpenChange} tokenKey='test-only' />
     </QueryClientProvider>
   )
 }
 
 describe('CC Switch model selection', () => {
-  it.each(['Claude', 'Codex', 'Gemini'])(
+  it.each(['Claude', 'Claude Desktop', 'Codex', 'Gemini'])(
     'opens %s models outside the clipping dialog and keeps the dialog open after selection',
     async (app) => {
       renderDialog()
@@ -105,5 +110,46 @@ describe('CC Switch model selection', () => {
 
     expect(input).toHaveValue('Development')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+})
+
+describe('CC Switch import link', () => {
+  it('imports a Claude Desktop provider with the gateway root endpoint and tier models when submitted', async () => {
+    localStorage.setItem(
+      'status',
+      JSON.stringify({ api_server_address: 'https://api.example.com' })
+    )
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const onOpenChange = vi.fn()
+    renderDialog(['gpt-5.4', 'claude-sonnet-4-6'], onOpenChange)
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('radio', { name: 'Claude Desktop' }))
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue(
+      'My Claude Desktop'
+    )
+    await user.click(screen.getByRole('combobox', { name: 'Primary Model' }))
+    await user.click(await screen.findByRole('option', { name: 'gpt-5.4' }))
+    await user.click(screen.getByRole('combobox', { name: 'Sonnet Model' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'claude-sonnet-4-6' })
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Open CC Switch' }))
+
+    expect(open).toHaveBeenCalledOnce()
+    const url = new URL(open.mock.calls[0][0] as string)
+    expect(url.protocol).toBe('ccswitch:')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      resource: 'provider',
+      app: 'claude-desktop',
+      name: 'My Claude Desktop',
+      endpoint: 'https://api.example.com',
+      apiKey: 'sk-test-only',
+      model: 'gpt-5.4',
+      sonnetModel: 'claude-sonnet-4-6',
+      homepage: 'https://api.example.com',
+      enabled: 'true',
+    })
+    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 })

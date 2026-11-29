@@ -23,6 +23,16 @@ const APP_CONFIGS = {
       { key: 'opusModel', labelKey: 'Opus Model', required: false },
     ],
   },
+  'claude-desktop': {
+    label: 'Claude Desktop',
+    defaultName: 'My Claude Desktop',
+    modelFields: [
+      { key: 'model', labelKey: 'Primary Model', required: true },
+      { key: 'haikuModel', labelKey: 'Haiku Model', required: false },
+      { key: 'sonnetModel', labelKey: 'Sonnet Model', required: false },
+      { key: 'opusModel', labelKey: 'Opus Model', required: false },
+    ],
+  },
   codex: {
     label: 'Codex',
     defaultName: 'My Codex',
@@ -155,7 +165,7 @@ export function CCSwitchDialog(props: Props) {
           <RadioGroup
             value={app}
             onValueChange={handleAppChange}
-            className='flex gap-4'
+            className='flex flex-wrap gap-x-4 gap-y-2'
           >
             {(
               Object.entries(APP_CONFIGS) as [
