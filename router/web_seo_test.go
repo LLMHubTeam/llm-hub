@@ -123,6 +123,11 @@ func TestPublicWebsiteSEO(t *testing.T) {
 				response := httptest.NewRecorder()
 				engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://"+host+path, nil))
 				require.Equal(t, http.StatusOK, response.Code)
+				head := httptest.NewRecorder()
+				engine.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "https://"+host+path, nil))
+				require.Equal(t, http.StatusOK, head.Code)
+				assert.Equal(t, response.Header().Get("Content-Type"), head.Header().Get("Content-Type"))
+				assert.Equal(t, response.Header().Get("Cache-Control"), head.Header().Get("Cache-Control"))
 				assert.Contains(t, response.Body.String(), "https://"+host+"/")
 				assert.NotContains(t, response.Body.String(), "https://www.omninodetech.com/")
 				if path == "/sitemap.xml" {

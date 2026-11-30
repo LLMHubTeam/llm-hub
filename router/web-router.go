@@ -52,12 +52,13 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 		return models
 	}
 
-	router.GET("/robots.txt", func(c *gin.Context) {
+	discoveryMethods := []string{http.MethodGet, http.MethodHead}
+	router.Match(discoveryMethods, "/robots.txt", func(c *gin.Context) {
 		c.Header("Cache-Control", "public, max-age=86400")
 		c.Data(http.StatusOK, "text/plain; charset=utf-8", []byte(seo.Robots(c.Request.Host)))
 	})
 
-	router.GET("/sitemap.xml", func(c *gin.Context) {
+	router.Match(discoveryMethods, "/sitemap.xml", func(c *gin.Context) {
 		c.Header("Cache-Control", "public, max-age=86400")
 		c.Data(http.StatusOK, "application/xml; charset=utf-8", []byte(seo.Sitemap(c.Request.Host)))
 	})
