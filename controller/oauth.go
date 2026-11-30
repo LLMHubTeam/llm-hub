@@ -340,7 +340,16 @@ func handleOAuthLogin(c *gin.Context, provider oauth.Provider, oauthUser *oauth.
 	}
 
 	// 9. Setup login
-	setupLogin(user, migration, c)
+	// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+	// A Casdoor-verified email change is carried with the login and written only
+	// once the login completes (after any second factor).
+	var pending *service.LoginPendingChanges
+	syncEmail := service.CasdoorEmailToSync(provider.ProviderUserIDColumn(), oauthUser, user)
+	if migration != nil || syncEmail != "" {
+		pending = &service.LoginPendingChanges{GitHub: migration, Email: syncEmail}
+	}
+	setupLogin(user, pending, c)
+	// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 }
 
 // handleOAuthBind handles binding OAuth account to existing user

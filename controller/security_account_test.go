@@ -956,3 +956,59 @@ func TestSecurityAccountCasdoorLinkedPasswordIsManagedInCasdoor(t *testing.T) {
 }
 
 // [LLM Hub END: Casdoor 账号的密码只在 Casdoor 中修改] -- LLM Hub
+
+// [LLM Hub BEGIN: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub
+func TestSecurityAccountCasdoorLinkedEmailIsManagedInCasdoor(t *testing.T) {
+	const refusal = "This account's email is managed in Casdoor. Change it in Casdoor."
+	oidc := system_setting.GetOIDCSettings()
+	previous := *oidc
+	t.Cleanup(func() { *oidc = previous })
+
+	t.Run("start is refused before the proof is used", func(t *testing.T) {
+		oidc.Enabled, oidc.CasdoorURL = true, "https://auth.example.com"
+		user, identity := setupSecurityEnrollmentTest(t)
+		require.NoError(t, model.DB.Model(user).Update("oidc_id", "casdoor-subject").Error)
+		context, err := common.Marshal(service.AccountBindingContext{Provider: "email", Email: "new@example.com"})
+		require.NoError(t, err)
+		proof := issueSecurityEnrollmentProof(t, identity, service.VerificationOperation{Scope: service.VerificationScopeAccountBind, Context: context}, service.VerificationMethodPassword)
+		request := `{"email":"new@example.com"}`
+
+		response := securityEnrollmentRequest("POST", "/api/oauth/email/bind/start", request, proof, identity, EmailBindStart)
+		var result securityEnrollmentResponse
+		require.NoError(t, common.Unmarshal(response.Body.Bytes(), &result))
+		assert.False(t, result.Success)
+		assert.Equal(t, refusal, result.Message)
+		var flows int64
+		require.NoError(t, model.DB.Model(&model.AuthFlow{}).Where("purpose = ?", model.AuthFlowPurposeEmailBinding).Count(&flows).Error)
+		assert.Zero(t, flows)
+
+		// The same proof still works once Casdoor no longer manages the email.
+		oidc.CasdoorURL = ""
+		newSecurityMailbox(t)
+		response = securityEnrollmentRequest("POST", "/api/oauth/email/bind/start", request, proof, identity, EmailBindStart)
+		require.NoError(t, common.Unmarshal(response.Body.Bytes(), &result))
+		assert.True(t, result.Success, response.Body.String())
+	})
+
+	t.Run("a binding started before Casdoor took over cannot finish", func(t *testing.T) {
+		oidc.Enabled, oidc.CasdoorURL = true, ""
+		user, identity := setupSecurityEnrollmentTest(t)
+		require.NoError(t, model.DB.Model(user).Update("oidc_id", "casdoor-subject").Error)
+		mailbox := newSecurityMailbox(t)
+		flow := startSecurityEmailBinding(t, identity, "new@example.com", service.VerificationMethodPassword)
+		oidc.CasdoorURL = "https://auth.example.com"
+
+		request, err := common.Marshal(map[string]string{"flow_token": flow.FlowToken, "new_code": mailbox.code(t, flow.Email)})
+		require.NoError(t, err)
+		response := securityEnrollmentRequest("POST", "/api/oauth/email/bind", string(request), "", identity, EmailBind)
+		var result securityEnrollmentResponse
+		require.NoError(t, common.Unmarshal(response.Body.Bytes(), &result))
+		assert.False(t, result.Success)
+		assert.Equal(t, refusal, result.Message)
+		stored, err := model.GetUserById(user.Id, false)
+		require.NoError(t, err)
+		assert.NotEqual(t, "new@example.com", stored.Email)
+	})
+}
+
+// [LLM Hub END: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub

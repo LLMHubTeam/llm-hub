@@ -711,3 +711,50 @@ it.each(['wrong code', 'response lost'] as const)(
     ).not.toBeInTheDocument()
   }
 )
+
+// [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中更改邮箱] -- LLM Hub
+it.each([
+  ['linked to Casdoor', 'casdoor-subject', true],
+  ['not linked to Casdoor', '', false],
+] as const)(
+  'changes the email of an account %s in the right place',
+  async (_name, oidcId, linksToCasdoor) => {
+    vi.spyOn(api, 'get').mockImplementation(async (url) => ({
+      data: {
+        success: true,
+        data:
+          url === '/api/status'
+            ? {
+                oidc_casdoor_account_url: 'https://auth.example.com/account',
+              }
+            : [],
+      },
+    }))
+    const user = userEvent.setup()
+    render(
+      <QueryClientProvider client={client}>
+        <AccountBindings
+          profile={
+            { email: 'bound@example.com', oidc_id: oidcId } as UserProfile
+          }
+          onUpdate={vi.fn()}
+        />
+      </QueryClientProvider>
+    )
+    const email = (await screen.findByText('bound@example.com')).closest('li')
+    if (!email) throw new Error('Email binding entry is missing')
+    if (linksToCasdoor) {
+      const link = await within(email).findByRole('link', { name: 'Change' })
+      expect(link).toHaveAttribute('href', 'https://auth.example.com/account')
+      expect(link).toHaveAttribute('target', '_blank')
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      return
+    }
+    expect(within(email).queryByRole('link')).not.toBeInTheDocument()
+    await user.click(within(email).getByRole('button', { name: 'Change' }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Bind Email' })
+    ).toBeVisible()
+  }
+)
+// [LLM Hub END: Casdoor 账号在 Casdoor 中更改邮箱] -- LLM Hub

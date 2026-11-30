@@ -38,6 +38,9 @@ type oidcUser struct {
 	Name              string `json:"name"`
 	PreferredUsername string `json:"preferred_username"`
 	Picture           string `json:"picture"`
+	// [LLM Hub BEGIN: OIDC 邮箱验证状态] -- LLM Hub
+	EmailVerified *bool `json:"email_verified"`
+	// [LLM Hub END: OIDC 邮箱验证状态] -- LLM Hub
 }
 
 func (p *OIDCProvider) GetName() string {
@@ -154,6 +157,11 @@ func (p *OIDCProvider) GetUserInfo(ctx context.Context, token *OAuthToken) (*OAu
 		Username:       oidcUser.PreferredUsername,
 		DisplayName:    oidcUser.Name,
 		Email:          oidcUser.Email,
+		// [LLM Hub BEGIN: OIDC 邮箱验证状态] -- LLM Hub
+		// Only an email the provider marks as verified may update an existing
+		// account (see service.CasdoorEmailToSync).
+		Extra: map[string]any{OIDCEmailVerifiedKey: oidcUser.EmailVerified != nil && *oidcUser.EmailVerified},
+		// [LLM Hub END: OIDC 邮箱验证状态] -- LLM Hub
 	}, nil
 }
 
@@ -178,3 +186,11 @@ func (p *OIDCProvider) GetProviderPrefix() string {
 func (p *OIDCProvider) ProviderUserIDColumn() string {
 	return "oidc_id"
 }
+
+// [LLM Hub BEGIN: OIDC 邮箱验证状态] -- LLM Hub
+
+// OIDCEmailVerifiedKey is the OAuthUser.Extra key holding whether the OIDC
+// provider reported email_verified=true for the returned email.
+const OIDCEmailVerifiedKey = "email_verified"
+
+// [LLM Hub END: OIDC 邮箱验证状态] -- LLM Hub

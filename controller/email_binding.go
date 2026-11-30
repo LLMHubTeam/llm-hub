@@ -28,6 +28,13 @@ func EmailBindStart(c *gin.Context) {
 	defer func() {
 		recordUserSecurityAudit(c, identity.UserID, "user.binding_start", map[string]any{"provider": "email", "success": succeeded, "notification_failed": notificationFailed})
 	}()
+	// [LLM Hub BEGIN: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub
+	// Checked before the security proof so a refused request does not
+	// consume the user's step-up verification.
+	if rejectCasdoorManagedEmail(c, identity.UserID) {
+		return
+	}
+	// [LLM Hub END: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub
 	var request emailBindRequest
 	if err := common.DecodeJson(c.Request.Body, &request); err != nil {
 		writeSecurityOperationError(c, service.ErrVerificationContextInvalid)
@@ -95,6 +102,10 @@ func EmailBind(c *gin.Context) {
 		writeSecurityOperationError(c, model.ErrAuthFlowInvalid)
 		return
 	}
+	// A binding started before Casdoor took over the email cannot finish. -- LLM Hub
+	if rejectCasdoorManagedEmail(c, identity.UserID) {
+		return
+	}
 	state, err := service.FinishEmailBinding(identity, request.FlowToken, request.NewCode, request.OldCode)
 	if err != nil {
 		writeSecurityOperationError(c, err)
@@ -112,3 +123,22 @@ func EmailBind(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "message": "", "data": gin.H{"notification_warning": notificationFailed}})
 }
+
+// [LLM Hub BEGIN: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub
+
+// rejectCasdoorManagedEmail answers with an error and returns true when the
+// account's email is managed in Casdoor and must be changed there.
+func rejectCasdoorManagedEmail(c *gin.Context, userID int) bool {
+	user, err := model.GetUserById(userID, false)
+	if err != nil {
+		writeSecurityOperationError(c, err)
+		return true
+	}
+	if !service.CasdoorManagesAccount(user) {
+		return false
+	}
+	common.ApiErrorT(c, "This account's email is managed in Casdoor. Change it in Casdoor.")
+	return true
+}
+
+// [LLM Hub END: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub

@@ -19,7 +19,6 @@ import (
 	"github.com/QuantumNous/new-api/service/authz"
 	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
-	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/QuantumNous/new-api/constant"
 
@@ -148,8 +147,8 @@ func recordLoginAudit(user *model.User, c *gin.Context) {
 // Only a completed Passkey ceremony may go directly to session issuance. A
 // pending legacy GitHub binding rewrite travels inside the challenge and is
 // written only when the verification completes.
-func setupLogin(user *model.User, migration *service.LegacyGitHubMigration, c *gin.Context) {
-	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), migration)
+func setupLogin(user *model.User, pending *service.LoginPendingChanges, c *gin.Context) {
+	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), pending)
 	if err != nil {
 		writeSecurityOperationError(c, err)
 		return
@@ -159,8 +158,39 @@ func setupLogin(user *model.User, migration *service.LegacyGitHubMigration, c *g
 		common.ApiSuccess(c, challenge)
 		return
 	}
+	// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+	// No further factor is required, so the login is complete here.
+	if pending != nil && pending.Email != "" {
+		previous, synced, err := model.SyncProviderEmail(user.Id, pending.Email)
+		if err != nil {
+			writeSecurityOperationError(c, err)
+			return
+		}
+		recordCasdoorEmailSync(c, user.Id, synced, previous)
+	}
+	// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 	setupLoginAtAuthVersion(user, user.AuthVersion, c)
 }
+
+// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+
+// recordCasdoorEmailSync follows a login that carried a Casdoor email: it
+// tells the previous address that the account email changed, audits the
+// change and refreshes the cached account. An address that could not be
+// written (for example because another account uses it) is only logged.
+func recordCasdoorEmailSync(c *gin.Context, userID int, synced bool, previous string) {
+	if !synced {
+		logger.LogWarn(c.Request.Context(), common.LogText("Casdoor email was not copied to the account user_id=%d reason=unavailable_or_invalid", userID))
+		return
+	}
+	notificationFailed := previous != "" && service.NotifyAccountSecurityChange(service.AccountMailLanguage(c, userID), previous, i18n.MsgSecurityEventEmailChanged) != nil
+	recordUserSecurityAudit(c, userID, "user.email_sync", map[string]any{"provider": "oidc", "success": true, "notification_failed": notificationFailed})
+	if err := model.PublishUserAuthCache(userID); err != nil {
+		common.SysError(common.LogText("failed to refresh the account cache after the Casdoor email sync user_id=%d: %s", userID, err.Error()))
+	}
+}
+
+// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 
 func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin.Context) {
 	if user == nil || user.Id <= 0 || user.Status != common.UserStatusEnabled {
@@ -887,7 +917,7 @@ func UpdateSelf(c *gin.Context) {
 		// [LLM Hub BEGIN: Casdoor 账号的密码只在 Casdoor 中修改] -- LLM Hub
 		// Checked before the security proof so a refused request does not
 		// consume the user's step-up verification.
-		if current.OidcId != "" && system_setting.GetOIDCSettings().CasdoorAccountURL() != "" {
+		if service.CasdoorManagesAccount(current) {
 			common.ApiErrorT(c, "This account's password is managed in Casdoor. Change it in Casdoor.")
 			return
 		}

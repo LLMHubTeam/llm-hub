@@ -682,3 +682,69 @@ func TestValidateAuthSessionWithTxChecksAccessTokenIdentity(t *testing.T) {
 		})
 	}
 }
+
+// [LLM Hub BEGIN: Casdoor 邮箱同步] -- LLM Hub
+func TestSyncProviderEmail(t *testing.T) {
+	for _, dialect := range []string{"sqlite", "mysql", "postgres"} {
+		t.Run(dialect, func(t *testing.T) {
+			var driver gorm.Dialector = sqlite.Open(":memory:")
+			databaseType := common.DatabaseTypeSQLite
+			switch dialect {
+			case "mysql":
+				dsn := os.Getenv("TEST_MYSQL_DSN")
+				if dsn == "" {
+					t.Skip("TEST_MYSQL_DSN is not configured")
+				}
+				driver, databaseType = mysql.Open(dsn), common.DatabaseTypeMySQL
+			case "postgres":
+				dsn := os.Getenv("TEST_POSTGRES_DSN")
+				if dsn == "" {
+					t.Skip("TEST_POSTGRES_DSN is not configured")
+				}
+				driver, databaseType = postgres.Open(dsn), common.DatabaseTypePostgreSQL
+			}
+			db, err := gorm.Open(driver, &gorm.Config{})
+			require.NoError(t, err)
+			sqlDB, err := db.DB()
+			require.NoError(t, err)
+			sqlDB.SetMaxOpenConns(1) // Keep the temporary users table on one connection.
+			previousDB, previousType := DB, common.MainDatabaseType()
+			DB = db
+			common.SetMainDatabaseType(databaseType)
+			t.Cleanup(func() {
+				DB = previousDB
+				common.SetMainDatabaseType(previousType)
+				assert.NoError(t, sqlDB.Close())
+			})
+			require.NoError(t, db.Exec("CREATE TEMPORARY TABLE users (id integer primary key, email varchar(50), deleted_at timestamp null)").Error)
+			require.NoError(t, db.Exec("INSERT INTO users (id, email) VALUES (1, ?), (2, ?)", "old@example.com", "Taken@Example.com").Error)
+			emailOf := func(id int) string {
+				var email string
+				require.NoError(t, db.Raw("SELECT email FROM users WHERE id = ?", id).Scan(&email).Error)
+				return email
+			}
+
+			for _, test := range []struct {
+				name, email string
+			}{
+				{name: "address of another account, any case", email: "TAKEN@example.com"},
+				{name: "same address in another case", email: "OLD@Example.com"},
+				{name: "invalid address", email: "not-an-email"},
+			} {
+				_, synced, err := SyncProviderEmail(1, test.email)
+				require.NoError(t, err, test.name)
+				assert.False(t, synced, test.name)
+				assert.Equal(t, "old@example.com", emailOf(1), test.name)
+			}
+
+			previous, synced, err := SyncProviderEmail(1, " New@Example.com ")
+			require.NoError(t, err)
+			assert.True(t, synced)
+			assert.Equal(t, "old@example.com", previous)
+			assert.Equal(t, "new@example.com", emailOf(1))
+			assert.Equal(t, "Taken@Example.com", emailOf(2))
+		})
+	}
+}
+
+// [LLM Hub END: Casdoor 邮箱同步] -- LLM Hub

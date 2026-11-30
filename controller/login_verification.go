@@ -146,7 +146,7 @@ func LoginPasskeyFinish(c *gin.Context) {
 	completeVerifiedLoginResponse(c, bundle, service.VerificationMethodPasskey, migration)
 }
 
-func completeVerifiedLoginResponse(c *gin.Context, bundle *service.AuthBundle, method string, migration *service.LegacyGitHubMigration) {
+func completeVerifiedLoginResponse(c *gin.Context, bundle *service.AuthBundle, method string, applied *service.LoginPendingChanges) {
 	identity, err := service.ParseAccessToken(bundle.AccessToken)
 	if err != nil {
 		writeAuthSessionError(c, err)
@@ -158,6 +158,15 @@ func completeVerifiedLoginResponse(c *gin.Context, bundle *service.AuthBundle, m
 		return
 	}
 	c.Set("login_verification_method", method)
+	// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+	var migration *service.LegacyGitHubMigration
+	if applied != nil {
+		migration = applied.GitHub
+		if applied.Email != "" {
+			recordCasdoorEmailSync(c, user.Id, true, applied.PreviousEmail)
+		}
+	}
+	// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 	if migration != nil {
 		// The legacy GitHub binding was rewritten together with this session.
 		notificationFailed := service.NotifyAccountSecurityChange(service.AccountMailLanguage(c, user.Id), user.Email, i18n.MsgSecurityEventLoginLinked, map[string]any{"Provider": "GitHub"}) != nil

@@ -211,6 +211,13 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
 
   if (!profile || !status || loading) return null
 
+  // [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中更改邮箱] -- LLM Hub
+  // The email of an account linked to Casdoor is changed in Casdoor.
+  const casdoorAccountUrl = profile.oidc_id
+    ? status.oidc_casdoor_account_url || undefined
+    : undefined
+  // [LLM Hub END: Casdoor 账号在 Casdoor 中更改邮箱] -- LLM Hub
+
   const bindings: BindingItem[] = [
     {
       id: 'email',
@@ -341,17 +348,39 @@ export function AccountBindings({ profile, onUpdate }: AccountBindingsProps) {
                   </p>
                 </div>
               </div>
-              <Button
-                variant='outline'
-                size='sm'
-                className='h-7 shrink-0 px-2.5 text-xs'
-                onClick={binding.onBind}
-                disabled={
-                  bindingsLocked || (binding.isBound && binding.id !== 'email')
-                }
-              >
-                {actionLabel}
-              </Button>
+              {/* [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中更改邮箱] -- LLM Hub */}
+              {binding.id === 'email' && casdoorAccountUrl ? (
+                <Button
+                  role='link'
+                  variant='outline'
+                  size='sm'
+                  className='h-7 shrink-0 px-2.5 text-xs'
+                  nativeButton={false}
+                  render={
+                    <a
+                      href={casdoorAccountUrl}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                    />
+                  }
+                >
+                  {actionLabel}
+                </Button>
+              ) : (
+                <Button
+                  variant='outline'
+                  size='sm'
+                  className='h-7 shrink-0 px-2.5 text-xs'
+                  onClick={binding.onBind}
+                  disabled={
+                    bindingsLocked ||
+                    (binding.isBound && binding.id !== 'email')
+                  }
+                >
+                  {actionLabel}
+                </Button>
+              )}
+              {/* [LLM Hub END: Casdoor 账号在 Casdoor 中更改邮箱] -- LLM Hub */}
             </li>
           )
         })}

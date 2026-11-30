@@ -877,5 +877,7 @@
   "Warning: failed to migrate %s.%s to decimal(14,4): %v": "警告：将 %s.%s 迁移为 decimal(14,4) 失败：%v",
   "indexnow push failed: %s": "IndexNow 推送失败：%s",
   "indexnow push rejected: %s": "IndexNow 推送被拒绝：%s",
-  "render website metadata: %s": "渲染网站元数据失败：%s"
+  "render website metadata: %s": "渲染网站元数据失败：%s",
+  "Casdoor email was not copied to the account user_id=%d reason=unavailable_or_invalid": "Casdoor 邮箱未同步到账号 user_id=%d reason=unavailable_or_invalid",
+  "failed to refresh the account cache after the Casdoor email sync user_id=%d: %s": "同步 Casdoor 邮箱后刷新账号缓存失败 user_id=%d：%s"
 }

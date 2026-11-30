@@ -7920,6 +7920,7 @@
     "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.": "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.",
     "This account's password is managed in Casdoor. Change it in Casdoor.": "This account's password is managed in Casdoor. Change it in Casdoor.",
     "The Casdoor URL must be an https:// address without a query string or fragment": "The Casdoor URL must be an https:// address without a query string or fragment",
-    "Add a password after verifying your identity": "Add a password after verifying your identity"
+    "Add a password after verifying your identity": "Add a password after verifying your identity",
+    "This account's email is managed in Casdoor. Change it in Casdoor.": "This account's email is managed in Casdoor. Change it in Casdoor."
   }
 }

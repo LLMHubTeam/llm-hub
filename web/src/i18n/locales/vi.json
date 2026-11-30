@@ -7920,6 +7920,7 @@
     "When set, users linked to OIDC change their password on this Casdoor site instead of in LLM Hub.": "Khi được đặt, người dùng đã liên kết OIDC sẽ đổi mật khẩu trên trang Casdoor này thay vì trong LLM Hub.",
     "This account's password is managed in Casdoor. Change it in Casdoor.": "Mật khẩu của tài khoản này được quản lý trong Casdoor. Hãy thay đổi trong Casdoor.",
     "The Casdoor URL must be an https:// address without a query string or fragment": "URL Casdoor phải là địa chỉ https:// không có chuỗi truy vấn hoặc phân đoạn",
-    "Add a password after verifying your identity": "Thêm mật khẩu sau khi xác minh danh tính"
+    "Add a password after verifying your identity": "Thêm mật khẩu sau khi xác minh danh tính",
+    "This account's email is managed in Casdoor. Change it in Casdoor.": "Email của tài khoản này được quản lý trong Casdoor. Hãy thay đổi trong Casdoor."
   }
 }

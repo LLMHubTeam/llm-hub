@@ -1166,3 +1166,130 @@ func TestOAuthRegistrationPersistsInviter(t *testing.T) {
 		})
 	}
 }
+
+// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+
+// casdoorOIDCOAuthProvider follows the OIDC provider contract: the subject
+// identifies the user through the real oidc_id queries, and Extra carries
+// whether Casdoor verified the returned email.
+type casdoorOIDCOAuthProvider struct {
+	authFlowTestOAuthProvider
+	subject       string
+	email         string
+	emailVerified bool
+}
+
+func (provider *casdoorOIDCOAuthProvider) GetUserInfo(context.Context, *oauth.OAuthToken) (*oauth.OAuthUser, error) {
+	return &oauth.OAuthUser{ProviderUserID: provider.subject, Email: provider.email, Extra: map[string]any{oauth.OIDCEmailVerifiedKey: provider.emailVerified}}, nil
+}
+func (*casdoorOIDCOAuthProvider) IsUserIDTaken(providerUserID string) bool {
+	return model.IsOidcIdAlreadyTaken(providerUserID)
+}
+func (*casdoorOIDCOAuthProvider) FillUserByProviderID(user *model.User, providerUserID string) error {
+	user.OidcId = providerUserID
+	return user.FillUserByOidcId()
+}
+func (*casdoorOIDCOAuthProvider) ProviderUserIDColumn() string { return "oidc_id" }
+
+func casdoorOIDCLogin(t *testing.T, provider *casdoorOIDCOAuthProvider) *httptest.ResponseRecorder {
+	t.Helper()
+	const slug = "casdoor-oidc-login-test"
+	oauth.Register(slug, provider)
+	t.Cleanup(func() { oauth.Unregister(slug) })
+	token, _, err := model.CreateAuthFlow(model.AuthFlowCreate{Purpose: model.AuthFlowPurposeOAuth, Provider: slug, Intent: model.AuthFlowIntentLogin, Payload: `{}`, ExpiresAt: time.Now().Add(time.Minute)})
+	require.NoError(t, err)
+	router := gin.New()
+	router.GET("/api/oauth/:provider", HandleOAuth)
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/oauth/"+slug+"?state="+token+"&code=provider-code", nil))
+	return response
+}
+
+func countEmailSyncAudits(t *testing.T, userID int) int64 {
+	t.Helper()
+	var count int64
+	require.NoError(t, model.LOG_DB.Model(&model.AuditLog{}).Where("action = ? AND user_id = ?", "user.email_sync", userID).Count(&count).Error)
+	return count
+}
+
+func TestOAuthLoginCopiesCasdoorEmailWhenLoginCompletes(t *testing.T) {
+	oidc := system_setting.GetOIDCSettings()
+	previous := *oidc
+	t.Cleanup(func() { *oidc = previous })
+	tests := []struct {
+		name          string
+		casdoorURL    string
+		emailVerified bool
+		takenByOther  bool
+		wantEmail     string
+	}{
+		{name: "verified Casdoor email replaces the account email", casdoorURL: "https://auth.example.com", emailVerified: true, wantEmail: "new@example.com"},
+		{name: "unverified Casdoor email is ignored", casdoorURL: "https://auth.example.com", wantEmail: "old@example.com"},
+		{name: "without a Casdoor URL the account email is kept", emailVerified: true, wantEmail: "old@example.com"},
+		{name: "an address used by another account is not copied", casdoorURL: "https://auth.example.com", emailVerified: true, takenByOther: true, wantEmail: "old@example.com"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			setupSecurityEnrollmentTest(t)
+			oidc.Enabled, oidc.CasdoorURL = true, test.casdoorURL
+			existing := &model.User{Username: "casdoor-user", Email: "old@example.com", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default", AffCode: "casdoor-user", AuthVersion: 1, OidcId: "casdoor-subject"}
+			require.NoError(t, model.DB.Create(existing).Error)
+			if test.takenByOther {
+				require.NoError(t, model.DB.Create(&model.User{Username: "other-user", Email: "new@example.com", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default", AffCode: "other-user", AuthVersion: 1}).Error)
+			}
+
+			response := casdoorOIDCLogin(t, &casdoorOIDCOAuthProvider{subject: "casdoor-subject", email: " New@Example.com ", emailVerified: test.emailVerified})
+
+			var result securityEnrollmentResponse
+			require.NoError(t, common.Unmarshal(response.Body.Bytes(), &result))
+			require.True(t, result.Success, response.Body.String())
+			assert.NotEmpty(t, response.Header().Values("Set-Cookie"))
+			var reloaded model.User
+			require.NoError(t, model.DB.First(&reloaded, existing.Id).Error)
+			assert.Equal(t, test.wantEmail, reloaded.Email)
+			wantAudits := int64(0)
+			if test.wantEmail == "new@example.com" {
+				wantAudits = 1
+			}
+			assert.Equal(t, wantAudits, countEmailSyncAudits(t, existing.Id))
+		})
+	}
+}
+
+func TestOAuthLoginCopiesCasdoorEmailOnlyAfterTheSecondFactor(t *testing.T) {
+	oidc := system_setting.GetOIDCSettings()
+	previous := *oidc
+	t.Cleanup(func() { *oidc = previous })
+	setupSecurityEnrollmentTest(t)
+	oidc.Enabled, oidc.CasdoorURL = true, "https://auth.example.com"
+	existing := &model.User{Username: "casdoor-2fa", Email: "old@example.com", Role: common.RoleCommonUser, Status: common.UserStatusEnabled, Group: "default", AffCode: "casdoor-2fa", AuthVersion: 1, OidcId: "casdoor-2fa-subject"}
+	require.NoError(t, model.DB.Create(existing).Error)
+	factor := &model.TwoFA{UserId: existing.Id, Secret: "JBSWY3DPEHPK3PXP", IsEnabled: true}
+	require.NoError(t, model.DB.Create(factor).Error)
+
+	response := casdoorOIDCLogin(t, &casdoorOIDCOAuthProvider{subject: "casdoor-2fa-subject", email: "new@example.com", emailVerified: true})
+	var challenge struct {
+		Success bool                   `json:"success"`
+		Data    service.LoginChallenge `json:"data"`
+	}
+	require.NoError(t, common.Unmarshal(response.Body.Bytes(), &challenge))
+	require.True(t, challenge.Success, response.Body.String())
+	require.True(t, challenge.Data.RequireVerification)
+	var reloaded model.User
+	require.NoError(t, model.DB.First(&reloaded, existing.Id).Error)
+	assert.Equal(t, "old@example.com", reloaded.Email, "the email waits for the second factor")
+
+	code, err := totp.GenerateCode(factor.Secret, time.Now())
+	require.NoError(t, err)
+	body, err := common.Marshal(map[string]string{"flow_token": challenge.Data.FlowToken, "code": code})
+	require.NoError(t, err)
+	response = securityEnrollmentRequest(http.MethodPost, "/api/user/login/verify", string(body), "", service.AuthIdentity{}, VerifyLogin)
+	var result securityEnrollmentResponse
+	require.NoError(t, common.Unmarshal(response.Body.Bytes(), &result))
+	require.True(t, result.Success, response.Body.String())
+	require.NoError(t, model.DB.First(&reloaded, existing.Id).Error)
+	assert.Equal(t, "new@example.com", reloaded.Email)
+	assert.EqualValues(t, 1, countEmailSyncAudits(t, existing.Id))
+}
+
+// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
