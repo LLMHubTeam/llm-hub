@@ -90,10 +90,10 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Google Gemini 4 官方计费表达式] -- LLM Hub
 	// https://ai.google.dev/gemini-api/docs/pricing#gemini-4-argon
-	// Carbon and Argon pricing through November 30, 2026: Input $2.00/1M, Output $10.00/1M, Context caching $0.10/1M
-	// (Standard pricing starting December 1, 2026: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M)
-	"gemini-4-carbon": `tier("base", p * 2 + c * 10 + cr * 0.1)`,
-	"gemini-4-argon":  `tier("base", p * 2 + c * 10 + cr * 0.1)`,
+	// Carbon and Argon: Input $4.00/1M, Output $20.00/1M, Context caching $0.20/1M (launch promo ended November 30, 2026;
+	// Argon is deprecated and routes to Carbon at Carbon rates on December 15, 2026)
+	"gemini-4-carbon": `tier("base", p * 4 + c * 20 + cr * 0.2)`,
+	"gemini-4-argon":  `tier("base", p * 4 + c * 20 + cr * 0.2)`,
 	// Neon: Input $3.00/1M, Output $15.00/1M, Context caching $0.15/1M (no scheduled change)
 	"gemini-4-neon": `tier("base", p * 3 + c * 15 + cr * 0.15)`,
 	// Hydrogen: Input $1.50/1M, Output $7.50/1M, Context caching $0.075/1M (no scheduled change)
@@ -114,10 +114,10 @@ var builtinBillingExpr = map[string]string{
 	// p and c are always zero there, so a p/c expression would bill nothing.
 	// https://ai.google.dev/gemini-api/docs/pricing (Standard): input $1.50
 	// (text/image/video), text output $9.00, video output $12.00 for 1.2 and
-	// $17.50 for 1.1. From 2026-12-03 requests to 1.1 route to 1.2 and bill at
-	// the 1.2 rates; gemini-omni-flash-preview is priced like 1.1.
+	// $17.50 for the old 1.1. From 2026-12-03 requests to gemini-omni-1.1-flash
+	// route to 1.2 and bill at the 1.2 rates; the preview aliases stay at 1.1.
 	"gemini-omni-1.2-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 12 / 1000000)`,
-	"gemini-omni-1.1-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
+	"gemini-omni-1.1-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 12 / 1000000)`,
 	"gemini-omni-1.1-flash-preview":                 `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-omni-flash-preview":                     `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-nano-banana-2.1":                        `tier("standard", p * 1.5 + c * 7.5 + img_o * 30)`,
@@ -361,23 +361,25 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Volcengine Doubao 官方定价表达式] -- LLM Hub
 	// https://ark.volcengine.com/ (汇率 1 USD = 8 RMB)
-	"doubao-seed-evolving":            `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
-	"doubao-seed-2.1-pro":             `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
-	"doubao-seed-2.1-lite":            `tier("base", p * 0.1 + ai * 1.5 + c * 0.3375 + cr * 0.02)`,
-	"doubao-seed-2.1-turbo":           `tier("base", p * 0.375 + c * 1.875 + cr * 0.075)`,
-	"doubao-seed-2.0-pro":             `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
-	"doubao-seed-2.0-lite":            `len <= 32000 ? tier("standard", p * 0.075 + ai * 1.125 + c * 0.45 + cr * 0.015) : len <= 128000 ? tier("mid_context", p * 0.1125 + ai * 1.6875 + c * 0.675 + cr * 0.0225) : tier("long_context", p * 0.225 + ai * 3.375 + c * 1.35 + cr * 0.045)`,
-	"doubao-seed-2.0-mini":            `len <= 32000 ? tier("standard", p * 0.025 + ai * 0.375 + c * 0.25 + cr * 0.005) : len <= 128000 ? tier("mid_context", p * 0.05 + ai * 0.75 + c * 0.5 + cr * 0.01) : tier("long_context", p * 0.1 + ai * 1.5 + c * 1 + cr * 0.02)`,
-	"doubao-seed-2.0-code":            `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
-	"doubao-seed-character":           `len <= 32000 ? tier("standard", p * 0.1 + c * 0.25 + cr * 0.02) : tier("long_context", p * 0.15 + c * 0.75 + cr * 0.02)`,
-	"doubao-seed-translation":         `tier("base", p * 0.15 + c * 0.45)`,
-	"doubao-embedding-vision":         `tier("base", p * 0.0875 + img * 0.225)`,
-	"doubao-seed3d-2.0":               `tier("request", fixed(0.3))`,
-	"doubao-seedance-2-5-260628":      `u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 5.75 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 9.625 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 5.25 / 1000000) : tier("standard", u("tokens") * 8.75 / 1000000)`,
-	"doubao-seedance-2-0-260128":      `u("resolution") == "4k" && u("video_input") == "video" ? tier("4k_video", u("tokens") * 2 / 1000000) : u("resolution") == "4k" ? tier("4k", u("tokens") * 3.25 / 1000000) : u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 3.875 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 6.375 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 3.5 / 1000000) : tier("standard", u("tokens") * 5.75 / 1000000)`,
-	"doubao-seedance-2-0-fast-260128": `u("video_input") == "video" ? tier("video", u("tokens") * 2.75 / 1000000) : tier("standard", u("tokens") * 4.625 / 1000000)`,
-	"doubao-seedance-2-0-mini-260615": `u("video_input") == "video" ? tier("video", u("tokens") * 1.75 / 1000000) : tier("standard", u("tokens") * 2.875 / 1000000)`,
-	"doubao-seedance-1-0-pro-250528":  `tier("standard", u("tokens") * 1.875 / 1000000)`,
+	"doubao-seed-evolving":       `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
+	"doubao-seed-2.1-pro":        `tier("base", p * 0.75 + c * 3.75 + cr * 0.15)`,
+	"doubao-seed-2.1-lite":       `tier("base", p * 0.1 + ai * 1.5 + c * 0.3375 + cr * 0.02)`,
+	"doubao-seed-2.1-turbo":      `tier("base", p * 0.375 + c * 1.875 + cr * 0.075)`,
+	"doubao-seed-2.0-pro":        `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
+	"doubao-seed-2.0-lite":       `len <= 32000 ? tier("standard", p * 0.075 + ai * 1.125 + c * 0.45 + cr * 0.015) : len <= 128000 ? tier("mid_context", p * 0.1125 + ai * 1.6875 + c * 0.675 + cr * 0.0225) : tier("long_context", p * 0.225 + ai * 3.375 + c * 1.35 + cr * 0.045)`,
+	"doubao-seed-2.0-mini":       `len <= 32000 ? tier("standard", p * 0.025 + ai * 0.375 + c * 0.25 + cr * 0.005) : len <= 128000 ? tier("mid_context", p * 0.05 + ai * 0.75 + c * 0.5 + cr * 0.01) : tier("long_context", p * 0.1 + ai * 1.5 + c * 1 + cr * 0.02)`,
+	"doubao-seed-2.0-code":       `len <= 32000 ? tier("standard", p * 0.4 + c * 2 + cr * 0.08) : len <= 128000 ? tier("mid_context", p * 0.6 + c * 3 + cr * 0.12) : tier("long_context", p * 1.2 + c * 6 + cr * 0.24)`,
+	"doubao-seed-character":      `len <= 32000 ? tier("standard", p * 0.1 + c * 0.25 + cr * 0.02) : tier("long_context", p * 0.15 + c * 0.75 + cr * 0.02)`,
+	"doubao-seed-translation":    `tier("base", p * 0.15 + c * 0.45)`,
+	"doubao-embedding-vision":    `tier("base", p * 0.0875 + img * 0.225)`,
+	"doubao-seed3d-2.0":          `tier("request", fixed(0.3))`,
+	"doubao-seedance-2-5-260628": `u("resolution") == "4k" && u("video_input") == "video" ? tier("4k_video", u("tokens") * 2.375 / 1000000) : u("resolution") == "4k" ? tier("4k", u("tokens") * 3.875 / 1000000) : u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 5.75 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 9.625 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 5.25 / 1000000) : tier("standard", u("tokens") * 8.75 / 1000000)`,
+	// Seedance 2.5 flash (480p/720p only): 46 RMB ($5.75) without video input, 28 RMB ($3.5) with video input per million tokens.
+	"doubao-seedance-2-5-flash-261115": `u("video_input") == "video" ? tier("video", u("tokens") * 3.5 / 1000000) : tier("standard", u("tokens") * 5.75 / 1000000)`,
+	"doubao-seedance-2-0-260128":       `u("resolution") == "4k" && u("video_input") == "video" ? tier("4k_video", u("tokens") * 2 / 1000000) : u("resolution") == "4k" ? tier("4k", u("tokens") * 3.25 / 1000000) : u("resolution") == "1080p" && u("video_input") == "video" ? tier("1080p_video", u("tokens") * 3.875 / 1000000) : u("resolution") == "1080p" ? tier("1080p", u("tokens") * 6.375 / 1000000) : u("video_input") == "video" ? tier("standard_video", u("tokens") * 3.5 / 1000000) : tier("standard", u("tokens") * 5.75 / 1000000)`,
+	"doubao-seedance-2-0-fast-260128":  `u("video_input") == "video" ? tier("video", u("tokens") * 2.75 / 1000000) : tier("standard", u("tokens") * 4.625 / 1000000)`,
+	"doubao-seedance-2-0-mini-260615":  `u("video_input") == "video" ? tier("video", u("tokens") * 1.75 / 1000000) : tier("standard", u("tokens") * 2.875 / 1000000)`,
+	"doubao-seedance-1-0-pro-250528":   `tier("standard", u("tokens") * 1.875 / 1000000)`,
 	// Seedream 5.0 pro: official input images are free for the first one and 0.02 RMB ($0.0025) from the second; every input image is charged here on purpose
 	// so the price shows as a price table in the model square (a free quota needs max(), and a bare boolean condition has to be written "== true", which the table cannot display otherwise).
 	"doubao-seedream-5-0-pro-260628": `u("layer_decomposition") == true ? tier("layers", u("images_up_to_1_5k") * 0.01875 + u("images_above_1_5k") * 0.0375 + u("input_images") * 0.0025) : tier("standard", u("images_up_to_1_5k") * 0.0375 + u("images_above_1_5k") * 0.075 + u("input_images") * 0.0025)`,
@@ -407,6 +409,7 @@ var builtinBillingExpr = map[string]string{
 	"glm-5.3-flash":            `tier("base", p * 0.1 + c * 0.35 + cr * 0.02875)`,
 	"glm-5.3-flashx":           `tier("base", p * 0.25 + c * 0.875 + cr * 0.07125)`,
 	"glm-5.3-flashx-legal":     `tier("base", p * 0.25 + c * 0.875 + cr * 0.07125)`,
+	"glm-5.4":                  `tier("base", p * 1 + c * 3.5 + cr * 0.25)`,
 	"glm-5.2":                  `tier("base", p * 1 + c * 3.5 + cr * 0.25)`,
 	"glm-5.1":                  `len < 32000 ? tier("standard", p * 0.75 + c * 3 + cr * 0.1625) : tier("long_context", p * 1 + c * 3.5 + cr * 0.25)`,
 	"glm-5-turbo":              `len < 32000 ? tier("standard", p * 0.625 + c * 2.75 + cr * 0.15) : tier("long_context", p * 0.875 + c * 3.25 + cr * 0.225)`,

@@ -676,17 +676,17 @@ func TestGemini4ArgonBuiltinBilling(t *testing.T) {
 			input, output, cached int
 			wantQuota             int
 		}{
-			{"pure text without cache", 1000, 100, 0, 1500},
-			{"with implicit context cache", 1000, 100, 200, 1310},
-			{"large context with cache", 100000, 2000, 50000, 62500},
+			{"pure text without cache", 1000, 100, 0, 3000},
+			{"with implicit context cache", 1000, 100, 200, 2620},
+			{"large context with cache", 100000, 2000, 50000, 125000},
 		}},
 		{"gemini-4-carbon", []struct {
 			name                  string
 			input, output, cached int
 			wantQuota             int
 		}{
-			{"pure text without cache", 1000, 100, 0, 1500},
-			{"large context with cache", 100000, 2000, 50000, 62500},
+			{"pure text without cache", 1000, 100, 0, 3000},
+			{"large context with cache", 100000, 2000, 50000, 125000},
 		}},
 		{"gemini-4-neon", []struct {
 			name                  string
@@ -977,7 +977,7 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			// 100k input + 10k text output + 57,920 video tokens (10s of 720p), USD per 1M tokens: 1.5 / 9 / 12 (1.2) or 17.5 (1.1).
 			{"gemini-omni-1.2-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 467520},
 			{"gemini-omni-1.1-flash-preview", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 626800},
-			{"gemini-omni-1.1-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 626800},
+			{"gemini-omni-1.1-flash", map[string]any{"input_tokens": float64(100000), "output_tokens": float64(10000), "video_tokens": float64(57920)}, "base", 467520},
 			// wan3.0-video at the current 7折 price: 5s of 1080P = 5 * 0.84 RMB / 8 = $0.525.
 			{"wan3.0-video", map[string]any{"resolution": "1080P", "seconds": float64(5)}, "1080p", 262500},
 			{"wan2.2-i2v-flash", map[string]any{"resolution": "1080P", "seconds": float64(5)}, "1080p", 150000},
@@ -985,6 +985,11 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			{"wanx2.1-t2v-turbo", map[string]any{"resolution": "720P", "seconds": float64(5)}, "standard", 75000},
 			{"wan2.2-t2i-plus", map[string]any{"image_count": float64(2)}, "standard", 25000},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": false, "images_up_to_1_5k": float64(0), "images_above_1_5k": float64(1), "input_images": float64(3)}, "standard", 41250},
+			// Seedance 2.5 4K and 2.5 flash, 1M tokens: 4K 31 / 19 RMB, flash 46 / 28 RMB, divided by 8.
+			{"doubao-seedance-2-5-260628", map[string]any{"resolution": "4k", "video_input": "none", "tokens": float64(1000000)}, "4k", 1937500},
+			{"doubao-seedance-2-5-260628", map[string]any{"resolution": "4k", "video_input": "video", "tokens": float64(1000000)}, "4k_video", 1187500},
+			{"doubao-seedance-2-5-flash-261115", map[string]any{"resolution": "720p", "video_input": "none", "tokens": float64(1000000)}, "standard", 2875000},
+			{"doubao-seedance-2-5-flash-261115", map[string]any{"resolution": "720p", "video_input": "video", "tokens": float64(1000000)}, "video", 1750000},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 57500},
 		} {
 			expr, ok := billing_setting.GetBillingExpr(tc.model)
