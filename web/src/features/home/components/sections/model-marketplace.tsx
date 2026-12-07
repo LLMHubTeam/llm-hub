@@ -24,29 +24,29 @@ const brand = (Icon: ComponentType<{ size?: number }>): ReactNode => (
 // Curated flagship models — static showcase, not fetched from the backend.
 const CURATED_MODELS: CuratedModel[] = [
   {
-    id: 'claude-fable-5',
-    name: 'Claude Fable 5',
+    id: 'claude-fable-5-2',
+    name: 'Claude Fable 5.2',
     provider: 'Anthropic',
     icon: brand(Claude.Color),
     tagKey: 'Long context & coding',
   },
   {
-    id: 'gpt-5-6-sol',
-    name: 'GPT-5.6 Sol',
+    id: 'gpt-6.2-astra',
+    name: 'GPT-6.2 Astra',
     provider: 'OpenAI',
     icon: brand(OpenAI),
     tagKey: 'Flagship multimodal',
   },
   {
-    id: 'gemini-3-1-pro',
-    name: 'Gemini 3.1 Pro',
+    id: 'gemini-4-carbon',
+    name: 'Gemini 4 Carbon',
     provider: 'Google',
     icon: brand(Gemini.Color),
     tagKey: 'Massive context window',
   },
   {
-    id: 'qwen3.8-max',
-    name: 'Qwen3.8 Max',
+    id: 'qwen4-max',
+    name: 'Qwen4 Max',
     provider: 'Alibaba Cloud',
     icon: brand(Qwen.Color),
     tagKey: 'Massive context window',
