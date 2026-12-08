@@ -421,35 +421,46 @@ func updatePricing() {
 				}
 			}
 		}
-		modelPrice, findPrice := ratio_setting.GetModelPrice(model, false)
+		// [LLM Hub BEGIN: 推理变体在定价页显示基础模型价格] -- LLM Hub
+		// A relayed reasoning variant without a price of its own (claude-opus-5-high)
+		// bills at its base model's price, so the page shows that price. Task
+		// plugin models keep their own name: task billing resolves them separately.
+		priceModel := model
+		if _, taskModel := pluginGeneration.GetByModel(model); !taskModel {
+			if _, aliased := ResolveTaskModelAlias(pluginGeneration, model); !aliased {
+				priceModel = billing_setting.ResolveBillingModelName(model)
+			}
+		}
+		// [LLM Hub END: 推理变体在定价页显示基础模型价格] -- LLM Hub
+		modelPrice, findPrice := ratio_setting.GetModelPrice(priceModel, false)
 		if findPrice {
 			pricing.ModelPrice = modelPrice
 			pricing.QuotaType = 1
 		} else {
-			modelRatio, _, _ := ratio_setting.GetModelRatio(model)
+			modelRatio, _, _ := ratio_setting.GetModelRatio(priceModel)
 			pricing.ModelRatio = modelRatio
-			pricing.CompletionRatio = ratio_setting.GetCompletionRatio(model)
+			pricing.CompletionRatio = ratio_setting.GetCompletionRatio(priceModel)
 			pricing.QuotaType = 0
 		}
-		if cacheRatio, ok := ratio_setting.GetCacheRatio(model); ok {
+		if cacheRatio, ok := ratio_setting.GetCacheRatio(priceModel); ok {
 			pricing.CacheRatio = &cacheRatio
 		}
-		if createCacheRatio, ok := ratio_setting.GetCreateCacheRatio(model); ok {
+		if createCacheRatio, ok := ratio_setting.GetCreateCacheRatio(priceModel); ok {
 			pricing.CreateCacheRatio = &createCacheRatio
 		}
-		if imageRatio, ok := ratio_setting.GetImageRatio(model); ok {
+		if imageRatio, ok := ratio_setting.GetImageRatio(priceModel); ok {
 			pricing.ImageRatio = &imageRatio
 		}
-		if ratio_setting.ContainsAudioRatio(model) {
-			audioRatio := ratio_setting.GetAudioRatio(model)
+		if ratio_setting.ContainsAudioRatio(priceModel) {
+			audioRatio := ratio_setting.GetAudioRatio(priceModel)
 			pricing.AudioRatio = &audioRatio
 		}
-		if ratio_setting.ContainsAudioCompletionRatio(model) {
-			audioCompletionRatio := ratio_setting.GetAudioCompletionRatio(model)
+		if ratio_setting.ContainsAudioCompletionRatio(priceModel) {
+			audioCompletionRatio := ratio_setting.GetAudioCompletionRatio(priceModel)
 			pricing.AudioCompletionRatio = &audioCompletionRatio
 		}
-		if billingMode := billing_setting.GetBillingMode(model); billingMode == "tiered_expr" {
-			if expr, ok := billing_setting.GetBillingExpr(model); ok && strings.TrimSpace(expr) != "" {
+		if billingMode := billing_setting.GetBillingMode(priceModel); billingMode == "tiered_expr" {
+			if expr, ok := billing_setting.GetBillingExpr(priceModel); ok && strings.TrimSpace(expr) != "" {
 				pricing.BillingMode = billingMode
 				pricing.BillingExpr = expr
 			}

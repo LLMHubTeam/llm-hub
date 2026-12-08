@@ -7,6 +7,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -361,4 +363,38 @@ func TestPricingCustomEndpointsAndGlobalProtection(t *testing.T) {
 	}
 	require.NotNil(t, flashPricing)
 	assert.Nil(t, flashPricing.CustomEndpoints)
+}
+
+// Reasoning variants such as claude-opus-5-high bill at their base model's
+// price, so the pricing page shows that price instead of the unconfigured
+// fallback ratio; a variant with a price of its own keeps it.
+func TestPricingReasoningVariantsShowTheBaseModelPrice(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+	savedPrices := ratio_setting.ModelPrice2JSONString()
+	t.Cleanup(func() {
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+		InvalidatePricingCache()
+	})
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{"claude-opus-5-max": 0.5}`))
+
+	insertPricingEndpointChannel(t, 301, constant.ChannelTypeAnthropic, dto.ChannelOtherSettings{})
+	for _, name := range []string{"claude-opus-5", "claude-opus-5-high", "claude-opus-5-thinking", "claude-opus-5-max"} {
+		insertPricingEndpointAbility(t, 301, name)
+	}
+	InvalidatePricingCache()
+
+	byModel := map[string]Pricing{}
+	for _, item := range GetPricing() {
+		byModel[item.ModelName] = item
+	}
+	base := byModel["claude-opus-5"]
+	require.Equal(t, billing_setting.BillingModeTieredExpr, base.BillingMode)
+	require.NotEmpty(t, base.BillingExpr)
+	for _, variant := range []string{"claude-opus-5-high", "claude-opus-5-thinking"} {
+		assert.Equal(t, base.BillingMode, byModel[variant].BillingMode, variant)
+		assert.Equal(t, base.BillingExpr, byModel[variant].BillingExpr, variant)
+	}
+	assert.Equal(t, 1, byModel["claude-opus-5-max"].QuotaType, "a variant's own fixed price wins")
+	assert.Equal(t, 0.5, byModel["claude-opus-5-max"].ModelPrice)
+	assert.Empty(t, byModel["claude-opus-5-max"].BillingExpr)
 }
