@@ -494,6 +494,8 @@ var builtinBillingExpr = map[string]string{
 	// 视频生成模型 (Hailuo 任务插件)
 	// MiniMax-H3: 2K 输出 0.80元/s ($0.10), 输入视频 0.80元/s ($0.10); 768P 输出 0.50元/s ($0.0625), 输入视频 0.50元/s ($0.0625); 输入图片 0.20元/张 ($0.025)；官方前5张免费，这里不计免费额度（有意为之，使价格能在模型广场显示为价格表，输入图片多收至多 5×$0.025）
 	"MiniMax-H3": `u("resolution") == "2K" ? tier("2k", u("seconds") * 0.1 + u("input_video_seconds") * 0.1 + u("input_images") * 0.025) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.0625 + u("input_images") * 0.025)`,
+	// MiniMax-H3-Max: 768P 输出 0.50元/s ($0.0625), 输入视频 0.97元/s ($0.12125); 480P 输出 0.33元/s ($0.04125), 输入视频 0.37元/s ($0.04625); 输入图片 0.50元/张 ($0.0625)；官方前2张免费，这里不计免费额度（与 MiniMax-H3 一致）；未指定分辨率时插件按 768P 计
+	"MiniMax-H3-Max": `u("resolution") == "480P" ? tier("480p", u("seconds") * 0.04125 + u("input_video_seconds") * 0.04625 + u("input_images") * 0.0625) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.12125 + u("input_images") * 0.0625)`,
 	// MiniMax-Hailuo-2.3 & 2.3-Fast: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s)
 	"MiniMax-Hailuo-2.3":      `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
 	"MiniMax-Hailuo-2.3-Fast": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,

@@ -289,6 +289,53 @@ func TestSeedreamBuiltinBilling(t *testing.T) {
 	}
 }
 
+// MiniMax-H3-Max prices per second in RMB at 8 RMB per USD, from the MiniMax
+// pricing page: 768P output 0.50, input video 0.97; 480P output 0.33, input video
+// 0.37; input images 0.50 each. The two free images per task are not modeled,
+// like the five free images of MiniMax-H3.
+func TestMiniMaxH3MaxBuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	for _, tc := range []struct {
+		name                             string
+		resolution                       string
+		seconds, inputVideo, inputImages float64
+		wantQuota                        int
+		wantTier                         string
+	}{
+		{"768P output", "768P", 5, 0, 0, 156250, "768p"},                       // 5 * 0.0625
+		{"768P with input video and images", "768P", 5, 10, 3, 856250, "768p"}, // 0.3125 + 10*0.12125 + 3*0.0625
+		{"480P output", "480P", 5, 0, 0, 103125, "480p"},                       // 5 * 0.04125
+		{"480P with input video and images", "480P", 5, 10, 3, 428125, "480p"}, // 0.20625 + 10*0.04625 + 3*0.0625
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("MiniMax-H3-Max"))
+			expr, ok := billing_setting.GetBillingExpr("MiniMax-H3-Max")
+			require.True(t, ok)
+			result, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000, TaskUsageBilling: true,
+			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{
+				"seconds": tc.seconds, "resolution": tc.resolution, "input_video_seconds": tc.inputVideo, "input_images": tc.inputImages,
+			}})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
+			assert.Equal(t, tc.wantTier, result.MatchedTier)
+		})
+	}
+}
+
 // A built-in expression only applies while no legacy ratio or fixed price is
 // configured for the model, so a default left in the legacy tables silently
 // keeps the model on flat ratio billing. Start-up loads exactly those defaults.

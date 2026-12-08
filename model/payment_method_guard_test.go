@@ -1,6 +1,7 @@
 package model
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -350,6 +351,41 @@ func TestRechargeEpayEnforcesFinalWalletQuotaLimit(t *testing.T) {
 			}
 			assert.Equal(t, tc.wantQuota, getUserQuotaForPaymentGuardTest(t, user.Id))
 			assert.Equal(t, tc.wantStatus, getTopUpStatusForPaymentGuardTest(t, order.TradeNo))
+		})
+	}
+}
+
+// Creem orders store the credited amount in USD; orders created before that
+// change stored raw quota points in the same column. Neither may be credited in
+// the other unit, whatever the order size.
+func TestRechargeCreemCreditsUSDAndLegacyPointOrders(t *testing.T) {
+	truncateTables(t)
+	oldQuotaPerUnit := common.QuotaPerUnit
+	common.QuotaPerUnit = 500000
+	t.Cleanup(func() { common.QuotaPerUnit = oldQuotaPerUnit })
+
+	for i, tc := range []struct {
+		name          string
+		amount, money float64
+		want          int
+	}{
+		{"USD order", 1, 1, 500000},
+		{"USD order paid in another currency", 10, 72, 5000000},
+		{"USD order above 100000", 150000, 150000, 75000000000},
+		{"legacy points order of a cheap product", 50000, 0.1, 50000},
+		{"legacy points order at the old threshold", 100000, 0.2, 100000},
+		{"legacy points order", 500000, 1, 500000},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			userID := 900 + i
+			require.NoError(t, DB.Create(&User{Id: userID, Username: "creem_user_" + strconv.Itoa(i), Status: common.UserStatusEnabled, AffCode: "creem" + strconv.Itoa(i)}).Error)
+			tradeNo := "CREEMTEST" + strconv.Itoa(i)
+			require.NoError(t, DB.Create(&TopUp{UserId: userID, Amount: tc.amount, Money: tc.money, TradeNo: tradeNo,
+				PaymentMethod: PaymentMethodCreem, PaymentProvider: PaymentProviderCreem,
+				CreateTime: time.Now().Unix(), Status: common.TopUpStatusPending}).Error)
+
+			require.NoError(t, RechargeCreem(tradeNo, "", "", "127.0.0.1"))
+			assert.Equal(t, tc.want, getUserQuotaForPaymentGuardTest(t, userID))
 		})
 	}
 }

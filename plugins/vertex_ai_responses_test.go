@@ -523,3 +523,38 @@ func loadVertexAIPlugin(t *testing.T) *jsplugin.LoadedPlugin {
 	require.NoError(t, err)
 	return plugin
 }
+
+// Veo 3.1 Lite renders 720p or 1080p only; its built-in price has no 4k tier,
+// so a 4k request must be rejected instead of being billed at the 720p rate.
+func TestVertexAIVeoLiteRejects4K(t *testing.T) {
+	plugin := loadVertexAIPlugin(t)
+	const lite, full = "veo-3.1-lite-generate-001", "veo-3.1-generate-001"
+	decodeVideo := func(model string, resolution string) error {
+		_, err := plugin.Engine.CallPath(t.Context(), "protocols", []string{"openai_video", "decodeRequest"}, map[string]any{
+			"model": model, "upstreamModel": model,
+			"body": map[string]any{"kind": "json", "value": map[string]any{"model": model, "prompt": "a cat", "seconds": "8", "resolution": resolution}},
+		})
+		return err
+	}
+	require.ErrorContains(t, decodeVideo(lite, "4k"), "720p or 1080p")
+	require.NoError(t, decodeVideo(lite, "1080p"))
+	require.NoError(t, decodeVideo(full, "4k"))
+
+	_, err := plugin.Engine.CallPath(t.Context(), "native", []string{"modelMethod"}, map[string]any{
+		"params": map[string]any{"project": "p", "location": "global", "model": lite + ":predictLongRunning"},
+		"body":   map[string]any{"kind": "json", "value": map[string]any{"instances": []any{map[string]any{"prompt": "a cat"}}, "parameters": map[string]any{"resolution": "4k"}}},
+	})
+	require.ErrorContains(t, err, "720p or 1080p")
+
+	// A size the driver turns into 4k is rejected before the request is sent.
+	_, err = plugin.Engine.Call(t.Context(), "buildSubmitRequest", map[string]any{
+		"requestBody": map[string]any{"model": lite, "prompt": "a cat", "size": "3840x2160"},
+		"model":       lite, "upstreamModel": lite, "baseUrl": "https://aiplatform.example",
+		"auth": map[string]any{"authHeader": "Bearer t", "projectId": "p"}, "authHeader": "Bearer t", "upstream": map[string]any{"kind": "vendor"},
+	})
+	require.ErrorContains(t, err, "720p or 1080p")
+
+	schema, _ := plugin.Meta.UsageForModel(lite)
+	assert.ElementsMatch(t, []string{"seconds", "resolution"}, slices.Collect(maps.Keys(schema)))
+	assert.Equal(t, []string{"720p", "1080p"}, schema["resolution"].Enum)
+}

@@ -555,6 +555,15 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	RecordTopupLog(userId, common.NewMessage("Administrator completed the order, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", payMoney)}), callerIp, paymentMethod, "admin")
 	return nil
 }
+
+// [LLM Hub BEGIN: Creem 历史点数订单识别倍数] -- LLM Hub
+// creemLegacyPointsRatio separates a Creem order's stored amount in USD, which is
+// close to the price paid, from a legacy order's raw quota points, which are
+// QuotaPerUnit times larger.
+const creemLegacyPointsRatio = 1000
+
+// [LLM Hub END: Creem 历史点数订单识别倍数] -- LLM Hub
+
 func RechargeCreem(referenceId string, customerEmail string, customerName string, callerIp string) (err error) {
 	if referenceId == "" {
 		return errors.New("payment order number not provided")
@@ -590,8 +599,11 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 		}
 
 		// [LLM Hub BEGIN: Creem 充值额度浮点换算] -- LLM Hub
-		// 历史订单如果存的是原始点数（>100000），直接使用；新订单按标准金额乘 QuotaPerUnit 换算
-		if topUp.Amount > 100000 {
+		// 新订单的 Amount 存美元额度（Quota / QuotaPerUnit），与支付金额 Money 同一量级；
+		// 改造前的历史订单存的是原始点数，比美元额度大 QuotaPerUnit 倍。Amount 超过支付金额
+		// creemLegacyPointsRatio 倍时不可能是美元额度，按原始点数入账；否则按美元额度换算。
+		// 不再按 Amount 绝对值判断：小额历史订单和大额新订单都会被误判为另一种单位。
+		if topUp.Money > 0 && topUp.Amount > topUp.Money*creemLegacyPointsRatio {
 			quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Amount))
 		} else {
 			quota, err = common.WalletQuotaFromDecimalStrict(
