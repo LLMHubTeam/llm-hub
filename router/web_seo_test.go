@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/QuantumNous/new-api/web/seo"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -14,7 +15,41 @@ import (
 	"golang.org/x/net/html"
 )
 
+// setPublicPageContent gives every optional public page content and opens all
+// header modules, as on a configured site; cleanup restores the previous state.
+func setPublicPageContent(t *testing.T, headerNavModules, about string) {
+	t.Helper()
+	legal := system_setting.GetLegalSettings()
+	savedLegal := *legal
+	common.OptionMapRWMutex.Lock()
+	if common.OptionMap == nil {
+		common.OptionMap = map[string]string{}
+	}
+	savedNav, hadNav := common.OptionMap["HeaderNavModules"]
+	savedAbout, hadAbout := common.OptionMap["About"]
+	common.OptionMap["HeaderNavModules"] = headerNavModules
+	common.OptionMap["About"] = about
+	common.OptionMapRWMutex.Unlock()
+	legal.PrivacyPolicy, legal.UserAgreement = "privacy", "terms"
+	t.Cleanup(func() {
+		*legal = savedLegal
+		common.OptionMapRWMutex.Lock()
+		defer common.OptionMapRWMutex.Unlock()
+		if hadNav {
+			common.OptionMap["HeaderNavModules"] = savedNav
+		} else {
+			delete(common.OptionMap, "HeaderNavModules")
+		}
+		if hadAbout {
+			common.OptionMap["About"] = savedAbout
+		} else {
+			delete(common.OptionMap, "About")
+		}
+	})
+}
+
 func TestPublicWebsiteSEO(t *testing.T) {
+	setPublicPageContent(t, "", "about us")
 	engine := gin.New()
 	SetWebRouter(engine, WebAssets{IndexPage: []byte(`<!doctype html><html lang="zh-CN"><head><title>Old title</title><meta name="robots" content="noindex, follow"><meta name="description" content="old"><script src="/static/app.js"></script></head><body><div id="root"></div></body></html>`)}, func(c *gin.Context) { c.Next() })
 
@@ -98,7 +133,10 @@ func TestPublicWebsiteSEO(t *testing.T) {
 			assert.Equal(t, 1, descriptions)
 			assert.Equal(t, tc.canonical, canonical)
 			assert.Equal(t, tc.language, language)
-			if tc.indexable {
+			if tc.indexable && strings.Contains(tc.canonical, "/pricing/") {
+				assert.Equal(t, "index, follow", robots)
+				assert.Empty(t, alternates, "the two sites have separate model catalogs")
+			} else if tc.indexable {
 				assert.Equal(t, "index, follow", robots)
 				assert.Len(t, alternates, 3)
 				assert.Contains(t, alternates["en"], "https://api.omninodetech.com/")
@@ -110,9 +148,9 @@ func TestPublicWebsiteSEO(t *testing.T) {
 			}
 			if tc.canonical != "" {
 				assert.Equal(t, 1, headings, "crawler-readable content is present without running JavaScript")
-				assert.Equal(t, 2, scripts, "only the application and JSON-LD scripts may exist")
+				assert.Equal(t, 3, scripts, "only the application, open-pages and JSON-LD scripts may exist")
 			} else {
-				assert.Equal(t, 1, scripts)
+				assert.Equal(t, 2, scripts, "only the application and open-pages scripts may exist")
 			}
 		})
 	}
@@ -133,9 +171,96 @@ func TestPublicWebsiteSEO(t *testing.T) {
 				if path == "/sitemap.xml" {
 					assert.Equal(t, 8, strings.Count(response.Body.String(), "<loc>"), "six static pages and two catalog models")
 					assert.Contains(t, response.Body.String(), "/pricing/openai%2Fgpt-4o")
+					assert.Equal(t, 6*3, strings.Count(response.Body.String(), "hreflang="), "only static pages name the other site")
 					assert.NotContains(t, response.Body.String(), "/dashboard")
 				}
 			}
 		})
 	}
+}
+
+// renderSEOPage returns the head metadata and open-pages list of one page.
+func renderSEOPage(t *testing.T, engine *gin.Engine, host, path string) (robots string, meta map[string]string, openPages []string) {
+	t.Helper()
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://"+host+path, nil))
+	require.Equal(t, http.StatusOK, response.Code)
+	doc, err := html.Parse(strings.NewReader(response.Body.String()))
+	require.NoError(t, err)
+	meta = map[string]string{}
+	for node := range doc.Descendants() {
+		if node.Type != html.ElementNode {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, attr := range node.Attr {
+			attrs[attr.Key] = attr.Val
+		}
+		switch {
+		case node.Data == "meta" && attrs["name"] == "robots":
+			robots = attrs["content"]
+		case node.Data == "meta" && attrs["property"] != "":
+			meta[attrs["property"]] = attrs["content"]
+		case node.Data == "meta" && attrs["name"] != "":
+			meta[attrs["name"]] = attrs["content"]
+		case node.Data == "script" && attrs["id"] == "seo-pages":
+			require.NotNil(t, node.FirstChild)
+			require.NoError(t, common.UnmarshalJsonStr(node.FirstChild.Data, &openPages))
+		}
+	}
+	return robots, meta, openPages
+}
+
+func TestPublicWebsiteSEOClosedPages(t *testing.T) {
+	setPublicPageContent(t, `{"pricing":{"enabled":true,"requireAuth":true},"rankings":{"enabled":false},"about":true}`, "")
+	engine := gin.New()
+	SetWebRouter(engine, WebAssets{IndexPage: []byte(`<!doctype html><html><head></head><body><div id="root"></div></body></html>`)}, func(c *gin.Context) { c.Next() })
+	seo.ModelSource = func() []seo.Model { return []seo.Model{{Name: "gpt-4o"}} }
+	t.Cleanup(func() { seo.ModelSource = nil })
+
+	for _, tc := range []struct {
+		name, path string
+		indexable  bool
+	}{
+		{"pricing that needs sign-in", "/pricing", false},
+		{"model page of a closed pricing page", "/pricing/gpt-4o", false},
+		{"disabled rankings", "/rankings", false},
+		{"about without content", "/about", false},
+		{"configured privacy policy", "/privacy-policy", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			robots, _, openPages := renderSEOPage(t, engine, "www.llmhub.com.cn", tc.path)
+			if tc.indexable {
+				assert.Equal(t, "index, follow", robots)
+			} else {
+				assert.Equal(t, "noindex, follow", robots)
+			}
+			assert.Equal(t, []string{"/", "/privacy-policy", "/user-agreement"}, openPages)
+		})
+	}
+
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://www.llmhub.com.cn/sitemap.xml", nil))
+	require.Equal(t, http.StatusOK, response.Code)
+	body := response.Body.String()
+	assert.Equal(t, 3, strings.Count(body, "<loc>"), "only the open static pages")
+	for _, closed := range []string{"/pricing", "/rankings", "/about"} {
+		assert.NotContains(t, body, "https://www.llmhub.com.cn"+closed+"<")
+	}
+}
+
+func TestPublicWebsiteSEOShareImagePerSite(t *testing.T) {
+	setPublicPageContent(t, "", "about us")
+	engine := gin.New()
+	SetWebRouter(engine, WebAssets{IndexPage: []byte(`<!doctype html><html><head></head><body><div id="root"></div></body></html>`)}, func(c *gin.Context) { c.Next() })
+	seo.ModelSource = func() []seo.Model { return nil }
+	t.Cleanup(func() { seo.ModelSource = nil })
+
+	_, chinese, _ := renderSEOPage(t, engine, "www.llmhub.com.cn", "/")
+	assert.Equal(t, "https://www.llmhub.com.cn/logo.png", chinese["og:image"])
+	assert.Equal(t, "https://www.llmhub.com.cn/logo.png", chinese["twitter:image"])
+
+	_, english, _ := renderSEOPage(t, engine, "api.omninodetech.com", "/")
+	assert.NotContains(t, english, "og:image", "the English site has no share image of its own")
+	assert.NotContains(t, english, "twitter:image")
 }

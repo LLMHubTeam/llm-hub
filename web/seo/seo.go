@@ -22,6 +22,9 @@ type site struct {
 	Name     string
 	Language string
 	OGLocale string
+	// Image is the site's share image path; empty leaves og:image, the Twitter
+	// image and the organization logo out rather than show another brand.
+	Image string
 }
 
 type copyText struct {
@@ -43,6 +46,20 @@ type Model struct {
 // ModelSource lists the models visible to anonymous visitors. It is set once at
 // startup; while nil, any model path is treated as a valid landing page.
 var ModelSource func() []Model
+
+// PageAvailable reports whether a public path is open to anonymous visitors
+// with real content: a page whose module is off, needs sign-in or has nothing
+// configured must not be indexed or listed. Model paths ask with their own
+// path. It is set once at startup; while nil, every configured page counts.
+var PageAvailable func(path string) bool
+
+func pageAvailable(path string) bool {
+	return PageAvailable == nil || PageAvailable(path)
+}
+
+// availablePagesElementID marks the JSON list of open public pages that the
+// frontend reads, so client-side navigation follows the same rules.
+const availablePagesElementID = "seo-pages"
 
 const (
 	maxSitemapModels = 1000
@@ -95,6 +112,9 @@ func publicPage(path string, chinese bool) (copyText, string, bool) {
 	}
 	for _, candidate := range config.Pages {
 		if path == candidate.Path {
+			if !pageAvailable(path) {
+				return copyText{}, path, false
+			}
 			if chinese {
 				return candidate.Zh, path, true
 			}
@@ -106,7 +126,10 @@ func publicPage(path string, chinese bool) (copyText, string, bool) {
 		if err != nil || modelID == "." || modelID == ".." || strings.ContainsFunc(modelID, func(r rune) bool { return r < 32 || r == 127 }) {
 			return copyText{}, path, false
 		}
-		canonical := "/pricing/" + strings.ReplaceAll(url.QueryEscape(modelID), "+", "%20")
+		canonical := modelPath(modelID)
+		if !pageAvailable(canonical) {
+			return copyText{}, path, false
+		}
 		text := config.Model.En
 		if chinese {
 			text = config.Model.Zh
@@ -206,7 +229,7 @@ func Render(index []byte, host, path string) ([]byte, error) {
 			if node.Data == "link" && (attr.Key == "hreflang" || (attr.Key == "rel" && attr.Val == "canonical")) {
 				remove = true
 			}
-			if attr.Key == "id" && attr.Val == "site-structured-data" {
+			if attr.Key == "id" && (attr.Val == "site-structured-data" || attr.Val == availablePagesElementID) {
 				remove = true
 			}
 		}
@@ -222,26 +245,50 @@ func Render(index []byte, host, path string) ([]byte, error) {
 		robots = "index, follow"
 	}
 	head.AppendChild(metadataElement("meta", "name", "robots", "content", robots))
+	openPages := make([]string, 0, len(config.Pages))
+	for _, candidate := range config.Pages {
+		if pageAvailable(candidate.Path) {
+			openPages = append(openPages, candidate.Path)
+		}
+	}
+	pagesJSON, err := common.Marshal(openPages)
+	if err != nil {
+		return nil, err
+	}
+	pagesScript := textElement("script", string(pagesJSON))
+	pagesScript.Attr = []html.Attribute{{Key: "id", Val: availablePagesElementID}, {Key: "type", Val: "application/json"}}
+	head.AppendChild(pagesScript)
 	if public {
 		canonical := current.Origin + canonicalPath
 		head.AppendChild(metadataElement("link", "rel", "canonical", "href", canonical))
-		if recognised {
+		// The Chinese and English sites are separate deployments with their own
+		// model catalogs, so only the shared static pages name the other site.
+		if recognised && !strings.HasPrefix(canonicalPath, "/pricing/") {
 			for _, lang := range []string{"zh", "en"} {
 				other := config.Sites[lang]
 				head.AppendChild(metadataElement("link", "rel", "alternate", "hreflang", other.Language, "href", other.Origin+canonicalPath))
 			}
 			head.AppendChild(metadataElement("link", "rel", "alternate", "hreflang", "x-default", "href", config.Sites["en"].Origin+canonicalPath))
 		}
-		for _, pair := range [][2]string{{"og:type", "website"}, {"og:locale", current.OGLocale}, {"og:site_name", current.Name}, {"og:title", title}, {"og:description", text.Description}, {"og:url", canonical}, {"og:image", current.Origin + "/logo.png"}} {
+		openGraph := [][2]string{{"og:type", "website"}, {"og:locale", current.OGLocale}, {"og:site_name", current.Name}, {"og:title", title}, {"og:description", text.Description}, {"og:url", canonical}}
+		twitter := [][2]string{{"twitter:card", "summary"}, {"twitter:title", title}, {"twitter:description", text.Description}}
+		organization := map[string]any{"@type": "Organization", "@id": current.Origin + "/#organization", "name": current.Name, "url": current.Origin + "/"}
+		if current.Image != "" {
+			image := current.Origin + current.Image
+			openGraph = append(openGraph, [2]string{"og:image", image})
+			twitter = append(twitter, [2]string{"twitter:image", image})
+			organization["logo"] = image
+		}
+		for _, pair := range openGraph {
 			head.AppendChild(metadataElement("meta", "property", pair[0], "content", pair[1]))
 		}
-		for _, pair := range [][2]string{{"twitter:card", "summary"}, {"twitter:title", title}, {"twitter:description", text.Description}, {"twitter:image", current.Origin + "/logo.png"}} {
+		for _, pair := range twitter {
 			head.AppendChild(metadataElement("meta", "name", pair[0], "content", pair[1]))
 		}
 		structured, marshalErr := common.Marshal(map[string]any{
 			"@context": "https://schema.org",
 			"@graph": []any{
-				map[string]any{"@type": "Organization", "@id": current.Origin + "/#organization", "name": current.Name, "url": current.Origin + "/", "logo": current.Origin + "/logo.png"},
+				organization,
 				map[string]any{"@type": "WebSite", "@id": current.Origin + "/#website", "name": current.Name, "url": current.Origin + "/", "inLanguage": current.Language, "publisher": map[string]any{"@id": current.Origin + "/#organization"}},
 				map[string]any{"@type": "WebPage", "@id": canonical + "#webpage", "url": canonical, "name": title, "description": text.Description, "inLanguage": current.Language, "isPartOf": map[string]any{"@id": current.Origin + "/#website"}},
 			},
@@ -303,6 +350,9 @@ func Render(index []byte, host, path string) ([]byte, error) {
 		}
 		nav := metadataElement("nav")
 		for _, candidate := range config.Pages {
+			if !pageAvailable(candidate.Path) {
+				continue
+			}
 			label := candidate.En.Title
 			if current.Language == "zh-CN" {
 				label = candidate.Zh.Title
@@ -374,8 +424,10 @@ func modelPath(name string) string {
 	return "/pricing/" + strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
 }
 
+// listModels returns no models while the pricing page is closed to anonymous
+// visitors, because their landing pages are closed with it.
 func listModels(limit int) []Model {
-	if ModelSource == nil {
+	if ModelSource == nil || !pageAvailable("/pricing") {
 		return nil
 	}
 	models := ModelSource()
@@ -401,6 +453,9 @@ func Sitemap(host string) string {
 	output.WriteString(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">`)
 	if recognised {
 		for _, candidate := range config.Pages {
+			if !pageAvailable(candidate.Path) {
+				continue
+			}
 			fmt.Fprintf(&output, "<url><loc>%s%s</loc>", current.Origin, candidate.Path)
 			for _, lang := range []string{"zh", "en"} {
 				other := config.Sites[lang]
@@ -408,14 +463,9 @@ func Sitemap(host string) string {
 			}
 			fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/></url>`, config.Sites["en"].Origin, candidate.Path)
 		}
+		// Model pages carry no alternates: each site lists only its own catalog.
 		for _, item := range listModels(maxSitemapModels) {
-			path := html.EscapeString(modelPath(item.Name))
-			fmt.Fprintf(&output, "<url><loc>%s%s</loc>", current.Origin, path)
-			for _, lang := range []string{"zh", "en"} {
-				other := config.Sites[lang]
-				fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="%s" href="%s%s"/>`, other.Language, other.Origin, path)
-			}
-			fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/></url>`, config.Sites["en"].Origin, path)
+			fmt.Fprintf(&output, "<url><loc>%s%s</loc></url>", current.Origin, html.EscapeString(modelPath(item.Name)))
 		}
 	}
 	output.WriteString("</urlset>")
@@ -427,7 +477,9 @@ func URLs() map[string][]string {
 	urls := map[string][]string{}
 	for _, current := range config.Sites {
 		for _, candidate := range config.Pages {
-			urls[current.Origin] = append(urls[current.Origin], current.Origin+candidate.Path)
+			if pageAvailable(candidate.Path) {
+				urls[current.Origin] = append(urls[current.Origin], current.Origin+candidate.Path)
+			}
 		}
 		for _, item := range listModels(maxSitemapModels) {
 			urls[current.Origin] = append(urls[current.Origin], current.Origin+modelPath(item.Name))

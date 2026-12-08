@@ -9,7 +9,8 @@
       "name": "LLM Hub",
       "language": "zh-CN",
       "interfaceLanguage": "zhCN",
-      "ogLocale": "zh_CN"
+      "ogLocale": "zh_CN",
+      "image": "/logo.png"
     },
     "en": {
       "origin": "https://api.omninodetech.com",
@@ -19,7 +20,8 @@
       "name": "OmniNode Tech",
       "language": "en",
       "interfaceLanguage": "en",
-      "ogLocale": "en_US"
+      "ogLocale": "en_US",
+      "image": ""
     }
   },
   "pages": [

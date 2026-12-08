@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumNous/new-api/middleware"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting/system_setting"
 	"github.com/QuantumNous/new-api/web/seo"
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
@@ -50,6 +51,27 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 			models = append(models, seo.Model{Name: item.ModelName, Description: item.Description, Vendor: vendors[item.VendorID], Endpoints: endpoints})
 		}
 		return models
+	}
+
+	// Public pages count as open only when anonymous visitors can see real
+	// content there; closed or empty pages stay out of indexes and sitemaps.
+	seo.PageAvailable = func(path string) bool {
+		switch {
+		case path == "/pricing" || strings.HasPrefix(path, "/pricing/"):
+			return middleware.HeaderNavOpen("pricing")
+		case path == "/rankings":
+			return middleware.HeaderNavOpen("rankings")
+		case path == "/about":
+			common.OptionMapRWMutex.RLock()
+			about := common.OptionMap["About"]
+			common.OptionMapRWMutex.RUnlock()
+			return middleware.HeaderNavOpen("about") && strings.TrimSpace(about) != ""
+		case path == "/privacy-policy":
+			return strings.TrimSpace(system_setting.GetLegalSettings().PrivacyPolicy) != ""
+		case path == "/user-agreement":
+			return strings.TrimSpace(system_setting.GetLegalSettings().UserAgreement) != ""
+		}
+		return true
 	}
 
 	discoveryMethods := []string{http.MethodGet, http.MethodHead}

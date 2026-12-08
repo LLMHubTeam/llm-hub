@@ -17,14 +17,41 @@ export function getSEOSite(hostname: string) {
   }
 }
 
+/**
+ * Public pages the server found open to anonymous visitors, read from the list
+ * it renders into the page. Null outside a server-rendered page, where every
+ * configured page counts as open.
+ */
+function getOpenPages(): string[] | null {
+  if (typeof document === 'undefined') return null
+  const text = document.querySelector('#seo-pages')?.textContent
+  if (!text) return null
+  try {
+    const parsed: unknown = JSON.parse(text)
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : null
+  } catch {
+    return null
+  }
+}
+
 export function getPageSEO(hostname: string, pathname: string) {
   const site = getSEOSite(hostname)
   let path = pathname.replace(/\/+$/, '') || '/'
   if (path === '/index.html') path = '/'
+  const openPages = getOpenPages()
+  const isOpen = (candidate: string) =>
+    !openPages || openPages.includes(candidate)
   const page = config.pages.find((candidate) => candidate.path === path)
-  let copy: PageCopy | undefined = page?.[site.key]
+  let copy: PageCopy | undefined =
+    page && isOpen(path) ? page[site.key] : undefined
+  // The two sites are separate deployments with their own model catalogs, so
+  // only the shared static pages name the other site.
+  const isModelPage = path.startsWith('/pricing/')
 
-  if (!copy && path.startsWith('/pricing/')) {
+  // Model pages close together with the pricing page.
+  if (!copy && isModelPage && isOpen('/pricing')) {
     const segment = path.slice('/pricing/'.length)
     try {
       const model = decodeURIComponent(segment)
@@ -60,7 +87,7 @@ export function getPageSEO(hostname: string, pathname: string) {
     description: copy?.description ?? '',
     canonical: copy ? `${site.origin}${path}` : undefined,
     alternates:
-      copy && site.recognised
+      copy && site.recognised && !isModelPage
         ? [
             { language: 'zh-CN', href: `${config.sites.zh.origin}${path}` },
             { language: 'en', href: `${config.sites.en.origin}${path}` },
@@ -75,6 +102,8 @@ export function getPageSEO(hostname: string, pathname: string) {
 export function applyPageSEO(pathname: string) {
   const page = getPageSEO(window.location.hostname, pathname)
   const title = page.canonical ? page.title : systemName || page.site.name
+  // A site without its own share image omits it rather than show another brand.
+  const image = page.site.image ? `${page.site.origin}${page.site.image}` : ''
   document.title = title
 
   document.head
@@ -95,12 +124,16 @@ export function applyPageSEO(pathname: string) {
       ['property', 'og:title', title],
       ['property', 'og:description', page.description],
       ['property', 'og:url', page.canonical],
-      ['property', 'og:image', `${page.site.origin}/logo.png`],
       ['name', 'twitter:card', 'summary'],
       ['name', 'twitter:title', title],
-      ['name', 'twitter:description', page.description],
-      ['name', 'twitter:image', `${page.site.origin}/logo.png`]
+      ['name', 'twitter:description', page.description]
     )
+    if (image) {
+      tags.push(
+        ['property', 'og:image', image],
+        ['name', 'twitter:image', image]
+      )
+    }
     const canonical = document.createElement('link')
     canonical.rel = 'canonical'
     canonical.href = page.canonical
@@ -123,7 +156,7 @@ export function applyPageSEO(pathname: string) {
           '@id': `${page.site.origin}/#organization`,
           name: page.site.name,
           url: `${page.site.origin}/`,
-          logo: `${page.site.origin}/logo.png`,
+          ...(image ? { logo: image } : {}),
         },
         {
           '@type': 'WebSite',

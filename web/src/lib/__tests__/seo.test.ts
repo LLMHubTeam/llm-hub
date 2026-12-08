@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 
 import { applyPageSEO, getPageSEO, getSEOSite, setSEOSystemName } from '../seo'
 
@@ -30,31 +30,33 @@ describe('public website SEO', () => {
       '/pricing/',
       'Claude、GPT API 价格表',
       'https://www.llmhub.com.cn/pricing',
+      ['zh-CN', 'en', 'x-default'],
     ],
     [
       'api.omninodetech.com',
       '/pricing',
       'AI Model API Pricing',
       'https://api.omninodetech.com/pricing',
+      ['zh-CN', 'en', 'x-default'],
     ],
+    // The two sites have separate model catalogs, so model pages name no other site.
     [
       'api.omninodetech.com',
       '/pricing/openai%2Fgpt-4o',
       'openai/gpt-4o API',
       'https://api.omninodetech.com/pricing/openai%2Fgpt-4o',
+      [],
     ],
   ])(
     'creates route-specific metadata for %s%s',
-    (host, path, title, canonical) => {
+    (host, path, title, canonical, alternates) => {
       const page = getPageSEO(host, path)
       expect(page.title).toContain(title)
       expect(page.canonical).toBe(canonical)
       expect(page.indexable).toBe(true)
-      expect(page.alternates.map((alternate) => alternate.language)).toEqual([
-        'zh-CN',
-        'en',
-        'x-default',
-      ])
+      expect(page.alternates.map((alternate) => alternate.language)).toEqual(
+        alternates
+      )
     }
   )
 
@@ -95,5 +97,56 @@ describe('public website SEO', () => {
     expect(getPageSEO('www.llmhub.com.cn', '/pricing/%ZZ').indexable).toBe(
       false
     )
+  })
+
+  it('closes the pages the server left out of the open-pages list, with their model pages', () => {
+    document.head.innerHTML =
+      '<script id="seo-pages" type="application/json">["/","/privacy-policy"]</script>'
+
+    for (const path of ['/rankings', '/about', '/pricing', '/pricing/gpt-4o']) {
+      const page = getPageSEO('www.llmhub.com.cn', path)
+      expect(page.indexable).toBe(false)
+      expect(page.canonical).toBeUndefined()
+    }
+    expect(getPageSEO('www.llmhub.com.cn', '/privacy-policy').indexable).toBe(
+      true
+    )
+
+    applyPageSEO('/rankings')
+    expect(document.querySelector('#seo-pages')).not.toBeNull()
+    expect(
+      document.querySelector('meta[name="robots"]')?.getAttribute('content')
+    ).toBe('noindex, follow')
+  })
+
+  it('uses each site’s own share image and omits it where the site has none', () => {
+    const originalLocation = window.location
+    onTestFinished(() => {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      })
+    })
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('https://www.llmhub.com.cn/'),
+    })
+    applyPageSEO('/')
+    expect(
+      document
+        .querySelector('meta[property="og:image"]')
+        ?.getAttribute('content')
+    ).toBe('https://www.llmhub.com.cn/logo.png')
+
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: new URL('https://api.omninodetech.com/'),
+    })
+    applyPageSEO('/')
+    expect(document.querySelector('meta[property="og:image"]')).toBeNull()
+    expect(document.querySelector('meta[name="twitter:image"]')).toBeNull()
+    expect(
+      document.querySelector('#site-structured-data')?.textContent
+    ).not.toContain('"logo"')
   })
 })
