@@ -46,6 +46,8 @@ func geminiCapabilitiesFor(model string) geminiCapabilities {
 	case strings.HasPrefix(model, "gemini-3-pro-image"),
 		strings.HasPrefix(model, "nano-banana-pro"):
 		return geminiCapabilities{kind: geminiThinkingNotConfigurable, supportsIncludeThoughts: true}
+	case strings.HasPrefix(model, "gemini-nano-banana-"):
+		return geminiCapabilities{kind: geminiThinkingLevel}
 	case model == "gemini-flash-latest", model == "gemini-flash-lite-latest":
 		return geminiCapabilities{kind: geminiThinkingLevel}
 	case model == "gemini-pro-latest":
@@ -507,6 +509,15 @@ func geminiLevelForEffort(model string, effort Effort) (string, error) {
 			return string(EffortMinimal), nil
 		}
 		return string(EffortHigh), nil
+	case strings.HasPrefix(model, "gemini-nano-banana-"):
+		switch effort {
+		case EffortMinimal, EffortLow:
+			return string(EffortMinimal), nil
+		case EffortMedium:
+			return string(EffortMedium), nil
+		case EffortHigh, EffortXHigh, EffortMax:
+			return string(EffortHigh), nil
+		}
 	case (strings.HasPrefix(model, "gemini-3-pro") && !strings.HasPrefix(model, "gemini-3.1-pro")):
 		if effort == EffortMinimal || effort == EffortLow {
 			return string(EffortLow), nil

@@ -120,6 +120,7 @@ var builtinBillingExpr = map[string]string{
 	"gemini-omni-1.1-flash":                         `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 12 / 1000000)`,
 	"gemini-omni-1.1-flash-preview":                 `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
 	"gemini-omni-flash-preview":                     `tier("base", u("input_tokens") * 1.5 / 1000000 + u("output_tokens") * 9 / 1000000 + u("video_tokens") * 17.5 / 1000000)`,
+	"gemini-nano-banana-3":                          `tier("standard", p * 1.5 + c * 7.5 + img_o * 30)`,
 	"gemini-nano-banana-2.1":                        `tier("standard", p * 1.5 + c * 7.5 + img_o * 30)`,
 	"gemini-3.1-flash-image":                        `tier("standard", p * 0.5 + c * 3 + img_o * 60)`,
 	"gemini-3.1-flash-lite-image":                   `tier("standard", p * 0.25 + c * 1.5 + img_o * 30)`,
