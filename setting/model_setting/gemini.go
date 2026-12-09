@@ -48,6 +48,8 @@ var defaultGeminiSettings = GeminiSettings{
 		"gemini-3.1-flash-image",
 		"gemini-3.1-flash-image-preview",
 		"gemini-nano-banana-3",
+		"gemini-nano-banana-2.1",
+		"gemini-3.1-flash-lite-image",
 	},
 	ThinkingAdapterEnabled:                false,
 	ThinkingAdapterBudgetTokensPercentage: 0.6,
