@@ -6,28 +6,24 @@ import { Footer } from '@/components/layout/components/footer'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
-import { useAuthStore } from '@/stores/auth-store'
 
-// [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub
-// 原上游代码: import { CTA, Features, Hero, HowItWorks, Stats } from './components'
-import {
-  CTA,
-  Features,
-  Hero,
-  HowItWorks,
-  ModelMarketplace,
-  Pricing,
-  Stats,
-} from './components'
-// [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub
+// [LLM Hub BEGIN: 官网首页改版（yunxiu 设计稿）] -- LLM Hub
+// 原上游代码:
+// import { useAuthStore } from '@/stores/auth-store'
+// import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+import { LandingPage } from './components/landing-page'
+// [LLM Hub END: 官网首页改版（yunxiu 设计稿）] -- LLM Hub
 import { useHomePageContent } from './hooks'
 
 export function Home() {
   const { i18n, t } = useTranslation()
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const { resolvedTheme } = useTheme()
-  const { auth } = useAuthStore()
-  const isAuthenticated = !!auth.user
+  // [LLM Hub BEGIN: 官网首页改版（yunxiu 设计稿）] -- LLM Hub
+  // 原上游代码:
+  // const { auth } = useAuthStore()
+  // const isAuthenticated = !!auth.user
+  // [LLM Hub END: 官网首页改版（yunxiu 设计稿）] -- LLM Hub
   const { content, isLoaded, isUrl } = useHomePageContent()
 
   const syncIframePreferences = useCallback(() => {
@@ -115,17 +111,17 @@ export function Home() {
 
   return (
     <PublicLayout showMainContainer={false}>
-      <Hero isAuthenticated={isAuthenticated} />
-      <Stats />
-      {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
-      <ModelMarketplace />
-      {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
-      <Features />
-      <HowItWorks />
-      {/* [LLM Hub BEGIN: 官网首页改版引入新板块] -- LLM Hub */}
-      <Pricing />
-      {/* [LLM Hub END: 官网首页改版引入新板块] -- LLM Hub */}
-      <CTA isAuthenticated={isAuthenticated} />
+      {/* [LLM Hub BEGIN: 官网首页改版（yunxiu 设计稿）] -- LLM Hub */}
+      {/* 原上游代码: */}
+      {/* <Hero isAuthenticated={isAuthenticated} /> */}
+      {/* <Stats /> */}
+      {/* <Features /> */}
+      {/* <HowItWorks /> */}
+      {/* <CTA isAuthenticated={isAuthenticated} /> */}
+      <main>
+        <LandingPage />
+      </main>
+      {/* [LLM Hub END: 官网首页改版（yunxiu 设计稿）] -- LLM Hub */}
       <Footer />
     </PublicLayout>
   )
