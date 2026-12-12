@@ -66,18 +66,59 @@ function FooterLinkItem(props: { link: FooterLink }) {
 // Renders User Agreement / Privacy Policy links inline with the parent's
 // copyright row when either is configured in System Settings → Site. Emits
 // fragmented siblings so the parent flex container's gap controls spacing.
-function LegalLinks(props: { leadingSeparator?: boolean }) {
-  const { t } = useTranslation()
+// [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+// Custom footer HTML often carries its own legal column; skip any legal page
+// it already links to so the footer does not show the same link twice.
+function footerLinksTo(html: string, path: string): boolean {
+  return new RegExp(`href\\s*=\\s*["'][^"']*${path}(?:[/?#"']|$)`, 'i').test(
+    html
+  )
+}
+
+function useLegalLinkVisibility(footerHtml?: string) {
   const { status } = useStatus()
+  const userAgreement =
+    Boolean(status?.user_agreement_enabled) &&
+    !(footerHtml && footerLinksTo(footerHtml, '/user-agreement'))
+  const privacyPolicy =
+    Boolean(status?.privacy_policy_enabled) &&
+    !(footerHtml && footerLinksTo(footerHtml, '/privacy-policy'))
+  return { userAgreement, privacyPolicy, any: userAgreement || privacyPolicy }
+}
+// [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+
+function LegalLinks(props: {
+  leadingSeparator?: boolean
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  footerHtml?: string
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+}) {
+  const { t } = useTranslation()
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  /* 原上游代码:
+  const { status } = useStatus()
+  */
+  const visible = useLegalLinkVisibility(props.footerHtml)
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
   const items: { key: string; label: string; href: string }[] = []
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  /* 原上游代码:
   if (status?.user_agreement_enabled) {
+  */
+  if (visible.userAgreement) {
+    // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
     items.push({
       key: 'user-agreement',
       label: t('User Agreement'),
       href: '/user-agreement',
     })
   }
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  /* 原上游代码:
   if (status?.privacy_policy_enabled) {
+  */
+  if (visible.privacyPolicy) {
+    // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
     items.push({
       key: 'privacy-policy',
       label: t('Privacy Policy'),
@@ -212,6 +253,9 @@ export function Footer(props: FooterProps) {
   )
 
   const displayColumns = props.columns ?? fallbackColumns
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  const customFooterLegal = useLegalLinkVisibility(footerHtml)
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
 
   if (footerHtml) {
     return (
@@ -228,12 +272,17 @@ export function Footer(props: FooterProps) {
               content={footerHtml}
               className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
             />
-            <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
-              <LegalLinks />
-              {/* [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub */}
-              {/* 原上游代码: <ProjectAttribution currentYear={currentYear} inline /> */}
-              {/* [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub */}
-            </div>
+            {/* [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub */}
+            {/* 原上游代码: 无条件渲染下面的 div，并使用 <LegalLinks /> */}
+            {customFooterLegal.any && (
+              <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
+                <LegalLinks footerHtml={footerHtml} />
+                {/* [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+                {/* 原上游代码: <ProjectAttribution currentYear={currentYear} inline /> */}
+                {/* [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+              </div>
+            )}
+            {/* [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub */}
           </div>
         </div>
       </footer>
