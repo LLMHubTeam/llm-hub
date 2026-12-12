@@ -270,6 +270,45 @@ func TestAdaptorReplacesModelPlaceholderInRouteURL(t *testing.T) {
 	assert.Empty(t, parsedURL.Query().Get("alt"))
 }
 
+// A native Gemini stream forwarded without conversion reaches a configured
+// :generateContent route; the upstream must still be asked for a stream.
+func TestAdaptorSwitchesNativeGeminiStreamToStreamGenerateContent(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		stream     bool
+		wantPath   string
+		wantAlt    string
+		wantNoPing bool
+	}{
+		{"stream", true, "/v1beta/models/gemini-2.5-pro:streamGenerateContent", "sse", true},
+		{"non-stream", false, "/v1beta/models/gemini-2.5-pro:generateContent", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			adaptor := &Adaptor{}
+			info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
+				Routes: []dto.AdvancedCustomRoute{{
+					IncomingPath: "/v1beta/models/{model}:generateContent",
+					UpstreamPath: "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+					Converter:    relayconvert.ConverterNone,
+				}},
+			})
+			info.RelayFormat = types.RelayFormatGemini
+			info.RelayMode = relayconstant.RelayModeGemini
+			info.RequestURLPath = "/v1beta/models/gemini-2.5-pro:generateContent"
+			info.UpstreamModelName = "gemini-2.5-pro"
+			info.IsStream = tc.stream
+
+			requestURL, err := adaptor.GetRequestURL(info)
+			require.NoError(t, err)
+			parsedURL, err := url.Parse(requestURL)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantPath, parsedURL.Path)
+			assert.Equal(t, tc.wantAlt, parsedURL.Query().Get("alt"))
+			assert.Equal(t, tc.wantNoPing, info.DisablePing, "no gateway ping is written into a native Gemini stream")
+		})
+	}
+}
+
 func TestAdaptorSwitchesGeminiGenerateContentURLForStream(t *testing.T) {
 	adaptor := &Adaptor{}
 	info := advancedCustomRelayInfo(&dto.AdvancedCustomConfig{
