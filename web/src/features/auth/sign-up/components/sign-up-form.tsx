@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
-// 原上游代码: import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react' // -- LLM Hub
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -31,9 +30,6 @@ import { OAuthProviders } from '@/features/auth/components/oauth-providers'
 import { registerFormSchema } from '@/features/auth/constants'
 import { useAuthRedirect } from '@/features/auth/hooks/use-auth-redirect'
 import { useEmailVerification } from '@/features/auth/hooks/use-email-verification'
-// [LLM Hub BEGIN: 导入 useOAuthLogin 供 OIDC 自动拉起使用] -- LLM Hub
-import { useOAuthLogin } from '@/features/auth/hooks/use-oauth-login'
-// [LLM Hub END: 导入 useOAuthLogin 供 OIDC 自动拉起使用] -- LLM Hub
 import { useTurnstile } from '@/features/auth/hooks/use-turnstile'
 import {
   getAffiliateCode,
@@ -56,13 +52,6 @@ export function SignUpForm({
 }: SignUpFormProps) {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
-  // [LLM Hub BEGIN: OIDC 自动拉起状态与计时器] -- LLM Hub
-  const [isOidcRedirecting, setIsOidcRedirecting] = useState(false)
-  const autoRedirectTriggered = useRef(false)
-  const oidcRedirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  )
-  // [LLM Hub END: OIDC 自动拉起状态与计时器] -- LLM Hub
   const [verificationCode, setVerificationCode] = useState('')
   const [agreedToLegal, setAgreedToLegal] = useState(false)
   const [wechatCode, setWeChatCode] = useState('')
@@ -72,9 +61,6 @@ export function SignUpForm({
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
 
   const { status } = useStatus()
-  // [LLM Hub BEGIN: 获取 OIDC 登录跳转方法] -- LLM Hub
-  const { handleOIDCLogin } = useOAuthLogin(status, redirectTo)
-  // [LLM Hub END: 获取 OIDC 登录跳转方法] -- LLM Hub
   const {
     isTurnstileEnabled,
     turnstileSiteKey,
@@ -152,44 +138,6 @@ export function SignUpForm({
       saveAffiliateCode(aff)
     }
   }, [])
-
-  // [LLM Hub BEGIN: OIDC 单 IdP 自动拉起与取消机制] -- LLM Hub
-  useEffect(() => {
-    if (autoRedirectTriggered.current) return
-    if (!status?.oidc_enabled) return
-    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) return
-
-    const params = new URLSearchParams(window.location.search)
-    // 注册页只在 URL 显式包含 auto_oidc=true 时才拉起自动跳转，避免无条件劫持普通注册表单
-    const forceRedirect = params.get('auto_oidc') === 'true'
-    if (!forceRedirect) return
-
-    setIsOidcRedirecting(true)
-
-    oidcRedirectTimerRef.current = setTimeout(() => {
-      oidcRedirectTimerRef.current = null
-      autoRedirectTriggered.current = true
-      handleOIDCLogin()
-        .then((redirected) => {
-          if (!redirected) {
-            setIsOidcRedirecting(false)
-            autoRedirectTriggered.current = false
-          }
-        })
-        .catch(() => {
-          setIsOidcRedirecting(false)
-          autoRedirectTriggered.current = false
-        })
-    }, 500)
-
-    return () => {
-      if (oidcRedirectTimerRef.current) {
-        clearTimeout(oidcRedirectTimerRef.current)
-        oidcRedirectTimerRef.current = null
-      }
-    }
-  }, [status, handleOIDCLogin])
-  // [LLM Hub END: OIDC 单 IdP 自动拉起与取消机制] -- LLM Hub
 
   async function onSubmit(data: z.infer<typeof registerFormSchema>) {
     if (requiresLegalConsent && !agreedToLegal) {
@@ -298,35 +246,9 @@ export function SignUpForm({
 
   return (
     <Form {...form}>
-      {/* [LLM Hub BEGIN: OIDC 自动跳转加载与取消 UI] -- LLM Hub */}
-      {isOidcRedirecting && (
-        <div className='flex flex-col items-center gap-3 py-4'>
-          <Loader2 className='text-muted-foreground h-6 w-6 animate-spin' />
-          <p className='text-muted-foreground text-sm'>
-            {t('Redirecting to OIDC login...')}
-          </p>
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            onClick={() => {
-              if (oidcRedirectTimerRef.current) {
-                clearTimeout(oidcRedirectTimerRef.current)
-                oidcRedirectTimerRef.current = null
-              }
-              setIsOidcRedirecting(false)
-              autoRedirectTriggered.current = false
-            }}
-          >
-            {t('Cancel')}
-          </Button>
-        </div>
-      )}
-      {/* [LLM Hub END: OIDC 自动跳转加载与取消 UI] -- LLM Hub */}
-      {/* 原上游代码: <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-4', className)} {...props}> */}
       <form
         onSubmit={form.handleSubmit(onSubmit)}
-        className={cn('grid gap-4', className, isOidcRedirecting && 'hidden')}
+        className={cn('grid gap-4', className)}
         {...props}
       >
         {passwordRegisterEnabled && (

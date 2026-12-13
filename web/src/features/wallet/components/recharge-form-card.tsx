@@ -302,6 +302,7 @@ export function RechargeFormCard({
                               : 'border-muted'
                           )}
                           onClick={() => onSelectPreset(preset)}
+                          aria-pressed={selectedPreset === preset.value} // -- LLM Hub
                         >
                           <div className='flex w-full items-center justify-between'>
                             <div className='text-base font-semibold sm:text-lg'>

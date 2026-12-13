@@ -25,7 +25,9 @@ interface CodeExamplesProps {
   ref?: Ref<HTMLElement>
 }
 
-export function CodeExamples(props: CodeExamplesProps) {
+// The ref is taken out of props: React's ref rules treat every read of an
+// object holding a ref as a ref read during render.
+export function CodeExamples({ ref, ...props }: CodeExamplesProps) {
   const { t } = useTranslation()
   const [language, setLanguage] = useState<SampleLanguage>('python')
   // The design confirms copies with a toast, which CopyButton does not show.
@@ -38,7 +40,7 @@ export function CodeExamples(props: CodeExamplesProps) {
 
   return (
     <section
-      ref={props.ref}
+      ref={ref}
       id='connect'
       className='hl-dev'
       tabIndex={-1}

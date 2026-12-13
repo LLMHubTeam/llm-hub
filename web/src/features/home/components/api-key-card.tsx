@@ -40,18 +40,17 @@ const DISPLAY_KEY = 'sk-••••••••••••••••••�
 // Balance counts up once when the card scrolls into view.
 function useCountUp(target: number, decimals = 2) {
   const [value, setValue] = useState(0)
+  // With reduced motion the balance shows the target at once, no animation.
+  const [reducedMotion] = useState(
+    () =>
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  )
   const ref = useRef<HTMLSpanElement>(null)
   const started = useRef(false)
 
   useEffect(() => {
     const el = ref.current
-    if (!el) return
-
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (mq.matches) {
-      setValue(target)
-      return
-    }
+    if (!el || reducedMotion) return
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -72,21 +71,21 @@ function useCountUp(target: number, decimals = 2) {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [target])
+  }, [target, reducedMotion])
 
-  return {
-    ref,
-    text: value.toLocaleString('en-US', {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }),
-  }
+  // A tuple, not an object: render must read the text without touching the
+  // object that holds the ref.
+  const text = (reducedMotion ? target : value).toLocaleString('en-US', {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  })
+  return [ref, text] as const
 }
 
 export function ApiKeyCard(props: ApiKeyCardProps) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
-  const balance = useCountUp(128.5)
+  const [balanceRef, balanceText] = useCountUp(128.5)
 
   const handleCopy = () => {
     setCopied(true)
@@ -136,10 +135,10 @@ export function ApiKeyCard(props: ApiKeyCardProps) {
           <div className='mt-1 flex items-baseline gap-1'>
             <span className='text-foreground/70 text-lg font-medium'>$</span>
             <span
-              ref={balance.ref}
+              ref={balanceRef}
               className='text-4xl font-bold tracking-tight tabular-nums'
             >
-              {balance.text}
+              {balanceText}
             </span>
           </div>
         </div>

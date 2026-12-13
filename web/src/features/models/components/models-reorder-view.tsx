@@ -187,7 +187,10 @@ export function ModelsReorderView({
   const [activeId, setActiveId] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
-  const initialOrderRef = useRef<Array<{ id: number; sort_order: number }>>([])
+  // The order as first loaded, kept in state because render compares to it.
+  const [initialOrder, setInitialOrder] = useState<
+    Array<{ id: number; sort_order: number }>
+  >([])
   const hasLoadedRef = useRef(false)
   const dragStartSnapshotRef = useRef<Model[] | null>(null)
 
@@ -206,21 +209,23 @@ export function ModelsReorderView({
       hasLoadedRef.current = true
       const sorted = sortByRank(data.data)
       setItems(sorted)
-      initialOrderRef.current = sorted.map((m) => ({
-        id: m.id,
-        sort_order: m.sort_order ?? 0,
-      }))
+      setInitialOrder(
+        sorted.map((m) => ({
+          id: m.id,
+          sort_order: m.sort_order ?? 0,
+        }))
+      )
     }
   }, [data])
 
   const hasChanges = useMemo(() => {
-    if (items.length !== initialOrderRef.current.length) return true
+    if (items.length !== initialOrder.length) return true
     return items.some(
       (m, i) =>
-        m.id !== initialOrderRef.current[i]?.id ||
-        (m.sort_order ?? 0) !== initialOrderRef.current[i]?.sort_order
+        m.id !== initialOrder[i]?.id ||
+        (m.sort_order ?? 0) !== initialOrder[i]?.sort_order
     )
-  }, [items])
+  }, [items, initialOrder])
 
   const vendorMap = useMemo(() => {
     const map: Record<number, Vendor> = {}

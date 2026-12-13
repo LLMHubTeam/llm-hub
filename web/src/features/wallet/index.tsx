@@ -46,7 +46,11 @@ export function Wallet(props: WalletProps) {
   const [user, setUser] = useState<UserWalletData | null>(null)
   const [userLoading, setUserLoading] = useState(true)
   const [topupAmount, setTopupAmount] = useState(0)
-  const [selectedPreset, setSelectedPreset] = useState<number | null>(null)
+  // [LLM Hub BEGIN: 预设卡片高亮由充值金额推算] -- LLM Hub
+  // 原上游代码: const [selectedPreset, setSelectedPreset] = useState<number | null>(null)
+  // The highlighted preset is the one equal to the amount, on load, on a preset
+  // click and on typing alike, so it is derived instead of stored.
+  // [LLM Hub END: 预设卡片高亮由充值金额推算] -- LLM Hub
   const [selectedPaymentMethod, setSelectedPaymentMethod] =
     useState<PaymentMethod>()
   const [selectedWaffoMethodIndex, setSelectedWaffoMethodIndex] = useState<
@@ -65,6 +69,11 @@ export function Wallet(props: WalletProps) {
   const { status } = useStatus()
   const { currency } = useSystemConfig()
   const { topupInfo, presetAmounts, loading: topupLoading } = useTopupInfo()
+  // [LLM Hub BEGIN: 预设卡片高亮由充值金额推算] -- LLM Hub
+  const selectedPreset =
+    presetAmounts.find((p) => Math.abs(p.value - topupAmount) < 1e-4)?.value ??
+    null
+  // [LLM Hub END: 预设卡片高亮由充值金额推算] -- LLM Hub
 
   // Calculate effective exchange rate - when display type is USD, use rate of 1
   const effectiveUsdExchangeRate = useMemo(() => {
@@ -125,20 +134,12 @@ export function Wallet(props: WalletProps) {
       topupAmountInitializedRef.current = true
       const minTopup = getMinTopupAmount(topupInfo)
       setTopupAmount(minTopup)
-      // [LLM Hub BEGIN: 初始加载高亮匹配最小充值预设卡片] -- LLM Hub
-      const matchingPreset = presetAmounts.find(
-        (p) => Math.abs(p.value - minTopup) < 1e-4
-      )
-      if (matchingPreset) {
-        setSelectedPreset(matchingPreset.value)
-      }
-      // [LLM Hub END: 初始加载高亮匹配最小充值预设卡片] -- LLM Hub
 
       // Calculate initial payment amount with default payment type
       const defaultPaymentType = getDefaultPaymentType(topupInfo)
       calculatePaymentAmount(minTopup, defaultPaymentType)
     }
-  }, [topupInfo, calculatePaymentAmount, presetAmounts])
+  }, [topupInfo, calculatePaymentAmount])
 
   // Get current payment type (selected or default)
   const getCurrentPaymentType = useCallback(() => {
@@ -148,7 +149,7 @@ export function Wallet(props: WalletProps) {
   // Handle preset selection
   const handleSelectPreset = (preset: PresetAmount) => {
     setTopupAmount(preset.value)
-    setSelectedPreset(preset.value)
+    // setSelectedPreset(preset.value) // -- LLM Hub：高亮由充值金额推算
     calculatePaymentAmount(preset.value, getCurrentPaymentType())
   }
 
@@ -158,10 +159,7 @@ export function Wallet(props: WalletProps) {
     // [LLM Hub BEGIN: 充值金额变更智能匹配预设卡片] -- LLM Hub
     // 原上游代码:
     // setSelectedPreset(null)
-    const matchingPreset = presetAmounts.find(
-      (p) => Math.abs(p.value - amount) < 1e-4
-    )
-    setSelectedPreset(matchingPreset ? matchingPreset.value : null)
+    // 输入金额与某个预设相同时该卡片自动高亮，见 selectedPreset 的推算
     // [LLM Hub END: 充值金额变更智能匹配预设卡片] -- LLM Hub
     calculatePaymentAmount(amount, getCurrentPaymentType())
   }
