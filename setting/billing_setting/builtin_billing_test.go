@@ -339,6 +339,49 @@ func TestMiniMaxH3MaxBuiltinBilling(t *testing.T) {
 	}
 }
 
+// HappyWan charges input and output video at the same per-second price by
+// output resolution (0.3 / 0.6 / 1.2 RMB at 480P / 720P / 1080P, 8 RMB per USD).
+// The alibaba plugin reports seconds as input plus output duration.
+func TestHappyWanBuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	for _, tc := range []struct {
+		resolution string
+		seconds    float64
+		wantQuota  int
+		wantTier   string
+	}{
+		{"480P", 10, 187500, "480p"},    // 10 * 0.0375
+		{"720P", 10, 375000, "720p"},    // 10 * 0.075
+		{"1080P", 10, 750000, "1080p"},  // 10 * 0.15
+		{"1080P", 55, 4125000, "1080p"}, // 10s input video + 45s output
+	} {
+		t.Run(tc.resolution, func(t *testing.T) {
+			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("happywan"))
+			expr, ok := billing_setting.GetBillingExpr("happywan")
+			require.True(t, ok)
+			result, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000, TaskUsageBilling: true,
+			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{"seconds": tc.seconds, "resolution": tc.resolution}})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
+			assert.Equal(t, tc.wantTier, result.MatchedTier)
+		})
+	}
+}
+
 // A built-in expression only applies while no legacy ratio or fixed price is
 // configured for the model, so a default left in the legacy tables silently
 // keeps the model on flat ratio billing. Start-up loads exactly those defaults.

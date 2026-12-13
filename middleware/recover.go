@@ -8,6 +8,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// [LLM Hub BEGIN: panic 响应使用本站提示，不引导到上游仓库] -- LLM Hub
+// 原上游代码:
+// const panicResponseMessage = "Internal server error. Please submit an issue here: https://github.com/Calcium-Ion/new-api"
+// [LLM Hub END: panic 响应使用本站提示，不引导到上游仓库] -- LLM Hub
+
 func RelayPanicRecover() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
