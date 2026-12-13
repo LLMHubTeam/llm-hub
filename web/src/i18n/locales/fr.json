@@ -5761,7 +5761,7 @@
     "Rows are user groups, columns are billing groups. Empty cells fall back to the base ratio shown in gray.": "Les lignes sont les groupes d’utilisateurs, les colonnes les groupes de facturation. Les cellules vides utilisent le taux de base affiché en gris.",
     "Rows per page": "Lignes par page",
     "RPM": "RPM",
-    "RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.": "RPM = requêtes/minute, TPM = jetons/minute, RPD = requêtes/jour. Les limites s'appliquent par groupe de jetons.",
+    "Limits are counted per user over a {{minutes}}-minute period, including failed requests. A group with its own limit has its own count; other groups share one count.": "Les limites sont comptées par utilisateur sur une période de {{minutes}} minutes, requêtes échouées comprises. Un groupe avec sa propre limite a son propre compteur ; les autres groupes partagent un compteur.",
     "RSA Private Key (Production)": "Clé privée RSA (Production)",
     "RSA Private Key (Sandbox)": "Clé privée RSA (Sandbox)",
     "Rule": "Règle",

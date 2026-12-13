@@ -5761,7 +5761,7 @@
     "Rows are user groups, columns are billing groups. Empty cells fall back to the base ratio shown in gray.": "行はユーザーグループ、列は課金グループです。空のセルはグレー表示の基本倍率にフォールバックします。",
     "Rows per page": "ページあたりの行数",
     "RPM": "RPM",
-    "RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.": "RPM = 1 分あたりリクエスト数、TPM = 1 分あたりトークン数、RPD = 1 日あたりリクエスト数。制限はトークングループ単位で適用されます。",
+    "Limits are counted per user over a {{minutes}}-minute period, including failed requests. A group with its own limit has its own count; other groups share one count.": "制限はユーザーごとに {{minutes}} 分間の期間で集計され、失敗したリクエストも含まれます。個別の制限があるグループは個別に集計され、その他のグループは 1 つの集計を共有します。",
     "RSA Private Key (Production)": "RSA秘密鍵（本番）",
     "RSA Private Key (Sandbox)": "RSA秘密鍵（サンドボックス）",
     "Rule": "ルール",

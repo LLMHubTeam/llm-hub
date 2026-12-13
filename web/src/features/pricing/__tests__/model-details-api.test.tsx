@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { ModelDetailsApi } from '../components/model-details-api'
 import { buildSample, resolveEndpoints } from '../lib/endpoint-samples'
 import { buildSupportedParameters } from '../lib/mock-stats'
-import type { PricingModel } from '../types'
+import type { PricingModel, PricingRateLimit } from '../types'
 
 function mockModel(overrides: Partial<PricingModel> = {}): PricingModel {
   return {
@@ -293,5 +293,62 @@ describe('ModelDetailsApi component integration', () => {
     // Verify parameters table shows image and prompt, not temperature
     expect(screen.getByText('image')).toBeInTheDocument()
     expect(screen.queryByText('temperature')).not.toBeInTheDocument()
+  })
+})
+
+describe('ModelDetailsApi rate limits', () => {
+  const rateLimit: PricingRateLimit = {
+    enabled: true,
+    duration_minutes: 1,
+    groups: {
+      default: { total: 0, success: 1000 },
+      Flex: { total: 60, success: 30 },
+      edu_8: { total: 120, success: 120 },
+      auto: { total: 0, success: 1000 },
+    },
+  }
+
+  function rateLimitRows() {
+    const section = screen.getByText('Rate limits').closest('section')
+    if (!section) throw new Error('rate limits section not rendered')
+    return within(section).getAllByRole('row').slice(1)
+  }
+
+  it('shows the max requests per period of the model groups when rate limiting is enabled', () => {
+    const model = mockModel({ enable_groups: ['Flex', 'default'] })
+
+    renderWithClient(
+      <ModelDetailsApi model={model} endpointMap={{}} rateLimit={rateLimit} />
+    )
+
+    expect(rateLimitRows().map((row) => row.textContent)).toEqual([
+      'defaultUnlimited',
+      'Flex60',
+    ])
+  })
+
+  it('hides the rate limits section when rate limiting is disabled', () => {
+    const model = mockModel({ enable_groups: ['Flex'] })
+
+    renderWithClient(
+      <ModelDetailsApi
+        model={model}
+        endpointMap={{}}
+        rateLimit={{ ...rateLimit, enabled: false }}
+      />
+    )
+
+    expect(screen.queryByText('Rate limits')).not.toBeInTheDocument()
+  })
+
+  it('lists every limited group except auto for a model open to all groups', () => {
+    const model = mockModel({ enable_groups: ['all'] })
+
+    renderWithClient(
+      <ModelDetailsApi model={model} endpointMap={{}} rateLimit={rateLimit} />
+    )
+
+    const groups = rateLimitRows().map((row) => row.firstChild?.textContent)
+    expect(groups).toEqual(['default', 'edu_8', 'Flex'])
   })
 })

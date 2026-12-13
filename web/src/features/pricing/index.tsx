@@ -32,6 +32,7 @@ export function Pricing() {
     endpointMap,
     autoGroups,
     modelOrder,
+    rateLimit,
     isLoading,
     priceRate,
     usdExchangeRate,
@@ -258,6 +259,7 @@ export function Pricing() {
               usdExchangeRate={usdExchangeRate ?? 1}
               tokenUnit={tokenUnit}
               showRechargePrice={showRechargePrice}
+              rateLimit={rateLimit}
             />
           )}
         </PageTransition>

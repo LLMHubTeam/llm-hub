@@ -261,6 +261,62 @@ func TestModelSquareGroupVisibility(t *testing.T) {
 	}
 }
 
+func TestPricingReportsEnforcedRateLimitForUsableGroups(t *testing.T) {
+	setupModelListControllerTestDB(t)
+	originalGroups := setting.UserUsableGroups2JSONString()
+	originalLimitGroups := setting.ModelRequestRateLimitGroup2JSONString()
+	originalEnabled := setting.ModelRequestRateLimitEnabled
+	originalDuration := setting.ModelRequestRateLimitDurationMinutes
+	originalCount := setting.ModelRequestRateLimitCount
+	originalSuccess := setting.ModelRequestRateLimitSuccessCount
+	t.Cleanup(func() {
+		require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(originalGroups))
+		require.NoError(t, setting.UpdateModelRequestRateLimitGroupByJSONString(originalLimitGroups))
+		setting.ModelRequestRateLimitEnabled = originalEnabled
+		setting.ModelRequestRateLimitDurationMinutes = originalDuration
+		setting.ModelRequestRateLimitCount = originalCount
+		setting.ModelRequestRateLimitSuccessCount = originalSuccess
+	})
+	model.InvalidatePricingCache()
+	t.Cleanup(model.InvalidatePricingCache)
+
+	require.NoError(t, setting.UpdateUserUsableGroupsByJSONString(`{"default":"Public","Flex":"Flex"}`))
+	require.NoError(t, setting.UpdateModelRequestRateLimitGroupByJSONString(`{"Flex":[60,30],"internal":[5,5]}`))
+	setting.ModelRequestRateLimitDurationMinutes = 2
+	setting.ModelRequestRateLimitCount = 0
+	setting.ModelRequestRateLimitSuccessCount = 1000
+
+	pricingRateLimitFor := func(userGroup string) pricingRateLimit {
+		recorder := httptest.NewRecorder()
+		ctx, _ := gin.CreateTestContext(recorder)
+		ctx.Request = httptest.NewRequest(http.MethodGet, "/api/pricing", nil)
+		if userGroup != "" {
+			common.SetContextKey(ctx, constant.ContextKeyUserGroup, userGroup)
+		}
+		GetPricing(ctx)
+		require.Equal(t, http.StatusOK, recorder.Code)
+		var response struct {
+			RateLimit pricingRateLimit `json:"rate_limit"`
+		}
+		require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &response))
+		return response.RateLimit
+	}
+
+	setting.ModelRequestRateLimitEnabled = true
+	assert.Equal(t, pricingRateLimit{
+		Enabled:         true,
+		DurationMinutes: 2,
+		Groups: map[string]pricingGroupRateLimit{
+			"default": {Total: 0, Success: 1000},
+			"Flex":    {Total: 60, Success: 30},
+		},
+	}, pricingRateLimitFor(""), "a group without its own limit falls back to the global limit; unusable groups stay hidden")
+	assert.Equal(t, pricingGroupRateLimit{Total: 5, Success: 5}, pricingRateLimitFor("internal").Groups["internal"])
+
+	setting.ModelRequestRateLimitEnabled = false
+	assert.Equal(t, pricingRateLimit{Enabled: false, DurationMinutes: 2, Groups: map[string]pricingGroupRateLimit{}}, pricingRateLimitFor(""))
+}
+
 func TestModelSquareOrderFollowsSavedSetting(t *testing.T) {
 	originalGroups := setting.UserUsableGroups2JSONString()
 	originalOrder := *operation_setting.GetModelSquareSetting()

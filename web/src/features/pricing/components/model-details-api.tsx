@@ -20,6 +20,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber } from '@/lib/format'
 
 import {
   buildSample,
@@ -30,12 +32,11 @@ import {
   resolveEndpoints,
 } from '../lib/endpoint-samples'
 import {
-  buildRateLimits,
   buildSupportedParameters,
-  formatRateLimit,
   type SupportedParameter,
 } from '../lib/mock-stats'
-import type { EndpointItem, PricingModel } from '../types'
+import { buildRateLimitRows } from '../lib/rate-limits'
+import type { EndpointItem, PricingModel, PricingRateLimit } from '../types'
 
 // ---------------------------------------------------------------------------
 // Code samples section
@@ -272,11 +273,21 @@ function ParamRangeCell(props: { param: SupportedParameter }) {
 // Rate-limits table
 // ---------------------------------------------------------------------------
 
-function RateLimitsSection(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const limits = useMemo(() => buildRateLimits(props.model), [props.model])
+function RateLimitsSection(props: {
+  model: PricingModel
+  rateLimit?: PricingRateLimit
+}) {
+  const { t, i18n } = useTranslation()
+  const limits = useMemo(
+    () => buildRateLimitRows(props.model, props.rateLimit),
+    [props.model, props.rateLimit]
+  )
 
-  if (limits.length === 0) return null
+  if (!props.rateLimit || limits.length === 0) return null
+
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const formatLimit = (value: number) =>
+    value > 0 ? formatNumber(value, locale) : t('Unlimited')
 
   return (
     <section>
@@ -296,31 +307,18 @@ function RateLimitsSection(props: { model: PricingModel }) {
             cell: (limit) => limit.group,
           },
           {
-            id: 'rpm',
-            header: 'RPM',
+            id: 'total',
+            header: t('Max requests per period'),
             className: 'h-9 text-right',
             cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.rpm),
-          },
-          {
-            id: 'tpm',
-            header: 'TPM',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.tpm),
-          },
-          {
-            id: 'rpd',
-            header: 'RPD',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.rpd),
+            cell: (limit) => formatLimit(limit.total),
           },
         ]}
       />
       <p className='text-muted-foreground mt-2 text-[11px] leading-relaxed'>
         {t(
-          'RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.'
+          'Limits are counted per user over a {{minutes}}-minute period, including failed requests. A group with its own limit has its own count; other groups share one count.',
+          { minutes: props.rateLimit.duration_minutes }
         )}
       </p>
     </section>
@@ -368,6 +366,7 @@ function AuthSection() {
 export function ModelDetailsApi(props: {
   model: PricingModel
   endpointMap: Record<string, EndpointItem>
+  rateLimit?: PricingRateLimit
 }) {
   const endpoints = useMemo(
     () => resolveEndpoints(props.model, props.endpointMap),
@@ -397,7 +396,7 @@ export function ModelDetailsApi(props: {
         activeEndpointType={activeEndpoint?.type}
         activeEndpointPath={activeEndpoint?.path}
       />
-      <RateLimitsSection model={props.model} />
+      <RateLimitsSection model={props.model} rateLimit={props.rateLimit} />
     </div>
   )
 }

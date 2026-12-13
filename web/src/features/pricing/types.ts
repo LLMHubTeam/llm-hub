@@ -128,6 +128,17 @@ export type PricingData = {
   supported_endpoint: Record<string, EndpointItem>
   auto_groups: string[]
   model_order?: ModelOrder
+  rate_limit?: PricingRateLimit
+}
+
+/** Per-group request caps over one window; total 0 means unlimited. */
+export type GroupRateLimit = { total: number; success: number }
+
+/** Model request rate limits the viewer's token groups get. */
+export type PricingRateLimit = {
+  enabled: boolean
+  duration_minutes: number
+  groups: Record<string, GroupRateLimit>
 }
 
 export type TokenUnit = 'M' | 'K'

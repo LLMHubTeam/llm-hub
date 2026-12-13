@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
+	"github.com/QuantumNous/new-api/setting"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
@@ -39,10 +40,39 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 	return filtered
 }
 
+type pricingGroupRateLimit struct {
+	// Total counts every request in the window; 0 means unlimited.
+	Total int `json:"total"`
+	// Success counts only successful requests in the window.
+	Success int `json:"success"`
+}
+
+// pricingRateLimit is the model request rate limit a viewer's token groups
+// actually get, as enforced by middleware.ModelRequestRateLimit.
+type pricingRateLimit struct {
+	Enabled         bool                             `json:"enabled"`
+	DurationMinutes int                              `json:"duration_minutes"`
+	Groups          map[string]pricingGroupRateLimit `json:"groups"`
+}
+
 func GetPricing(c *gin.Context) {
 	userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)
 	usableGroup := service.GetUserUsableGroups(userGroup)
 	pricing := filterPricingByUsableGroups(model.GetPricing(), usableGroup)
+	rateLimit := pricingRateLimit{
+		Enabled:         setting.ModelRequestRateLimitEnabled,
+		DurationMinutes: setting.ModelRequestRateLimitDurationMinutes,
+		Groups:          map[string]pricingGroupRateLimit{},
+	}
+	if rateLimit.Enabled {
+		for group := range usableGroup {
+			limit := pricingGroupRateLimit{Total: setting.ModelRequestRateLimitCount, Success: setting.ModelRequestRateLimitSuccessCount}
+			if total, success, found := setting.GetGroupRateLimit(group); found {
+				limit = pricingGroupRateLimit{Total: total, Success: success}
+			}
+			rateLimit.Groups[group] = limit
+		}
+	}
 	groupRatio := ratio_setting.GetGroupRatioCopy()
 	for group := range groupRatio {
 		if _, ok := usableGroup[group]; !ok {
@@ -65,6 +95,7 @@ func GetPricing(c *gin.Context) {
 		"supported_endpoint": model.GetSupportedEndpointMap(),
 		"auto_groups":        service.GetUserAutoGroup(userGroup),
 		"model_order":        service.BuildModelSquareOrder(pricing),
+		"rate_limit":         rateLimit,
 		"pricing_version":    "a42d372ccf0b5dd13ecf71203521f9d2",
 	})
 }

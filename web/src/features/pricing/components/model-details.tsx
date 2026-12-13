@@ -86,6 +86,7 @@ import type {
   ModelCapability,
   PriceType,
   PricingModel,
+  PricingRateLimit,
   TokenUnit,
 } from '../types'
 import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
@@ -1492,6 +1493,7 @@ export interface ModelDetailsContentProps {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
+  rateLimit?: PricingRateLimit
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1591,6 +1593,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
           <ModelDetailsApi
             model={props.model}
             endpointMap={props.endpointMap}
+            rateLimit={props.rateLimit}
           />
         </TabsContent>
       </Tabs>
@@ -1643,6 +1646,7 @@ export function ModelDetails() {
     usableGroup,
     endpointMap,
     autoGroups,
+    rateLimit,
     isLoading,
     priceRate,
     usdExchangeRate,
@@ -1726,6 +1730,7 @@ export function ModelDetails() {
           tokenUnit={tokenUnit}
           showRechargePrice={search.rechargePrice ?? false}
           endpointMap={endpointMap || {}}
+          rateLimit={rateLimit}
         />
       </div>
     </PublicLayout>
