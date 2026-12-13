@@ -6,6 +6,8 @@ export type OidcEntry = {
   oidcOnly: boolean
   /** Start the OIDC redirect as soon as the page opens. */
   autoStart: boolean
+  /** The page was reached after an OAuth sign-in failed. */
+  loginFailed: boolean
 }
 
 function isOidcConfigured(status: SystemStatus | null): boolean {
@@ -32,17 +34,20 @@ function hasOtherSignInMethod(status: SystemStatus): boolean {
  * Decides how a sign-in or sign-up page offers OIDC.
  *
  * The site is OIDC only when password registration is off and OIDC is the
- * only third-party or passkey sign-in. Then both pages show just the OIDC
- * button, and the identity provider handles registration and its terms.
+ * only third-party or passkey sign-in. Then both pages go straight to the
+ * identity provider, which handles registration and its terms.
  * `?password_login=true` on the sign-in page brings back the full form, so an
  * administrator with a local password can still sign in while password login
  * stays enabled on the server.
  *
- * The redirect never starts on its own, because logout and failed OAuth
- * callbacks land on the sign-in page: an automatic redirect would sign the
- * user back in through the provider session, or loop on a failing callback.
- * `?auto_oidc=true` (and, on the sign-in page, the `auto_oidc_redirect`
- * localStorage flag) still opt in to it.
+ * Failed OAuth callbacks return to `/sign-in?login_failed=true`. That page
+ * does not redirect again, so a failing callback cannot loop and the user
+ * sees why; the OIDC button retries. Logout also lands on the sign-in page and
+ * redirects, which is safe while Casdoor asks the user to pick the account
+ * instead of signing in automatically.
+ *
+ * Outside OIDC-only mode, `?auto_oidc=true` (and, on the sign-in page, the
+ * `auto_oidc_redirect` localStorage flag) still opt in to the redirect.
  */
 export function getOidcEntry(
   status: SystemStatus | null,
@@ -50,7 +55,7 @@ export function getOidcEntry(
   search: string
 ): OidcEntry {
   if (!status || !isOidcConfigured(status)) {
-    return { oidcOnly: false, autoStart: false }
+    return { oidcOnly: false, autoStart: false, loginFailed: false }
   }
 
   const params = new URLSearchParams(search)
@@ -60,7 +65,14 @@ export function getOidcEntry(
       true) !== false
   const passwordLoginRequested =
     page === 'sign-in' && params.get('password_login') === 'true'
-  let autoStart = params.get('auto_oidc') === 'true'
+  const loginFailed =
+    page === 'sign-in' && params.get('login_failed') === 'true'
+  const oidcOnly =
+    !passwordRegisterEnabled &&
+    !hasOtherSignInMethod(status) &&
+    !passwordLoginRequested
+
+  let autoStart = oidcOnly || params.get('auto_oidc') === 'true'
   if (!autoStart && page === 'sign-in') {
     try {
       autoStart = window.localStorage.getItem('auto_oidc_redirect') === 'true'
@@ -69,12 +81,6 @@ export function getOidcEntry(
     }
   }
 
-  return {
-    oidcOnly:
-      !passwordRegisterEnabled &&
-      !hasOtherSignInMethod(status) &&
-      !passwordLoginRequested,
-    autoStart,
-  }
+  return { oidcOnly, autoStart: autoStart && !loginFailed, loginFailed }
 }
 // [LLM Hub END: 仅 OIDC 注册与登录] -- LLM Hub

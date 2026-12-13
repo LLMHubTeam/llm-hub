@@ -8,6 +8,11 @@ import { useAuthStore } from '@/stores/auth-store'
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
+  // [LLM Hub BEGIN: 仅 OIDC 注册与登录] -- LLM Hub
+  // Set by the OAuth callbacks after a failed sign-in, so an OIDC-only page
+  // shows the failure instead of redirecting to the provider again.
+  login_failed: z.boolean().optional().catch(undefined),
+  // [LLM Hub END: 仅 OIDC 注册与登录] -- LLM Hub
 })
 
 export const Route = createFileRoute('/(auth)/sign-in')({

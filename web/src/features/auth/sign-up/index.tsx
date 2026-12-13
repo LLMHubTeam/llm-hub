@@ -22,9 +22,8 @@ export function SignUp() {
       : null
   const redirect = search?.get('redirect') ?? undefined
   // [LLM Hub BEGIN: 仅 OIDC 注册与登录] -- LLM Hub
-  // When OIDC is the only method, registration happens on the provider's
-  // page, which also shows its terms; the sign-in link would lead to the
-  // same button, so only the button is shown.
+  // When OIDC is the only method, the page goes straight to the provider's
+  // registration page, which also shows its terms.
   const oidcEntry = getOidcEntry(status, 'sign-up', window.location.search)
   // [LLM Hub END: 仅 OIDC 注册与登录] -- LLM Hub
 
@@ -51,7 +50,12 @@ export function SignUp() {
         </div>
 
         {/* 原上游代码: <SignUpForm redirectTo={redirect} /> 与无条件的 TermsFooter */}
-        <OidcEntryGate status={status} entry={oidcEntry} redirectTo={redirect}>
+        <OidcEntryGate
+          status={status}
+          entry={oidcEntry}
+          signup
+          redirectTo={redirect}
+        >
           <SignUpForm redirectTo={redirect} />
         </OidcEntryGate>
 

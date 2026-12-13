@@ -39,7 +39,12 @@ function OAuthComponent() {
           AuthOperationError.from(error, i18next.t('OAuth failed'))
         )
       }
-      navigate({ to: '/sign-in', replace: true })
+      // 原上游代码: navigate({ to: '/sign-in', replace: true })
+      navigate({
+        to: '/sign-in',
+        search: { login_failed: true },
+        replace: true,
+      }) // -- LLM Hub：失败后不再自动跳转 OIDC
     })()
   }, [navigate, search])
 

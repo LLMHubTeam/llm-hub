@@ -18,8 +18,9 @@ export function SignIn() {
   const { redirect } = useSearch({ from: '/(auth)/sign-in' })
   const { status } = useStatus()
   // [LLM Hub BEGIN: 仅 OIDC 注册与登录] -- LLM Hub
-  // When OIDC is the only method, the provider's page owns registration and
-  // the legal terms, so the sign-up link and the terms footer are not shown.
+  // When OIDC is the only method, the page goes straight to the provider,
+  // whose page owns registration and the legal terms, so the sign-up link
+  // and the terms footer are not shown.
   const oidcEntry = getOidcEntry(status, 'sign-in', window.location.search)
   // [LLM Hub END: 仅 OIDC 注册与登录] -- LLM Hub
 

@@ -16,11 +16,18 @@ describe('getOidcEntry', () => {
     window.localStorage.clear()
   })
 
-  it('marks the site OIDC only when password registration is off and OIDC is the only provider', () => {
+  it('marks the site OIDC only and starts the redirect when password registration is off and OIDC is the only provider', () => {
     expect(getOidcEntry(oidcOnlyStatus, 'sign-in', '')).toEqual({
       oidcOnly: true,
-      autoStart: false,
+      autoStart: true,
+      loginFailed: false,
     })
+  })
+
+  it('does not redirect again after a failed sign-in', () => {
+    expect(
+      getOidcEntry(oidcOnlyStatus, 'sign-in', '?login_failed=true')
+    ).toEqual({ oidcOnly: true, autoStart: false, loginFailed: true })
   })
 
   it('reads password registration from the nested status data', () => {
@@ -50,20 +57,25 @@ describe('getOidcEntry', () => {
   ])('is not OIDC only when %s', (_name, override) => {
     const status = { ...oidcOnlyStatus, ...override } as SystemStatus
 
-    expect(getOidcEntry(status, 'sign-in', '').oidcOnly).toBe(false)
+    expect(getOidcEntry(status, 'sign-in', '')).toEqual({
+      oidcOnly: false,
+      autoStart: false,
+      loginFailed: false,
+    })
   })
 
   it('returns no OIDC entry before the status loads', () => {
     expect(getOidcEntry(null, 'sign-in', '?auto_oidc=true')).toEqual({
       oidcOnly: false,
       autoStart: false,
+      loginFailed: false,
     })
   })
 
-  it('shows the full sign-in form when password_login=true is requested', () => {
+  it('shows the full sign-in form without redirecting when password_login=true is requested', () => {
     expect(
-      getOidcEntry(oidcOnlyStatus, 'sign-in', '?password_login=true').oidcOnly
-    ).toBe(false)
+      getOidcEntry(oidcOnlyStatus, 'sign-in', '?password_login=true')
+    ).toEqual({ oidcOnly: false, autoStart: false, loginFailed: false })
   })
 
   it('ignores password_login=true on the sign-up page', () => {
@@ -72,17 +84,27 @@ describe('getOidcEntry', () => {
     ).toBe(true)
   })
 
-  it('starts the redirect only when auto_oidc=true is requested', () => {
-    expect(getOidcEntry(oidcOnlyStatus, 'sign-up', '?auto_oidc=true')).toEqual({
-      oidcOnly: true,
+  it('starts the redirect outside OIDC-only mode when auto_oidc=true is requested', () => {
+    const status = {
+      ...oidcOnlyStatus,
+      password_register_enabled: true,
+    } as SystemStatus
+
+    expect(getOidcEntry(status, 'sign-up', '?auto_oidc=true')).toEqual({
+      oidcOnly: false,
       autoStart: true,
+      loginFailed: false,
     })
   })
 
   it('honours the stored auto redirect preference on the sign-in page only', () => {
+    const status = {
+      ...oidcOnlyStatus,
+      password_register_enabled: true,
+    } as SystemStatus
     window.localStorage.setItem('auto_oidc_redirect', 'true')
 
-    expect(getOidcEntry(oidcOnlyStatus, 'sign-in', '').autoStart).toBe(true)
-    expect(getOidcEntry(oidcOnlyStatus, 'sign-up', '').autoStart).toBe(false)
+    expect(getOidcEntry(status, 'sign-in', '').autoStart).toBe(true)
+    expect(getOidcEntry(status, 'sign-up', '').autoStart).toBe(false)
   })
 })

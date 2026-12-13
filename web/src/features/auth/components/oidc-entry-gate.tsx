@@ -11,29 +11,37 @@ import { OAuthProviders } from './oauth-providers'
 type OidcEntryGateProps = {
   status: SystemStatus | null
   entry: OidcEntry
+  /** Open the provider's registration page instead of its login page. */
+  signup?: boolean
   redirectTo?: string
   /** The page's own form, shown when the site is not OIDC only. */
   children: ReactNode
 }
 
 /**
- * Shows the OIDC redirect progress when it was requested, the single OIDC
- * button when OIDC is the only sign-in method, and the page's form otherwise.
- * A failed redirect falls back to the button or the form.
+ * Starts the OIDC redirect when the entry asks for it and shows its progress.
+ * Otherwise shows the single OIDC button when OIDC is the only sign-in
+ * method, or the page's form. A redirect that fails to start falls back to
+ * the button or the form, and a failed sign-in shows a notice above the
+ * button, which retries.
  */
 export function OidcEntryGate(props: OidcEntryGateProps) {
   const { t } = useTranslation()
-  const { handleOIDCLogin } = useOAuthLogin(props.status, props.redirectTo)
+  const { handleOIDCLogin, handleOIDCSignup } = useOAuthLogin(
+    props.status,
+    props.redirectTo
+  )
+  const startOIDC = props.signup ? handleOIDCSignup : handleOIDCLogin
   const [autoStartFailed, setAutoStartFailed] = useState(false)
   const autoStarted = useRef(false)
 
   useEffect(() => {
     if (!props.entry.autoStart || autoStarted.current) return
     autoStarted.current = true
-    void handleOIDCLogin().then((redirected) => {
+    void startOIDC().then((redirected) => {
       if (!redirected) setAutoStartFailed(true)
     })
-  }, [props.entry.autoStart, handleOIDCLogin])
+  }, [props.entry.autoStart, startOIDC])
 
   if (props.entry.autoStart && !autoStartFailed) {
     return (
@@ -54,11 +62,18 @@ export function OidcEntryGate(props: OidcEntryGateProps) {
 
   if (props.entry.oidcOnly) {
     return (
-      <OAuthProviders
-        status={props.status}
-        redirectTo={props.redirectTo}
-        showDivider={false}
-      />
+      <div className='space-y-4'>
+        {props.entry.loginFailed && (
+          <p role='alert' className='text-destructive text-sm'>
+            {t('Sign-in did not complete. Please try again.')}
+          </p>
+        )}
+        <OAuthProviders
+          status={props.status}
+          redirectTo={props.redirectTo}
+          showDivider={false}
+        />
+      </div>
     )
   }
 

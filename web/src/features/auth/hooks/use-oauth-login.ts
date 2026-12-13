@@ -135,39 +135,49 @@ export function useOAuthLogin(
     }
   }
   */
-  const handleOIDCLogin = useCallback(async (): Promise<boolean> => {
-    if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) {
-      return false
-    }
-
-    setIsLoading(true)
-    try {
-      // Best-effort session reset: clear local tokens regardless of server response
-      // so unauthenticated users (auto-redirect path) are not blocked by 401
-      try {
-        await logout()
-      } catch {
-        // ignore
+  // signup opens Casdoor's registration page: Casdoor serves the same
+  // authorization request at /signup/oauth/authorize and returns to the
+  // callback after the account is created. Other providers keep the login URL.
+  const startOIDC = useCallback(
+    async (signup: boolean): Promise<boolean> => {
+      if (!status?.oidc_authorization_endpoint || !status?.oidc_client_id) {
+        return false
       }
-      clearAuthentication()
 
-      const state = await createOAuthFlow('oidc', 'login')
-      rememberOAuthLoginRedirect(state, redirectTo)
+      setIsLoading(true)
+      try {
+        // Best-effort session reset: clear local tokens regardless of server response
+        // so unauthenticated users (auto-redirect path) are not blocked by 401
+        try {
+          await logout()
+        } catch {
+          // ignore
+        }
+        clearAuthentication()
 
-      const url = buildOIDCOAuthUrl(
-        status.oidc_authorization_endpoint,
-        status.oidc_client_id,
-        state
-      )
-      window.open(url, '_self')
-      return true
-    } catch {
-      toast.error(t('Failed to start OIDC login'))
-      return false
-    } finally {
-      setIsLoading(false)
-    }
-  }, [status, redirectTo, t])
+        const state = await createOAuthFlow('oidc', 'login')
+        rememberOAuthLoginRedirect(state, redirectTo)
+
+        const endpoint = signup
+          ? status.oidc_authorization_endpoint.replace(
+              /\/login\/oauth\/authorize$/,
+              '/signup/oauth/authorize'
+            )
+          : status.oidc_authorization_endpoint
+        const url = buildOIDCOAuthUrl(endpoint, status.oidc_client_id, state)
+        window.open(url, '_self')
+        return true
+      } catch {
+        toast.error(t('Failed to start OIDC login'))
+        return false
+      } finally {
+        setIsLoading(false)
+      }
+    },
+    [status, redirectTo, t]
+  )
+  const handleOIDCLogin = useCallback(() => startOIDC(false), [startOIDC])
+  const handleOIDCSignup = useCallback(() => startOIDC(true), [startOIDC])
   // [LLM Hub END: 优化 OIDC 登出 401 容错与回调返回] -- LLM Hub
 
   const handleLinuxDOLogin = async () => {
@@ -254,6 +264,7 @@ export function useOAuthLogin(
     handleGitHubLogin,
     handleDiscordLogin,
     handleOIDCLogin,
+    handleOIDCSignup, // -- LLM Hub
     handleLinuxDOLogin,
     handleTelegramLogin,
     handleCustomOAuthLogin,
