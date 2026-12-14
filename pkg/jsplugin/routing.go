@@ -158,16 +158,6 @@ func (g *RoutingGeneration) GetByModel(model string) (*LoadedPlugin, bool) {
 	return plugin, ok
 }
 
-// GetUsageSchemaForModel returns the resolved usage schema for model.
-func (g *RoutingGeneration) GetUsageSchemaForModel(model string) map[string]UsageFieldSchema {
-	plugin, ok := g.GetByModel(model)
-	if !ok {
-		return nil
-	}
-	schema, _ := plugin.Meta.UsageForModel(model)
-	return schema
-}
-
 // PluginsByModel returns all plugins declaring model, in ascending key order.
 func (g *RoutingGeneration) PluginsByModel(model string) []*LoadedPlugin {
 	if g == nil {

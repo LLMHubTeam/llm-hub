@@ -547,3 +547,67 @@ func TestPasswordResetUsesStoredEmailAndSingleUseToken(t *testing.T) {
 	ResetPassword(ctx)
 	assert.Contains(t, resp.Body.String(), `"success":false`)
 }
+
+// [LLM Hub BEGIN: Casdoor 账号不能通过邮件重置密码] -- LLM Hub
+func TestPasswordResetSkipsCasdoorManagedAccounts(t *testing.T) {
+	require.NoError(t, i18n.Init())
+	db := setupManageUserTestDB(t)
+	oidc := system_setting.GetOIDCSettings()
+	previousOIDC, previousLogin := *oidc, common.PasswordLoginEnabled
+	oidc.Enabled, oidc.CasdoorURL = true, "https://auth.example.com"
+	common.PasswordLoginEnabled = true
+	const casdoorEmail, localEmail = "casdoor@example.org", "local@example.org"
+	t.Cleanup(func() {
+		*oidc = previousOIDC
+		common.PasswordLoginEnabled = previousLogin
+		common.DeleteKey(casdoorEmail, common.PasswordResetPurpose)
+		common.DeleteKey(localEmail, common.PasswordResetPurpose)
+	})
+	originalHash, err := common.HashAccountPassword("OriginalPass123!")
+	require.NoError(t, err)
+	casdoorUser := model.User{Username: "casdoor-user", Password: originalHash, Email: casdoorEmail, AffCode: "cas1", Status: common.UserStatusEnabled, OidcId: "casdoor-subject"}
+	require.NoError(t, db.Create(&casdoorUser).Error)
+	require.NoError(t, db.Create(&model.User{Username: "local-user", Password: originalHash, Email: localEmail, AffCode: "loc1", Status: common.UserStatusEnabled}).Error)
+
+	configureEmailDelivery(t, map[string]string{"EmailProvider": "resend", "ResendApiKey": "test-key", "ResendFrom": "sender@example.org"})
+	var deliveredTo []string
+	http.DefaultTransport = emailHTTPTransport(func(req *http.Request) (*http.Response, error) {
+		var mail struct{ To []string }
+		if err := common.DecodeJson(req.Body, &mail); err != nil {
+			return nil, err
+		}
+		deliveredTo = append(deliveredTo, mail.To...)
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"id":"sent"}`))}, nil
+	})
+	engine := gin.New()
+	engine.GET("/api/reset_password", SendPasswordResetEmail)
+	engine.POST("/api/user/reset", ResetPassword)
+	request := func(method, path, body string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest(method, path, strings.NewReader(body)))
+		require.NoError(t, WaitForAccountEmails(t.Context()))
+		return rec
+	}
+
+	casdoorResp := request(http.MethodGet, "/api/reset_password?email="+casdoorEmail, "")
+	localResp := request(http.MethodGet, "/api/reset_password?email="+localEmail, "")
+	assert.Equal(t, localResp.Code, casdoorResp.Code)
+	assert.Equal(t, localResp.Body.String(), casdoorResp.Body.String(), "the response must not reveal how the account signs in")
+	assert.Equal(t, []string{localEmail}, deliveredTo, "a Casdoor account must not receive a reset link")
+
+	// A link issued before the account was linked to Casdoor cannot set a local password either.
+	common.RegisterVerificationCodeWithKey(casdoorEmail, "earlier-link", common.PasswordResetPurpose)
+	rec := request(http.MethodPost, "/api/user/reset", `{"email":"`+casdoorEmail+`","token":"earlier-link"}`)
+	assert.Contains(t, rec.Body.String(), `"message_key":"This account's password is managed in Casdoor. Change it in Casdoor."`)
+	var stored model.User
+	require.NoError(t, db.First(&stored, casdoorUser.Id).Error)
+	assert.Equal(t, originalHash, stored.Password)
+	assert.False(t, common.VerifyCodeWithKey(casdoorEmail, "earlier-link", common.PasswordResetPurpose), "the link is spent")
+
+	// Without a Casdoor URL the account has nowhere else to change its password.
+	oidc.CasdoorURL = ""
+	request(http.MethodGet, "/api/reset_password?email="+casdoorEmail, "")
+	assert.Equal(t, []string{localEmail, casdoorEmail}, deliveredTo)
+}
+
+// [LLM Hub END: Casdoor 账号不能通过邮件重置密码] -- LLM Hub

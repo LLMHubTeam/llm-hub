@@ -2,7 +2,7 @@ import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
 // [LLM Hub BEGIN: 充值表单导入 useCallback 钩子] -- LLM Hub
 // 原上游代码:
 // import { useState, useEffect } from 'react'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 // [LLM Hub END: 充值表单导入 useCallback 钩子] -- LLM Hub
 import { useTranslation } from 'react-i18next'
 
@@ -151,18 +151,25 @@ export function RechargeFormCard({
     toDisplayAmount(topupAmount).toString()
   )
 
-  useEffect(() => {
+  // Follow amount or rate changes made outside the field during render
+  // instead of in an effect, which would render the stale text first.
+  const [syncedAmount, setSyncedAmount] = useState({
+    topupAmount,
+    toDisplayAmount,
+  })
+  if (
+    syncedAmount.topupAmount !== topupAmount ||
+    syncedAmount.toDisplayAmount !== toDisplayAmount
+  ) {
+    setSyncedAmount({ topupAmount, toDisplayAmount })
     // Empty string must survive, otherwise the field can never be cleared
-    setLocalAmount((prev) => {
-      if (prev === '' && topupAmount === 0) return prev
-      const currentDisplay = toDisplayAmount(topupAmount)
-      const prevNum = Number.parseFloat(prev)
-      if (!Number.isNaN(prevNum) && Math.abs(prevNum - currentDisplay) < 1e-4) {
-        return prev
-      }
-      return currentDisplay.toString()
-    })
-  }, [topupAmount, toDisplayAmount])
+    const currentDisplay = toDisplayAmount(topupAmount)
+    const typedNum = Number.parseFloat(localAmount)
+    const keepTyped =
+      (localAmount === '' && topupAmount === 0) ||
+      (!Number.isNaN(typedNum) && Math.abs(typedNum - currentDisplay) < 1e-4)
+    if (!keepTyped) setLocalAmount(currentDisplay.toString())
+  }
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)

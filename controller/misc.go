@@ -326,6 +326,14 @@ func deliverPasswordResetEmail(email, lang, requestID string) {
 	if storedEmail == "" || storedEmail != email {
 		return
 	}
+	// [LLM Hub BEGIN: Casdoor 账号不能通过邮件重置密码] -- LLM Hub
+	// A local password set by email would let the account sign in without
+	// Casdoor and its policies. The response stays the same, so it does not
+	// reveal how the account signs in.
+	if service.CasdoorManagesAccount(user) {
+		return
+	}
+	// [LLM Hub END: Casdoor 账号不能通过邮件重置密码] -- LLM Hub
 	common.OptionMapRWMutex.RLock()
 	enabled, serverAddress := common.PasswordLoginEnabled, system_setting.ServerAddress
 	systemName := map[string]any{"SystemName": common.SystemName}
@@ -377,6 +385,15 @@ func ResetPassword(c *gin.Context) {
 		common.ApiErrorT(c, "Password reset link is invalid or has expired")
 		return
 	}
+	// [LLM Hub BEGIN: Casdoor 账号不能通过邮件重置密码] -- LLM Hub
+	// Checked after the link is redeemed, so only the mailbox owner learns that
+	// Casdoor manages the account. Covers links issued before the account was
+	// linked to Casdoor.
+	if user, err := model.GetUniqueUserByEmail(req.Email); err == nil && service.CasdoorManagesAccount(user) {
+		common.ApiErrorT(c, "This account's password is managed in Casdoor. Change it in Casdoor.")
+		return
+	}
+	// [LLM Hub END: Casdoor 账号不能通过邮件重置密码] -- LLM Hub
 	password := common.GenerateVerificationCode(12)
 	err = model.ResetUserPasswordByEmail(req.Email, password)
 	if err != nil {
