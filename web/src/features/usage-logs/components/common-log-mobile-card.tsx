@@ -52,7 +52,7 @@ export function CommonLogMobileCard<TData>(props: {
   const displayable = isDisplayableLogType(log.type)
   const timing = isTimingLogType(log.type)
   const model = formatModelName(log)
-  const config = getLogTypeConfig(log.type)
+  const config = getLogTypeConfig(log.type, other)
   const group = log.group || other?.group || ''
   // [LLM Hub BEGIN: 移动端隐藏冗余分组倍率标签] -- LLM Hub
   // 原上游代码:

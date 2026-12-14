@@ -13,6 +13,7 @@ import {
   PasswordStrength,
 } from '@/components/password-strength'
 import { Turnstile } from '@/components/turnstile'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -41,15 +42,18 @@ import { AuthOperationError } from '@/lib/secure-verification'
 import { createServerError } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
+// [LLM Hub BEGIN: 注册表单透传登录后跳转地址] -- LLM Hub
 interface SignUpFormProps extends React.HTMLAttributes<HTMLFormElement> {
   redirectTo?: string
 }
+// [LLM Hub END: 注册表单透传登录后跳转地址] -- LLM Hub
 
 export function SignUpForm({
   className,
-  redirectTo,
+  redirectTo, // -- LLM Hub
   ...props
 }: SignUpFormProps) {
+  // 原上游代码: }: React.HTMLAttributes<HTMLFormElement>) {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [verificationCode, setVerificationCode] = useState('')
@@ -57,16 +61,15 @@ export function SignUpForm({
   const [wechatCode, setWeChatCode] = useState('')
   const [isWeChatDialogOpen, setIsWeChatDialogOpen] = useState(false)
   const [isWeChatSubmitting, setIsWeChatSubmitting] = useState(false)
-  const [turnstileWidgetKey, setTurnstileWidgetKey] = useState(0)
   const legalConsentErrorMessage = t('Please agree to the legal terms first')
 
   const { status } = useStatus()
   const {
     isTurnstileEnabled,
-    turnstileSiteKey,
-    turnstileToken,
-    setTurnstileToken,
-    validateTurnstile,
+    turnstileReady,
+    turnstileWidgetKey,
+    turnstileProps,
+    consumeTurnstileToken,
   } = useTurnstile()
   const { redirectToLogin, handleLoginResult } = useAuthRedirect()
   const {
@@ -74,10 +77,7 @@ export function SignUpForm({
     secondsLeft,
     isActive,
     sendCode,
-  } = useEmailVerification({
-    turnstileToken,
-    validateTurnstile,
-  })
+  } = useEmailVerification(consumeTurnstileToken)
 
   const form = useForm<z.infer<typeof registerFormSchema>>({
     resolver: zodResolver(registerFormSchema),
@@ -95,7 +95,14 @@ export function SignUpForm({
   })
 
   const emailValue = form.watch('email')
-  const emailVerificationRequired = !!status?.email_verification
+  const registrationEnabled =
+    status?.register_enabled ?? status?.data?.register_enabled ?? true
+  const passwordRegisterEnabled =
+    status?.password_register_enabled ??
+    status?.data?.password_register_enabled ??
+    true
+  const emailVerificationRequired =
+    status?.email_verification ?? status?.data?.email_verification ?? false
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
   const requiresLegalConsent = hasUserAgreement || hasPrivacyPolicy
@@ -103,12 +110,7 @@ export function SignUpForm({
     status?.oauth_register_enabled ??
     status?.data?.oauth_register_enabled ??
     true
-  const passwordRegisterEnabled =
-    (status?.password_register_enabled ??
-      status?.data?.password_register_enabled ??
-      true) !== false
   const hasWeChatLogin = Boolean(status?.wechat_login)
-  const turnstileReady = !isTurnstileEnabled || Boolean(turnstileToken)
 
   const wechatQrCodeUrl = useMemo(() => {
     return (
@@ -140,6 +142,14 @@ export function SignUpForm({
   }, [])
 
   async function onSubmit(data: z.infer<typeof registerFormSchema>) {
+    if (
+      !registrationEnabled ||
+      !passwordRegisterEnabled ||
+      isSendingCode ||
+      isLoading
+    ) {
+      return
+    }
     if (requiresLegalConsent && !agreedToLegal) {
       toast.error(legalConsentErrorMessage)
       return
@@ -157,7 +167,8 @@ export function SignUpForm({
       }
     }
 
-    if (!validateTurnstile()) return
+    const turnstileToken = consumeTurnstileToken()
+    if (turnstileToken === null) return
 
     setIsLoading(true)
     try {
@@ -182,13 +193,6 @@ export function SignUpForm({
       )
     } finally {
       setIsLoading(false)
-    }
-  }
-
-  async function handleSendVerificationCode() {
-    if (await sendCode(emailValue || '')) {
-      setTurnstileToken('')
-      setTurnstileWidgetKey((current) => current + 1)
     }
   }
 
@@ -235,6 +239,16 @@ export function SignUpForm({
     }
   }
 
+  if (!registrationEnabled) {
+    return (
+      <Alert>
+        <AlertDescription>
+          {t('New user registration has been disabled by administrator')}
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
   let verificationCodeAction: ReactNode = t('Send code')
   if (isActive) {
     verificationCodeAction = t('Resend ({{seconds}}s)', {
@@ -244,6 +258,144 @@ export function SignUpForm({
     verificationCodeAction = <Loader2 className='h-4 w-4 animate-spin' />
   }
 
+  let passwordFields: ReactNode
+  if (passwordRegisterEnabled) {
+    passwordFields = (
+      <>
+        {/* Username Field */}
+        <FormField
+          control={form.control}
+          name='username'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Username')}</FormLabel>
+              <FormControl>
+                <Input placeholder={t('Enter your username')} {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Password Field */}
+        <FormField
+          control={form.control}
+          name='password'
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Password')}</FormLabel>
+              <FormControl describedBy='sign-up-password-strength'>
+                <PasswordInput
+                  placeholder={t('Enter password (8–128 characters)')}
+                  autoComplete='new-password'
+                  {...field}
+                />
+              </FormControl>
+              <PasswordStrength
+                id='sign-up-password-strength'
+                value={passwordValue}
+              />
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Confirm Password Field */}
+        <FormField
+          control={form.control}
+          name='confirmPassword'
+          render={({ field, fieldState }) => (
+            <FormItem>
+              <FormLabel>{t('Confirm password')}</FormLabel>
+              <FormControl describedBy='sign-up-password-confirmation-status'>
+                <PasswordInput
+                  placeholder={t('Confirm password')}
+                  autoComplete='new-password'
+                  {...field}
+                />
+              </FormControl>
+              <PasswordConfirmationStatus
+                id='sign-up-password-confirmation-status'
+                password={passwordValue}
+                confirmation={confirmationValue}
+                hasFieldError={!!fieldState.error}
+              />
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {/* Email Verification Section */}
+        {emailVerificationRequired && (
+          <>
+            {/* Email Field */}
+            <FormField
+              control={form.control}
+              name='email'
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t('Email (required for verification)')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder={t('name@example.com')}
+                      type='email'
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Verification Code Field */}
+            <div className='flex items-end gap-2'>
+              <div className='flex-1'>
+                <Input
+                  placeholder={t('Verification code')}
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value)}
+                />
+              </div>
+              <Button
+                variant='outline'
+                type='button'
+                disabled={
+                  isLoading ||
+                  isSendingCode ||
+                  isActive ||
+                  !emailValue ||
+                  !turnstileReady
+                }
+                onClick={() => void sendCode(emailValue || '')}
+              >
+                {verificationCodeAction}
+              </Button>
+            </div>
+          </>
+        )}
+
+        {/* Turnstile */}
+        {isTurnstileEnabled && (
+          <div className='mt-2'>
+            <Turnstile key={turnstileWidgetKey} {...turnstileProps} />
+          </div>
+        )}
+      </>
+    )
+  } else {
+    passwordFields = (
+      <Alert>
+        <AlertDescription>
+          {t(
+            'Password registration has been disabled by administrator, please use third-party account verification'
+          )}
+        </AlertDescription>
+      </Alert>
+    )
+  }
+
   return (
     <Form {...form}>
       <form
@@ -251,135 +403,7 @@ export function SignUpForm({
         className={cn('grid gap-4', className)}
         {...props}
       >
-        {passwordRegisterEnabled && (
-          <>
-            {/* Username Field */}
-            <FormField
-              control={form.control}
-              name='username'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Username')}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t('Enter your username')} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Password Field */}
-            <FormField
-              control={form.control}
-              name='password'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('Password')}</FormLabel>
-                  <FormControl describedBy='sign-up-password-strength'>
-                    <PasswordInput
-                      placeholder={t('Enter password (8–128 characters)')}
-                      autoComplete='new-password'
-                      {...field}
-                    />
-                  </FormControl>
-                  <PasswordStrength
-                    id='sign-up-password-strength'
-                    value={passwordValue}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Confirm Password Field */}
-            <FormField
-              control={form.control}
-              name='confirmPassword'
-              render={({ field, fieldState }) => (
-                <FormItem>
-                  <FormLabel>{t('Confirm password')}</FormLabel>
-                  <FormControl describedBy='sign-up-password-confirmation-status'>
-                    <PasswordInput
-                      placeholder={t('Confirm password')}
-                      autoComplete='new-password'
-                      {...field}
-                    />
-                  </FormControl>
-                  <PasswordConfirmationStatus
-                    id='sign-up-password-confirmation-status'
-                    password={passwordValue}
-                    confirmation={confirmationValue}
-                    hasFieldError={!!fieldState.error}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {/* Email Verification Section */}
-            {emailVerificationRequired && (
-              <>
-                {/* Email Field */}
-                <FormField
-                  control={form.control}
-                  name='email'
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        {t('Email (required for verification)')}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder={t('name@example.com')}
-                          type='email'
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Verification Code Field */}
-                <div className='flex items-end gap-2'>
-                  <div className='flex-1'>
-                    <Input
-                      placeholder={t('Verification code')}
-                      value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    variant='outline'
-                    type='button'
-                    disabled={
-                      isLoading ||
-                      isSendingCode ||
-                      isActive ||
-                      !emailValue ||
-                      !turnstileReady
-                    }
-                    onClick={handleSendVerificationCode}
-                  >
-                    {verificationCodeAction}
-                  </Button>
-                </div>
-              </>
-            )}
-
-            {/* Turnstile */}
-            {isTurnstileEnabled && (
-              <div className='mt-2'>
-                <Turnstile
-                  key={turnstileWidgetKey}
-                  siteKey={turnstileSiteKey}
-                  onVerify={setTurnstileToken}
-                />
-              </div>
-            )}
-          </>
-        )}
-
+        {passwordFields}
         <LegalConsent
           status={status}
           checked={agreedToLegal}
@@ -394,6 +418,7 @@ export function SignUpForm({
             className='mt-2 w-full justify-center gap-2'
             disabled={
               isLoading ||
+              isSendingCode ||
               (requiresLegalConsent && !agreedToLegal) ||
               !turnstileReady
             }
@@ -409,8 +434,11 @@ export function SignUpForm({
             disabled={isLoading || (requiresLegalConsent && !agreedToLegal)}
             onWeChatLogin={hasWeChatLogin ? handleOpenWeChatDialog : undefined}
             isWeChatLoading={isWeChatSubmitting}
+            // [LLM Hub BEGIN: 注册表单透传登录后跳转地址] -- LLM Hub
             redirectTo={redirectTo}
+            // 密码注册关闭时只剩第三方按钮，不显示“或使用以下方式继续”分隔线
             showDivider={passwordRegisterEnabled}
+            // [LLM Hub END: 注册表单透传登录后跳转地址] -- LLM Hub
             className='pt-2'
           />
         )}
