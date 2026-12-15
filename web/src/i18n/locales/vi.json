@@ -7988,6 +7988,10 @@
     "Your app": "Ứng dụng của bạn",
     "all summer": "suốt mùa hè",
     "Example code": "Mã ví dụ",
-    "Sign-in did not complete. Please try again.": "Đăng nhập chưa hoàn tất. Vui lòng thử lại."
+    "Sign-in did not complete. Please try again.": "Đăng nhập chưa hoàn tất. Vui lòng thử lại.",
+    "Models and guides": "Mô hình và hướng dẫn",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "Gọi các mô hình Claude chỉ với một khóa API. Dùng chúng để rà soát thay đổi mã, truy vết lỗi qua nhiều tệp hoặc so sánh hai phiên bản của một tài liệu dài.",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "Gọi các mô hình GPT chỉ với một khóa API qua API tương thích OpenAI. Dùng chúng để xây dựng trợ lý hỗ trợ khách hàng giúp phân loại phiếu yêu cầu, trích xuất thông tin đơn hàng và soạn thảo phản hồi.",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "Gọi các mô hình Gemini chỉ với một khóa API. Gửi hình ảnh cùng văn bản để đọc biểu đồ, trích xuất trường thông tin từ hóa đơn hoặc trả lời câu hỏi về ảnh chụp màn hình."
   }
 }

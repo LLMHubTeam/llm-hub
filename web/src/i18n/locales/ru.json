@@ -7988,6 +7988,10 @@
     "Your app": "Ваше приложение",
     "all summer": "на всё лето",
     "Example code": "Пример кода",
-    "Sign-in did not complete. Please try again.": "Вход не выполнен. Попробуйте ещё раз."
+    "Sign-in did not complete. Please try again.": "Вход не выполнен. Попробуйте ещё раз.",
+    "Models and guides": "Модели и руководства",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "Вызывайте модели Claude с одним ключом API. Используйте их для ревью изменений кода, поиска ошибки в нескольких файлах или сравнения двух версий длинного документа.",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "Вызывайте модели GPT с одним ключом API через OpenAI-совместимый API. Используйте их, чтобы создать ассистента поддержки, который классифицирует обращения, извлекает данные заказов и готовит черновики ответов.",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "Вызывайте модели Gemini с одним ключом API. Передавайте им изображения вместе с текстом, чтобы читать графики, извлекать поля из чеков или отвечать на вопросы по скриншотам."
   }
 }

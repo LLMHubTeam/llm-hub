@@ -68,8 +68,11 @@ const (
 
 type page struct {
 	Path string
-	Zh   copyText
-	En   copyText
+	// ModelPrefix marks a model family page: it links the catalog models whose
+	// lowercase names start with this prefix, as the page itself lists them.
+	ModelPrefix string
+	Zh          copyText
+	En          copyText
 }
 
 type siteConfig struct {
@@ -360,8 +363,14 @@ func Render(index []byte, host, path string) ([]byte, error) {
 			nav.AppendChild(linkElement(candidate.Path, label))
 		}
 		main.AppendChild(nav)
-		if canonicalPath == "/" || canonicalPath == "/pricing" {
-			models := listModels(maxLinkedModels)
+		prefix, linked := "", canonicalPath == "/" || canonicalPath == "/pricing"
+		for _, candidate := range config.Pages {
+			if candidate.Path == canonicalPath && candidate.ModelPrefix != "" {
+				prefix, linked = candidate.ModelPrefix, true
+			}
+		}
+		if linked {
+			models := listModels(prefix, maxLinkedModels)
 			if len(models) > 0 {
 				main.AppendChild(textElement("h2", localized(current, "热门模型", "Popular models")))
 				list := metadataElement("ul")
@@ -424,15 +433,21 @@ func modelPath(name string) string {
 	return "/pricing/" + strings.ReplaceAll(url.QueryEscape(name), "+", "%20")
 }
 
-// listModels returns no models while the pricing page is closed to anonymous
-// visitors, because their landing pages are closed with it.
-func listModels(limit int) []Model {
+// listModels returns up to limit models whose lowercase names start with
+// prefix, and none while the pricing page is closed to anonymous visitors,
+// because their landing pages are closed with it.
+func listModels(prefix string, limit int) []Model {
 	if ModelSource == nil || !pageAvailable("/pricing") {
 		return nil
 	}
-	models := ModelSource()
-	if len(models) > limit {
-		models = models[:limit]
+	var models []Model
+	for _, item := range ModelSource() {
+		if len(models) == limit {
+			break
+		}
+		if strings.HasPrefix(strings.ToLower(item.Name), prefix) {
+			models = append(models, item)
+		}
 	}
 	return models
 }
@@ -464,7 +479,7 @@ func Sitemap(host string) string {
 			fmt.Fprintf(&output, `<xhtml:link rel="alternate" hreflang="x-default" href="%s%s"/></url>`, config.Sites["en"].Origin, candidate.Path)
 		}
 		// Model pages carry no alternates: each site lists only its own catalog.
-		for _, item := range listModels(maxSitemapModels) {
+		for _, item := range listModels("", maxSitemapModels) {
 			fmt.Fprintf(&output, "<url><loc>%s%s</loc></url>", current.Origin, html.EscapeString(modelPath(item.Name)))
 		}
 	}
@@ -481,7 +496,7 @@ func URLs() map[string][]string {
 				urls[current.Origin] = append(urls[current.Origin], current.Origin+candidate.Path)
 			}
 		}
-		for _, item := range listModels(maxSitemapModels) {
+		for _, item := range listModels("", maxSitemapModels) {
 			urls[current.Origin] = append(urls[current.Origin], current.Origin+modelPath(item.Name))
 		}
 	}

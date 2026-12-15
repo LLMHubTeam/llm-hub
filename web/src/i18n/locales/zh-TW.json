@@ -7988,6 +7988,10 @@
     "Your app": "你的應用",
     "all summer": "一夏",
     "Example code": "呼叫範例程式碼",
-    "Sign-in did not complete. Please try again.": "登入未完成，請重試。"
+    "Sign-in did not complete. Please try again.": "登入未完成，請重試。",
+    "Models and guides": "模型與串接指南",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "使用一個 API 金鑰即可呼叫 Claude 系列模型，用於審查程式碼變更、跨檔案追蹤錯誤，或比較長篇文件的兩個版本。",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "透過相容 OpenAI 的 API，使用一個 API 金鑰即可呼叫 GPT 系列模型，用於打造客服助理，為工單分類、擷取訂單資訊並草擬回覆。",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "使用一個 API 金鑰即可呼叫 Gemini 系列模型。將圖片和文字一起交給它，即可解讀圖表、擷取收據欄位，或回答與截圖相關的問題。"
   }
 }

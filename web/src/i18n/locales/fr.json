@@ -7988,6 +7988,10 @@
     "Your app": "Votre application",
     "all summer": "tout l'été",
     "Example code": "Code d'exemple",
-    "Sign-in did not complete. Please try again.": "La connexion n'a pas abouti. Veuillez réessayer."
+    "Sign-in did not complete. Please try again.": "La connexion n'a pas abouti. Veuillez réessayer.",
+    "Models and guides": "Modèles et guides",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "Appelez les modèles Claude avec une seule clé API. Utilisez-les pour relire des modifications de code, suivre un bug à travers plusieurs fichiers ou comparer deux versions d'un long document.",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "Appelez les modèles GPT avec une seule clé API via une API compatible OpenAI. Utilisez-les pour créer un assistant de support qui classe les tickets, extrait les informations de commande et rédige des réponses.",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "Appelez les modèles Gemini avec une seule clé API. Transmettez-leur des images et du texte pour lire des graphiques, extraire les champs de reçus ou répondre à des questions sur des captures d'écran."
   }
 }

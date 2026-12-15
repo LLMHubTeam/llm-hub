@@ -5,6 +5,7 @@ import { PublicLayout } from '@/components/layout'
 import { Footer } from '@/components/layout/components/footer'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
+import { ModelLinks } from '@/features/model-families/ModelLinks'
 import { isLikelyHtml } from '@/lib/content-format'
 
 // [LLM Hub BEGIN: 官网首页改版（yunxiu 设计稿）] -- LLM Hub
@@ -120,6 +121,9 @@ export function Home() {
       {/* <CTA isAuthenticated={isAuthenticated} /> */}
       <main>
         <LandingPage />
+        <div className='hl'>
+          <ModelLinks />
+        </div>
       </main>
       {/* [LLM Hub END: 官网首页改版（yunxiu 设计稿）] -- LLM Hub */}
       <Footer />

@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as authRouteRouteImport } from './routes/(auth)/route'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as ClaudeApiRouteImport } from './routes/claude-api'
+import { Route as GeminiApiRouteImport } from './routes/gemini-api'
+import { Route as GptApiRouteImport } from './routes/gpt-api'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as UserAgreementRouteImport } from './routes/user-agreement'
 import { Route as authForgotPasswordRouteImport } from './routes/(auth)/forgot-password'
@@ -86,6 +89,21 @@ const authRouteRoute = authRouteRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaudeApiRoute = ClaudeApiRouteImport.update({
+  id: '/claude-api',
+  path: '/claude-api',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GeminiApiRoute = GeminiApiRouteImport.update({
+  id: '/gemini-api',
+  path: '/gemini-api',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GptApiRoute = GptApiRouteImport.update({
+  id: '/gpt-api',
+  path: '/gpt-api',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -438,6 +456,9 @@ const AuthenticatedOauthPluginKeyCallbackRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/claude-api': typeof ClaudeApiRoute
+  '/gemini-api': typeof GeminiApiRoute
+  '/gpt-api': typeof GptApiRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
   '/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
@@ -503,6 +524,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/claude-api': typeof ClaudeApiRoute
+  '/gemini-api': typeof GeminiApiRoute
+  '/gpt-api': typeof GptApiRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
   '/forgot-password': typeof authForgotPasswordRoute
@@ -570,6 +594,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/(auth)': typeof authRouteRouteWithChildren
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/claude-api': typeof ClaudeApiRoute
+  '/gemini-api': typeof GeminiApiRoute
+  '/gpt-api': typeof GptApiRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/user-agreement': typeof UserAgreementRoute
   '/_authenticated/system-settings': typeof AuthenticatedSystemSettingsRouteRouteWithChildren
@@ -637,6 +664,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/claude-api'
+    | '/gemini-api'
+    | '/gpt-api'
     | '/privacy-policy'
     | '/user-agreement'
     | '/system-settings'
@@ -702,6 +732,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/claude-api'
+    | '/gemini-api'
+    | '/gpt-api'
     | '/privacy-policy'
     | '/user-agreement'
     | '/forgot-password'
@@ -768,6 +801,9 @@ export interface FileRouteTypes {
     | '/'
     | '/(auth)'
     | '/_authenticated'
+    | '/claude-api'
+    | '/gemini-api'
+    | '/gpt-api'
     | '/privacy-policy'
     | '/user-agreement'
     | '/_authenticated/system-settings'
@@ -836,6 +872,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   authRouteRoute: typeof authRouteRouteWithChildren
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  ClaudeApiRoute: typeof ClaudeApiRoute
+  GeminiApiRoute: typeof GeminiApiRoute
+  GptApiRoute: typeof GptApiRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   UserAgreementRoute: typeof UserAgreementRoute
   errors401Route: typeof errors401Route
@@ -872,6 +911,27 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claude-api': {
+      id: '/claude-api'
+      path: '/claude-api'
+      fullPath: '/claude-api'
+      preLoaderRoute: typeof ClaudeApiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gemini-api': {
+      id: '/gemini-api'
+      path: '/gemini-api'
+      fullPath: '/gemini-api'
+      preLoaderRoute: typeof GeminiApiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/gpt-api': {
+      id: '/gpt-api'
+      path: '/gpt-api'
+      fullPath: '/gpt-api'
+      preLoaderRoute: typeof GptApiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -1465,6 +1525,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   authRouteRoute: authRouteRouteWithChildren,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  ClaudeApiRoute: ClaudeApiRoute,
+  GeminiApiRoute: GeminiApiRoute,
+  GptApiRoute: GptApiRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   UserAgreementRoute: UserAgreementRoute,
   errors401Route: errors401Route,

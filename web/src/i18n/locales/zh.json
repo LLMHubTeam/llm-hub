@@ -7988,6 +7988,10 @@
     "Your app": "你的应用",
     "all summer": "一夏",
     "Example code": "调用示例代码",
-    "Sign-in did not complete. Please try again.": "登录未完成，请重试。"
+    "Sign-in did not complete. Please try again.": "登录未完成，请重试。",
+    "Models and guides": "模型与接入指南",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "Claude API 中转服务，国内直连，一个 API Key 即可调用 Claude 系列模型。适合审查代码改动、跨文件追踪故障，或对比两版长文档。",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "GPT API 中转服务，国内直连，兼容 OpenAI 接口，一个 API Key 即可调用 GPT 系列模型。适合搭建客服助手，为工单分类、提取订单信息并起草回复。",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "Gemini API 中转服务，国内直连，一个 API Key 即可调用 Gemini 系列模型。适合解读图表趋势、提取票据字段，或根据界面截图回答操作问题。"
   }
 }

@@ -7988,6 +7988,10 @@
     "Your app": "Your app",
     "all summer": "all summer",
     "Example code": "Example code",
-    "Sign-in did not complete. Please try again.": "Sign-in did not complete. Please try again."
+    "Sign-in did not complete. Please try again.": "Sign-in did not complete. Please try again.",
+    "Models and guides": "Models and guides",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots."
   }
 }

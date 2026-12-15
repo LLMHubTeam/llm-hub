@@ -69,6 +69,12 @@ func TestPublicWebsiteSEO(t *testing.T) {
 		{"English homepage", "api.omninodetech.com", "/", "AI API Gateway", "https://api.omninodetech.com/", "en", true},
 		{"Chinese pricing", "llmhub.com.cn", "/pricing/?vendor=OpenAI", "API 价格表", "https://www.llmhub.com.cn/pricing", "zh-CN", true},
 		{"English pricing", "api.omninodetech.com", "/pricing", "AI Model API Pricing", "https://api.omninodetech.com/pricing", "en", true},
+		{"zh /claude-api", "www.llmhub.com.cn", "/claude-api", "Claude API 中转与价格", "https://www.llmhub.com.cn/claude-api", "zh-CN", true},
+		{"en /claude-api", "api.omninodetech.com", "/claude-api", "Claude API Pricing & Access", "https://api.omninodetech.com/claude-api", "en", true},
+		{"zh /gpt-api", "www.llmhub.com.cn", "/gpt-api", "GPT API 中转与价格", "https://www.llmhub.com.cn/gpt-api", "zh-CN", true},
+		{"en /gpt-api", "api.omninodetech.com", "/gpt-api", "GPT API Pricing & Access", "https://api.omninodetech.com/gpt-api", "en", true},
+		{"zh /gemini-api", "www.llmhub.com.cn", "/gemini-api", "Gemini API 中转与价格", "https://www.llmhub.com.cn/gemini-api", "zh-CN", true},
+		{"en /gemini-api", "api.omninodetech.com", "/gemini-api", "Gemini API Pricing & Access", "https://api.omninodetech.com/gemini-api", "en", true},
 		{"Encoded model", "api.omninodetech.com", "/pricing/openai%2Fgpt-4o?group=default", "openai/gpt-4o API", "https://api.omninodetech.com/pricing/openai%2Fgpt-4o", "en", true},
 		{"HTML characters in model", "api.omninodetech.com", "/pricing/%3C%2Fscript%3E%3Cscript%3Ealert(1)%3C%2Fscript%3E", "</script><script>alert(1)</script> API", "https://api.omninodetech.com/pricing/%3C%2Fscript%3E%3Cscript%3Ealert%281%29%3C%2Fscript%3E", "en", true},
 		{"Unlisted model", "api.omninodetech.com", "/pricing/not-in-catalog", "OmniNode Tech", "", "en", false},
@@ -169,10 +175,20 @@ func TestPublicWebsiteSEO(t *testing.T) {
 				assert.Contains(t, response.Body.String(), "https://"+host+"/")
 				assert.NotContains(t, response.Body.String(), "https://www.omninodetech.com/")
 				if path == "/sitemap.xml" {
-					assert.Equal(t, 8, strings.Count(response.Body.String(), "<loc>"), "six static pages and two catalog models")
+					assert.Equal(t, 11, strings.Count(response.Body.String(), "<loc>"), "nine static pages and two catalog models")
 					assert.Contains(t, response.Body.String(), "/pricing/openai%2Fgpt-4o")
-					assert.Equal(t, 6*3, strings.Count(response.Body.String(), "hreflang="), "only static pages name the other site")
+					assert.Equal(t, 9*3, strings.Count(response.Body.String(), "hreflang="), "only static pages name the other site")
 					assert.NotContains(t, response.Body.String(), "/dashboard")
+					origin := "https://" + host
+					urls := seo.URLs()[origin]
+					for _, path := range []string{"/claude-api", "/gpt-api", "/gemini-api"} {
+						assert.Contains(t, response.Body.String(), "<loc>"+origin+path+"</loc>")
+						assert.Contains(t, urls, origin+path)
+					}
+					for _, path := range []string{"/guides/claude-code", "/guides/codex"} {
+						assert.NotContains(t, response.Body.String(), origin+path)
+						assert.NotContains(t, urls, origin+path)
+					}
 				}
 			}
 		})
@@ -235,7 +251,7 @@ func TestPublicWebsiteSEOClosedPages(t *testing.T) {
 			} else {
 				assert.Equal(t, "noindex, follow", robots)
 			}
-			assert.Equal(t, []string{"/", "/privacy-policy", "/user-agreement"}, openPages)
+			assert.Equal(t, []string{"/", "/claude-api", "/gpt-api", "/gemini-api", "/privacy-policy", "/user-agreement"}, openPages)
 		})
 	}
 
@@ -243,9 +259,49 @@ func TestPublicWebsiteSEOClosedPages(t *testing.T) {
 	engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://www.llmhub.com.cn/sitemap.xml", nil))
 	require.Equal(t, http.StatusOK, response.Code)
 	body := response.Body.String()
-	assert.Equal(t, 3, strings.Count(body, "<loc>"), "only the open static pages")
+	assert.Equal(t, 6, strings.Count(body, "<loc>"), "only the open static pages")
 	for _, closed := range []string{"/pricing", "/rankings", "/about"} {
 		assert.NotContains(t, body, "https://www.llmhub.com.cn"+closed+"<")
+	}
+
+	familyPage := httptest.NewRecorder()
+	engine.ServeHTTP(familyPage, httptest.NewRequest(http.MethodGet, "https://www.llmhub.com.cn/gpt-api", nil))
+	require.Equal(t, http.StatusOK, familyPage.Code)
+	assert.NotContains(t, familyPage.Body.String(), `href="/pricing/`, "model pages close with the pricing page")
+}
+
+// Model family pages link their own models in the initial HTML, so crawlers
+// that skip JavaScript still reach the model pages the family page lists.
+func TestPublicWebsiteSEOModelFamilyLinks(t *testing.T) {
+	setPublicPageContent(t, "", "about us")
+	engine := gin.New()
+	SetWebRouter(engine, WebAssets{IndexPage: []byte(`<!doctype html><html><head></head><body><div id="root"></div></body></html>`)}, func(c *gin.Context) { c.Next() })
+	seo.ModelSource = func() []seo.Model {
+		return []seo.Model{{Name: "claude-sonnet"}, {Name: "GPT-5"}, {Name: "gpt-4o"}, {Name: "chatgpt-4o-latest"}, {Name: "gemini-pro"}}
+	}
+	t.Cleanup(func() { seo.ModelSource = nil })
+
+	for path, want := range map[string][]string{
+		"/claude-api": {"/pricing/claude-sonnet"},
+		"/gpt-api":    {"/pricing/GPT-5", "/pricing/gpt-4o"},
+		"/gemini-api": {"/pricing/gemini-pro"},
+	} {
+		t.Run(path, func(t *testing.T) {
+			response := httptest.NewRecorder()
+			engine.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "https://www.llmhub.com.cn"+path, nil))
+			require.Equal(t, http.StatusOK, response.Code)
+			doc, err := html.Parse(strings.NewReader(response.Body.String()))
+			require.NoError(t, err)
+			var links []string
+			for node := range doc.Descendants() {
+				for _, attr := range node.Attr {
+					if node.Data == "a" && attr.Key == "href" && strings.HasPrefix(attr.Val, "/pricing/") {
+						links = append(links, attr.Val)
+					}
+				}
+			}
+			assert.Equal(t, want, links)
+		})
 	}
 }
 

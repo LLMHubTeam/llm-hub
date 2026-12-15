@@ -7988,6 +7988,10 @@
     "Your app": "あなたのアプリ",
     "all summer": "ひと夏",
     "Example code": "サンプルコード",
-    "Sign-in did not complete. Please try again.": "サインインが完了しませんでした。もう一度お試しください。"
+    "Sign-in did not complete. Please try again.": "サインインが完了しませんでした。もう一度お試しください。",
+    "Models and guides": "モデルとガイド",
+    "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document.": "1 つの APIキーで Claude モデルを呼び出せます。コード変更のレビュー、複数のファイルにまたがるバグの追跡、長文の新旧の版の比較に活用できます。",
+    "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies.": "OpenAI 互換 API を通じて、1 つの APIキーで GPT モデルを呼び出せます。問い合わせの分類、注文情報の抽出、返信の下書きを行うサポートアシスタントを構築できます。",
+    "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots.": "1 つの APIキーで Gemini モデルを呼び出せます。画像とテキストを一緒に渡して、グラフの読み取り、レシートの項目抽出、スクリーンショットに関する質問への回答ができます。"
   }
 }
