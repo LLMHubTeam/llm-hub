@@ -1,0 +1,95 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, renderHook } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { useSidebarData } from '@/hooks/use-sidebar-data'
+import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store'
+
+beforeEach(() => {
+  vi.stubGlobal('localStorage', {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  useAuthStore.getState().auth.reset()
+})
+
+function adminItemUrls(options: {
+  invoiceEnabled: boolean
+  role: number
+  canReadInvoices: boolean
+}): string[] {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  client.setQueryData(['status'], { invoice_enabled: options.invoiceEnabled })
+  useAuthStore.getState().auth.setUser({
+    id: 1,
+    username: 'admin',
+    role: options.role,
+    permissions: {
+      admin_permissions: { invoice: { read: options.canReadInvoices } },
+    },
+  })
+  function Wrapper(props: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={client}>
+        {props.children}
+      </QueryClientProvider>
+    )
+  }
+  const result = renderHook(() => useSidebarData(), { wrapper: Wrapper })
+  const admin = result.result.current.navGroups.find(
+    (group) => group.id === 'admin'
+  )
+  return (admin?.items ?? []).map((item) => String(item.url ?? ''))
+}
+
+describe('invoice review sidebar entry', () => {
+  it('shows for an administrator allowed to read invoices', () => {
+    expect(
+      adminItemUrls({
+        invoiceEnabled: true,
+        role: ROLE.ADMIN,
+        canReadInvoices: true,
+      })
+    ).toContain('/invoices')
+  })
+
+  it('shows for root without an explicit grant', () => {
+    expect(
+      adminItemUrls({
+        invoiceEnabled: true,
+        role: ROLE.SUPER_ADMIN,
+        canReadInvoices: false,
+      })
+    ).toContain('/invoices')
+  })
+
+  it('hides for an administrator without the invoice read permission', () => {
+    expect(
+      adminItemUrls({
+        invoiceEnabled: true,
+        role: ROLE.ADMIN,
+        canReadInvoices: false,
+      })
+    ).not.toContain('/invoices')
+  })
+
+  it('hides while invoicing is turned off', () => {
+    expect(
+      adminItemUrls({
+        invoiceEnabled: false,
+        role: ROLE.ADMIN,
+        canReadInvoices: true,
+      })
+    ).not.toContain('/invoices')
+  })
+})

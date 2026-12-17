@@ -92,6 +92,13 @@ const defaultBillingSettings: BillingSettings = {
   'checkin_setting.enabled': false,
   'checkin_setting.min_quota': 1000,
   'checkin_setting.max_quota': 10000,
+  // [LLM Hub BEGIN: 发票] -- LLM Hub
+  'invoice_setting.enabled': false,
+  'invoice_setting.enabled_at': 0,
+  'invoice_setting.grace_days': 31,
+  'invoice_setting.item_name': '*生产生活服务*技术服务费',
+  'invoice_setting.special_invoice_enabled': true,
+  // [LLM Hub END: 发票] -- LLM Hub
 }
 
 export function BillingSettings() {

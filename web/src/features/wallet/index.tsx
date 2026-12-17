@@ -1,7 +1,10 @@
+import { Link } from '@tanstack/react-router' // -- LLM Hub：发票入口
+import { FileText } from 'lucide-react' // -- LLM Hub：发票入口
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
+import { Button } from '@/components/ui/button' // -- LLM Hub：发票入口
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { getSelf } from '@/lib/api'
@@ -281,6 +284,20 @@ export function Wallet(props: WalletProps) {
     <>
       <SectionPageLayout>
         <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
+        {/* [LLM Hub BEGIN: 发票入口] -- LLM Hub */}
+        {status?.invoice_enabled === true && (
+          <SectionPageLayout.Actions>
+            <Button
+              variant='outline'
+              size='sm'
+              render={<Link to='/wallet/invoices' />}
+            >
+              <FileText className='h-4 w-4' aria-hidden='true' />
+              {t('Invoices')}
+            </Button>
+          </SectionPageLayout.Actions>
+        )}
+        {/* [LLM Hub END: 发票入口] -- LLM Hub */}
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4 sm:gap-5'>
             <WalletStatsCard user={user} loading={userLoading} />

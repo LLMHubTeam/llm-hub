@@ -420,6 +420,24 @@ func UpdateOption(c *gin.Context) {
 			common.ApiError(c, err)
 			return
 		}
+	// [LLM Hub BEGIN: 发票设置校验] -- LLM Hub
+	case operation_setting.InvoiceEnabledAtOptionKey:
+		common.ApiErrorT(c, "The invoice start time is recorded automatically and cannot be changed")
+		return
+	case operation_setting.InvoiceGraceDaysOptionKey:
+		days, convErr := strconv.Atoi(option.Value.(string))
+		if convErr != nil || days < 0 || days > operation_setting.InvoiceMaxGraceDays {
+			common.ApiErrorT(c, "Grace days must be between 0 and 365")
+			return
+		}
+	case operation_setting.InvoiceItemNameOptionKey:
+		itemName := strings.TrimSpace(option.Value.(string))
+		if itemName == "" || len([]rune(itemName)) > operation_setting.InvoiceItemNameMaxRune {
+			common.ApiErrorT(c, "Enter the invoice item name, up to 100 characters")
+			return
+		}
+		option.Value = itemName
+		// [LLM Hub END: 发票设置校验] -- LLM Hub
 	}
 	if model.IsPasskeyDomainOption(option.Key) {
 		change, updateErr := model.UpdatePasskeyDomainOptions(map[string]string{option.Key: option.Value.(string)}, false, "")
@@ -441,6 +459,18 @@ func UpdateOption(c *gin.Context) {
 		}
 		return
 	}
+	// [LLM Hub BEGIN: 发票开始时间] -- LLM Hub
+	// Only orders paid after the feature is first enabled can be invoiced,
+	// so the server records that moment once and never moves it.
+	if option.Key == operation_setting.InvoiceEnabledOptionKey && option.Value == "true" &&
+		operation_setting.GetInvoiceSetting().EnabledAt == 0 {
+		enabledAt := strconv.FormatInt(common.GetTimestamp(), 10)
+		if err := model.UpdateOption(operation_setting.InvoiceEnabledAtOptionKey, enabledAt); err != nil {
+			common.ApiError(c, err)
+			return
+		}
+	}
+	// [LLM Hub END: 发票开始时间] -- LLM Hub
 	// 出于安全考虑只记录被修改的配置项名称，不记录配置值（可能含密钥等敏感信息）。
 	recordManageAudit(c, "option.update", map[string]any{
 		"key": option.Key,

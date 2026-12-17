@@ -122,6 +122,22 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/2fa/stats":                          accessTokenScopeRule("user:read"),
 	"DELETE /api/user/:id/2fa":                         accessTokenScopeRule("user:write"),
 
+	// [LLM Hub BEGIN: 发票] -- LLM Hub
+	// router/api-router.go: /api/invoice. Changes that put company details
+	// or a business license on an invoice need a dashboard session.
+	"GET /api/invoice/overview":           accessTokenScopeRule("wallet:read"),
+	"GET /api/invoice/orders":             accessTokenScopeRule("wallet:read"),
+	"GET /api/invoice/titles":             accessTokenScopeRule("wallet:read"),
+	"POST /api/invoice/titles":            accessTokenSessionRule,
+	"PUT /api/invoice/titles/:id":         accessTokenSessionRule,
+	"DELETE /api/invoice/titles/:id":      accessTokenSessionRule,
+	"GET /api/invoice/titles/:id/license": accessTokenScopeRule("wallet:read"),
+	"POST /api/invoice/":                  accessTokenSessionRule,
+	"GET /api/invoice/self":               accessTokenScopeRule("wallet:read"),
+	"GET /api/invoice/self/:id":           accessTokenScopeRule("wallet:read"),
+	"POST /api/invoice/self/:id/cancel":   accessTokenSessionRule,
+	// [LLM Hub END: 发票] -- LLM Hub
+
 	// router/api-router.go: /api/subscription
 	"GET /api/subscription/plans":                                    accessTokenScopeRule("wallet:read"),
 	"GET /api/subscription/self":                                     accessTokenScopeRule("wallet:read"),
