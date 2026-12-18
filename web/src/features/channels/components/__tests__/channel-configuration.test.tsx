@@ -1393,12 +1393,12 @@ test('quick options show only applicable shortcuts when the provider changes', a
   render(<ConfigurationHarness />)
   await user.click(screen.getByRole('option', { name: 'OpenAI Built-in #1' }))
   let quick = within(screen.getByRole('group', { name: 'Quick options' }))
-  // 原上游代码: expect(quick.getAllByRole('switch')).toHaveLength(5)
-  // -- LLM Hub：上游新增“无输出失败不扣费”开关后未更新此用例
   expect(quick.getAllByRole('switch')).toHaveLength(6)
+  // [LLM Hub BEGIN: no-charge-empty-failure switch] -- LLM Hub
   expect(
     quick.getByRole('switch', { name: "Don't charge failures without output" })
   ).not.toBeChecked()
+  // [LLM Hub END: no-charge-empty-failure switch] -- LLM Hub
   expect(
     quick.queryByRole('switch', { name: 'Force Format' })
   ).not.toBeInTheDocument()
@@ -1416,8 +1416,7 @@ test('quick options show only applicable shortcuts when the provider changes', a
   await user.click(screen.getByRole('button', { name: 'Change provider' }))
   await user.click(screen.getByRole('option', { name: /^DeepSeek / }))
   quick = within(screen.getByRole('group', { name: 'Quick options' }))
-  // 原上游代码: expect(quick.getAllByRole('switch')).toHaveLength(4)
-  expect(quick.getAllByRole('switch')).toHaveLength(5) // -- LLM Hub
+  expect(quick.getAllByRole('switch')).toHaveLength(5)
   expect(
     quick.queryByRole('switch', { name: 'Responses WebSocket' })
   ).not.toBeInTheDocument()
@@ -2990,8 +2989,7 @@ test('on wide screens the quick options move into the header as a compact toggle
   await screen.findByDisplayValue('Existing channel')
   const quick = screen.getByRole('group', { name: 'Quick options' })
   expect(quick.closest('[data-slot="sheet-header"]')).not.toBeNull()
-  // 原上游代码: expect(within(quick).getAllByRole('switch')).toHaveLength(5)
-  expect(within(quick).getAllByRole('switch')).toHaveLength(6) // -- LLM Hub
+  expect(within(quick).getAllByRole('switch')).toHaveLength(6)
   // Second header row: status badge and description on the left, toggles right.
   const statusRow = quick.parentElement
   if (!statusRow) throw new Error('status row missing')

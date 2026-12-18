@@ -889,6 +889,12 @@ export function buildSubmitRequest(ctx) {
   for (const url of images) imageContent.push({ type: "image_url", image_url: { url: url } });
   const metadataContent = Array.isArray(body.content) ? body.content : [];
   body.content = imageContent.concat(metadataContent).filter((item) => item && item.type !== "text");
+  // Explicit media and draft tasks take precedence over a single frame URL.
+  const reference = req.input_reference ?? req.image;
+  if (!body.content.length && reference != null) {
+    if (typeof reference !== "string" || !reference.trim()) throw new Error("input_reference or image must be a non-empty string");
+    body.content.push({ type: "image_url", image_url: { url: reference.trim() }, role: "first_frame" });
+  }
   const hasReference = body.content.length > 0;
   if (trimmed(req.prompt) || !hasReference) body.content.push({ type: "text", text: req.prompt || "" });
   if (Array.isArray(body.content)) body.content = rewriteDraftTaskContent(body.content, ctx.originTasks);
