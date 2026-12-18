@@ -376,9 +376,7 @@ export function NotificationTab({
                     <SettingsSwitchField
                       controlId='invoiceNotify'
                       label={t('Invoice review notifications')}
-                      description={t(
-                        'When a user submits an invoice request or an invoice title for review'
-                      )}
+                      description={t('When a user submits an invoice request')}
                       checked={invoiceNotifyEnabled}
                       onCheckedChange={(checked) =>
                         updateField('invoice_notify_enabled', checked)

@@ -1,11 +1,6 @@
 import type { StatusVariant } from '@/components/status-badge'
 
-import type {
-  InvoiceAdminQuery,
-  InvoiceStatus,
-  InvoiceTitleStatus,
-  InvoiceType,
-} from './types'
+import type { InvoiceAdminQuery, InvoiceStatus, InvoiceType } from './types'
 
 export const INVOICE_QUERY_KEYS = {
   all: ['invoices'] as const,
@@ -19,13 +14,10 @@ export const INVOICE_QUERY_KEYS = {
 
 export const INVOICE_ADMIN_QUERY_KEYS = {
   all: ['invoice-admin'] as const,
-  stats: () => [...INVOICE_ADMIN_QUERY_KEYS.all, 'stats'] as const,
   requests: (query: InvoiceAdminQuery) =>
     [...INVOICE_ADMIN_QUERY_KEYS.all, 'requests', query] as const,
   detail: (id: number) =>
     [...INVOICE_ADMIN_QUERY_KEYS.all, 'detail', id] as const,
-  titles: (query: InvoiceAdminQuery) =>
-    [...INVOICE_ADMIN_QUERY_KEYS.all, 'titles', query] as const,
 }
 
 export const INVOICE_ADMIN_PAGE_SIZE = 20
@@ -53,15 +45,6 @@ export const INVOICE_STATUS_CONFIG: Record<
   rejected: { labelKey: 'Rejected', variant: 'danger' },
   cancelled: { labelKey: 'Cancelled', variant: 'neutral' },
   voided: { labelKey: 'Voided', variant: 'neutral' },
-}
-
-export const INVOICE_TITLE_STATUS_CONFIG: Record<
-  InvoiceTitleStatus,
-  { labelKey: string; variant: StatusVariant }
-> = {
-  pending: { labelKey: 'Under review', variant: 'warning' },
-  verified: { labelKey: 'Verified', variant: 'success' },
-  rejected: { labelKey: 'Rejected', variant: 'danger' },
 }
 
 export const INVOICE_TYPE_LABEL_KEYS: Record<InvoiceType, string> = {

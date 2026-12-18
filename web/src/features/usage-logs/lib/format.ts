@@ -554,9 +554,6 @@ const AUDIT_TEMPLATES: Record<string, string> = {
   'invoice.reject': 'Rejected invoice request {{request_no}}: {{reason}}',
   'invoice.void':
     'Voided invoice {{invoice_number}} of request {{request_no}}: {{reason}}',
-  'invoice.title_verify': 'Verified invoice title {{name}} ({{tax_id}})',
-  'invoice.title_reject':
-    'Rejected invoice title {{name}} ({{tax_id}}) and {{total}} pending requests: {{reason}}',
   // [LLM Hub END: 发票审计]
   // Logs
   'log.clear': 'Cleared historical logs',

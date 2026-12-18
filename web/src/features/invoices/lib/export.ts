@@ -60,7 +60,7 @@ export function buildInvoiceCsvLines(
         invoice.username,
         String(invoice.user_id),
         invoice.user_remark,
-        asText(invoice.invoice_number),
+        asText(invoice.invoice_number ?? ''),
         formatTimestampToDate(invoice.created_at),
         invoice.issued_at ? formatTimestampToDate(invoice.issued_at) : '',
         invoice.reject_reason,

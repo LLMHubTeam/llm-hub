@@ -13,16 +13,12 @@ import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { formatTimestampToDate } from '@/lib/format'
 
-import { getAdminInvoiceTitleLicense } from '../../api'
-import {
-  INVOICE_STATUS_CONFIG,
-  INVOICE_TITLE_STATUS_CONFIG,
-  INVOICE_TYPE_LABEL_KEYS,
-} from '../../constants'
+import { getAdminInvoiceLicense } from '../../api'
+import { INVOICE_STATUS_CONFIG, INVOICE_TYPE_LABEL_KEYS } from '../../constants'
 import { useAdminInvoiceDetail } from '../../hooks/use-invoice-admin'
 import { formatInvoiceAmount, joinInvoiceFields } from '../../lib/format'
 import { openInvoiceLicense } from '../../lib/license'
-import type { AdminInvoice, InvoiceItem, InvoiceTitle } from '../../types'
+import type { AdminInvoice, AdminInvoiceDetail, InvoiceItem } from '../../types'
 
 interface AdminInvoiceDetailDialogProps {
   invoiceId: number | null
@@ -31,8 +27,6 @@ interface AdminInvoiceDetailDialogProps {
   onIssue: (invoice: AdminInvoice) => void
   onReject: (invoice: AdminInvoice) => void
   onVoid: (invoice: AdminInvoice) => void
-  onVerifyTitle: (title: InvoiceTitle) => void
-  onRejectTitle: (title: InvoiceTitle) => void
 }
 
 interface DetailRow {
@@ -40,6 +34,31 @@ interface DetailRow {
   value: ReactNode
   /** Text copied into the tax bureau form; omitted for display-only rows. */
   copy?: string
+}
+
+function BuyerCertificate(props: { invoice: AdminInvoiceDetail }) {
+  const { t } = useTranslation()
+  if (!props.invoice.title) {
+    return (
+      <span className='text-muted-foreground'>
+        {t('Unavailable: the invoice title was changed or deleted')}
+      </span>
+    )
+  }
+  if (props.invoice.title.license_attachment_id === 0) {
+    return <span className='text-muted-foreground'>{t('Not uploaded')}</span>
+  }
+  return (
+    <Button
+      variant='outline'
+      size='sm'
+      onClick={() =>
+        void openInvoiceLicense(() => getAdminInvoiceLicense(props.invoice.id))
+      }
+    >
+      {t('View certificate')}
+    </Button>
+  )
 }
 
 export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
@@ -87,11 +106,6 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
     content = <ErrorState onRetry={() => void detail.refetch()} />
   } else {
     const status = INVOICE_STATUS_CONFIG[invoice.status]
-    const title = invoice.title
-    const titleStatus = title
-      ? INVOICE_TITLE_STATUS_CONFIG[title.verify_status]
-      : undefined
-    const titleVerified = title?.verify_status === 'verified'
     const addressPhone = joinInvoiceFields(
       invoice.buyer_address,
       invoice.buyer_phone
@@ -115,6 +129,10 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
         label: t('Unified social credit code'),
         value: <span className='font-mono'>{invoice.buyer_tax_id}</span>,
         copy: invoice.buyer_tax_id,
+      },
+      {
+        label: t('Certificate'),
+        value: <BuyerCertificate invoice={invoice} />,
       },
       {
         label: t('Address and phone'),
@@ -211,75 +229,6 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
           {renderRows(buyerRows)}
         </section>
 
-        <section
-          className='space-y-2 rounded-lg border p-3'
-          aria-label={t('Invoice title review')}
-        >
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <div className='flex flex-wrap items-center gap-2 text-sm'>
-              <span className='font-medium'>{t('Invoice title review')}</span>
-              {titleStatus && (
-                <StatusBadge
-                  label={t(titleStatus.labelKey)}
-                  variant={titleStatus.variant}
-                  size='sm'
-                />
-              )}
-            </div>
-            {title && (
-              <div className='flex flex-wrap gap-2'>
-                {title.license_attachment_id > 0 && (
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    onClick={() =>
-                      void openInvoiceLicense(() =>
-                        getAdminInvoiceTitleLicense(title.id)
-                      )
-                    }
-                  >
-                    {t('View certificate')}
-                  </Button>
-                )}
-                {props.canManage && title.verify_status === 'pending' && (
-                  <Button size='sm' onClick={() => props.onVerifyTitle(title)}>
-                    {t('Approve title')}
-                  </Button>
-                )}
-                {props.canManage && title.verify_status !== 'rejected' && (
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    className='text-destructive'
-                    onClick={() => props.onRejectTitle(title)}
-                  >
-                    {t('Reject title')}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
-          {!title && (
-            <p className='text-muted-foreground text-sm'>
-              {t('The user deleted this invoice title.')}
-            </p>
-          )}
-          {title && title.license_attachment_id === 0 && (
-            <p className='text-muted-foreground text-sm'>
-              {t(
-                'No certificate was uploaded. Check the name and unified social credit code against public registration records.'
-              )}
-            </p>
-          )}
-          {title?.verify_status === 'rejected' && title.reject_reason && (
-            <p className='text-destructive text-sm'>
-              {t('Review rejected: {{reason}}', {
-                reason: title.reject_reason,
-              })}
-            </p>
-          )}
-        </section>
-
         <section className='space-y-2'>
           <h3 className='text-sm font-medium'>{t('Invoice request')}</h3>
           {renderRows(requestRows)}
@@ -296,18 +245,10 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
     if (props.canManage && invoice.status === 'pending') {
       footer = (
         <>
-          {!titleVerified && (
-            <span className='text-muted-foreground me-auto text-sm'>
-              {t('Approve the invoice title before issuing.')}
-            </span>
-          )}
           <Button variant='outline' onClick={() => props.onReject(invoice)}>
             {t('Reject')}
           </Button>
-          <Button
-            disabled={!titleVerified}
-            onClick={() => props.onIssue(invoice)}
-          >
+          <Button onClick={() => props.onIssue(invoice)}>
             {t('Mark as issued')}
           </Button>
         </>

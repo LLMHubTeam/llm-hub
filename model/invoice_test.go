@@ -253,9 +253,6 @@ func TestInvoiceRequestRejectsInvalidInput(t *testing.T) {
 		require.NoError(t, err)
 		noEmailTitle, err := CreateInvoiceTitle(noEmailUserId, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
 		require.NoError(t, err)
-		rejected, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "另一家公司", TaxId: invoiceTestTaxIdB}, invoiceTestLicense())
-		require.NoError(t, err)
-		require.NoError(t, DB.Model(rejected).Update("verify_status", InvoiceTitleStatusRejected).Error)
 
 		tests := []struct {
 			name    string
@@ -266,7 +263,6 @@ func TestInvoiceRequestRejectsInvalidInput(t *testing.T) {
 		}{
 			{name: "order of another user", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"theirs"}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceOrdersUnavailable},
 			{name: "title of another user", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: noEmailTitle.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceTitleNotFound},
-			{name: "rejected title", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: rejected.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceTitleRejected},
 			{name: "account without email", userId: noEmailUserId, input: InvoiceRequestInput{TradeNos: []string{"no-email"}, TitleId: noEmailTitle.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceEmailRequired},
 			{name: "special invoice disabled", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: title.Id, InvoiceType: InvoiceTypeSpecial}, special: false, wantErr: ErrInvoiceSpecialUnavailable},
 			{name: "unknown invoice type", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: title.Id, InvoiceType: "paper"}, special: true, wantErr: ErrInvoiceTypeInvalid},
@@ -282,7 +278,7 @@ func TestInvoiceRequestRejectsInvalidInput(t *testing.T) {
 	})
 }
 
-func TestInvoiceTitleReviewRules(t *testing.T) {
+func TestInvoiceTitleRules(t *testing.T) {
 	withInvoiceDatabases(t, func(t *testing.T) {
 		now := invoiceTestTime(2026, time.December, 17, 12, 0, 0)
 		userId := createInvoiceTestUser(t, "buyer@example.com")
@@ -295,7 +291,6 @@ func TestInvoiceTitleReviewRules(t *testing.T) {
 		first, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试大学", TaxId: invoiceTestTaxIdA}, nil)
 		require.NoError(t, err)
 		assert.True(t, first.IsDefault, "the first title becomes the default")
-		assert.Equal(t, InvoiceTitleStatusPending, first.VerifyStatus, "a title without a certificate is still reviewed")
 		assert.Zero(t, first.LicenseAttachmentId)
 		_, err = GetUserInvoiceTitleLicense(userId, first.Id)
 		require.ErrorIs(t, err, ErrInvoiceLicenseMissing)
@@ -303,40 +298,18 @@ func TestInvoiceTitleReviewRules(t *testing.T) {
 		require.ErrorIs(t, err, ErrInvoiceTitleDuplicated)
 		second, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdB, IsDefault: true}, invoiceTestLicense())
 		require.NoError(t, err)
-
 		license, err := GetUserInvoiceTitleLicense(userId, second.Id)
 		require.NoError(t, err)
 		assert.Equal(t, invoiceTestLicense().Data, license.Data, "license bytes survive the round trip")
 
+		// Without pending requests anything can change; a new certificate
+		// replaces the old one.
+		updated, err := UpdateInvoiceTitle(userId, second.Id, InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC}, invoiceTestLicense())
+		require.NoError(t, err)
+		assert.Equal(t, invoiceTestTaxIdC, updated.TaxId)
 		var licenses int64
-		for _, tc := range []struct {
-			name        string
-			status      string
-			input       InvoiceTitleInput
-			license     *InvoiceLicenseFile
-			resubmitted bool
-		}{
-			{name: "editing optional fields keeps verification", status: InvoiceTitleStatusVerified, input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdB, Address: "深圳市南山区"}},
-			{name: "changing the tax ID goes back to review without a new certificate", status: InvoiceTitleStatusVerified, input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC}, resubmitted: true},
-			{name: "a new certificate goes back to review", status: InvoiceTitleStatusVerified, input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC}, license: invoiceTestLicense(), resubmitted: true},
-			{name: "saving a rejected title submits it again", status: InvoiceTitleStatusRejected, input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC, Phone: "0755-12345678"}, resubmitted: true},
-		} {
-			t.Run(tc.name, func(t *testing.T) {
-				require.NoError(t, DB.Model(second).Updates(map[string]any{"verify_status": tc.status, "verified_at": now, "reject_reason": "名称有误"}).Error)
-				updated, resubmitted, err := UpdateInvoiceTitle(userId, second.Id, tc.input, tc.license)
-				require.NoError(t, err)
-				assert.Equal(t, tc.resubmitted, resubmitted)
-				if !tc.resubmitted {
-					assert.Equal(t, tc.status, updated.VerifyStatus)
-					return
-				}
-				assert.Equal(t, InvoiceTitleStatusPending, updated.VerifyStatus)
-				assert.Zero(t, updated.VerifiedAt)
-				assert.Empty(t, updated.RejectReason)
-				require.NoError(t, DB.Model(&InvoiceAttachment{}).Where("owner_type = ? AND owner_id = ?", InvoiceAttachmentOwnerTitle, second.Id).Count(&licenses).Error)
-				assert.Equal(t, int64(1), licenses, "the certificate is kept, or replaced by the new one")
-			})
-		}
+		require.NoError(t, DB.Model(&InvoiceAttachment{}).Where("owner_type = ? AND owner_id = ?", InvoiceAttachmentOwnerTitle, second.Id).Count(&licenses).Error)
+		assert.Equal(t, int64(1), licenses)
 
 		titles, err := GetUserInvoiceTitles(userId)
 		require.NoError(t, err)
@@ -345,12 +318,26 @@ func TestInvoiceTitleReviewRules(t *testing.T) {
 		assert.True(t, titles[0].IsDefault)
 		assert.False(t, titles[1].IsDefault, "only one title stays default")
 
+		// Under a pending request the identity and certificate stay fixed,
+		// because the administrator handling it reads them from the title.
 		invoice, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{"order-1"}, TitleId: second.Id, InvoiceType: InvoiceTypeNormal}, now)
 		require.NoError(t, err)
-		_, _, err = UpdateInvoiceTitle(userId, second.Id, InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC}, invoiceTestLicense())
-		require.ErrorIs(t, err, ErrInvoiceTitleInUse)
-		_, _, err = UpdateInvoiceTitle(userId, second.Id, InvoiceTitleInput{Name: "第二家科技公司", TaxId: invoiceTestTaxIdC}, nil)
-		require.ErrorIs(t, err, ErrInvoiceTitleInUse, "a title cannot go back to review under pending requests")
+		for _, tc := range []struct {
+			name    string
+			input   InvoiceTitleInput
+			license *InvoiceLicenseFile
+			wantErr error
+		}{
+			{name: "optional fields", input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC, Address: "深圳市南山区"}},
+			{name: "name", input: InvoiceTitleInput{Name: "第二家科技公司", TaxId: invoiceTestTaxIdC}, wantErr: ErrInvoiceTitleInUse},
+			{name: "tax ID", input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdB}, wantErr: ErrInvoiceTitleInUse},
+			{name: "certificate", input: InvoiceTitleInput{Name: "第二家公司", TaxId: invoiceTestTaxIdC}, license: invoiceTestLicense(), wantErr: ErrInvoiceTitleInUse},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := UpdateInvoiceTitle(userId, second.Id, tc.input, tc.license)
+				require.ErrorIs(t, err, tc.wantErr)
+			})
+		}
 		require.ErrorIs(t, DeleteInvoiceTitle(userId, second.Id), ErrInvoiceTitleInUse)
 
 		require.NoError(t, CancelInvoiceRequest(userId, invoice.Id))
@@ -406,7 +393,7 @@ func TestAdminInvoiceIssueRejectAndVoid(t *testing.T) {
 		userId := createInvoiceTestUser(t, "buyer@example.com")
 		createInvoiceTestTopUp(t, userId, "order-1", PaymentProviderEpay, common.TopUpStatusSuccess, 100, paid)
 		createInvoiceTestTopUp(t, userId, "order-2", PaymentProviderEpay, common.TopUpStatusSuccess, 20, paid+1)
-		// The buyer uploaded no certificate; review and issuing work the same.
+		// Titles are not reviewed; a request is issued as submitted.
 		title, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试_科技有限公司", TaxId: invoiceTestTaxIdA}, nil)
 		require.NoError(t, err)
 		first, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{"order-1"}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, now)
@@ -414,14 +401,7 @@ func TestAdminInvoiceIssueRejectAndVoid(t *testing.T) {
 		second, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{"order-2"}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, now)
 		require.NoError(t, err)
 
-		_, err = IssueInvoice(adminId, first.Id, "26442000000012345678", now)
-		require.ErrorIs(t, err, ErrInvoiceTitleNotVerified, "the license must be checked before issuing")
-		verified, err := VerifyInvoiceTitle(adminId, title.Id, now)
-		require.NoError(t, err)
-		assert.Equal(t, InvoiceTitleStatusVerified, verified.VerifyStatus)
-		assert.Equal(t, now, verified.VerifiedAt)
-		_, err = VerifyInvoiceTitle(adminId, title.Id, now)
-		require.ErrorIs(t, err, ErrInvoiceTitleNotPending)
+		assert.Nil(t, first.InvoiceNumber, "a pending request has no invoice number")
 
 		for _, number := range []string{"", "2644200000001234567", "2644200000001234567X"} {
 			_, err = IssueInvoice(adminId, first.Id, number, now)
@@ -430,13 +410,16 @@ func TestAdminInvoiceIssueRejectAndVoid(t *testing.T) {
 		issued, err := IssueInvoice(adminId, first.Id, " 2644 2000 0000 1234 5678 ", now)
 		require.NoError(t, err)
 		assert.Equal(t, InvoiceStatusIssued, issued.Status)
-		assert.Equal(t, "26442000000012345678", issued.InvoiceNumber)
+		assert.Equal(t, "26442000000012345678", issued.IssuedNumber())
 		assert.Equal(t, now, issued.IssuedAt)
 		_, err = IssueInvoice(adminId, first.Id, "26442000000012345679", now)
 		require.ErrorIs(t, err, ErrInvoiceNotPending)
 		require.ErrorIs(t, CancelInvoiceRequest(userId, first.Id), ErrInvoiceNotCancellable)
 		_, err = IssueInvoice(adminId, second.Id, "26442000000012345678", now)
 		require.ErrorIs(t, err, ErrInvoiceNumberDuplicated)
+		// Two administrators issuing at once both pass the check above; the
+		// database must still refuse the second write of the same number.
+		require.Error(t, DB.Model(&Invoice{}).Where("id = ?", second.Id).Update("invoice_number", "26442000000012345678").Error)
 
 		_, err = RejectInvoice(adminId, second.Id, "  ", now)
 		require.ErrorIs(t, err, ErrInvoiceReasonInvalid)
@@ -453,7 +436,7 @@ func TestAdminInvoiceIssueRejectAndVoid(t *testing.T) {
 		voided, err := VoidInvoice(adminId, first.Id, "抬头填写错误，已红冲", now)
 		require.NoError(t, err)
 		assert.Equal(t, InvoiceStatusVoided, voided.Status)
-		assert.Equal(t, "26442000000012345678", voided.InvoiceNumber, "a voided invoice keeps its number")
+		assert.Equal(t, "26442000000012345678", voided.IssuedNumber(), "a voided invoice keeps its number")
 		orders, err = GetInvoiceableOrders(userId, now)
 		require.NoError(t, err)
 		assert.ElementsMatch(t, []string{"order-1", "order-2"}, invoiceTradeNos(orders), "a voided invoice releases its orders")
@@ -488,79 +471,54 @@ func TestAdminInvoiceIssueRejectAndVoid(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "buyer@example.com", detail.UserEmail)
 		assert.NotEmpty(t, detail.Username)
-		assert.Equal(t, InvoiceTitleStatusVerified, detail.TitleVerifyStatus)
-		require.NotNil(t, detail.Title)
 		require.Len(t, detail.Items, 1)
 		assert.Equal(t, "order-1", detail.Items[0].SourceTradeNo)
 
-		stats, err := GetInvoiceAdminStats()
+		pending, err := CountPendingInvoices()
 		require.NoError(t, err)
-		assert.Equal(t, InvoiceAdminStats{}, *stats)
+		assert.Zero(t, pending)
 	})
 }
 
-func TestRejectInvoiceTitleClosesItsPendingRequests(t *testing.T) {
+func TestAdminReadsTheCertificateOfARequestBuyer(t *testing.T) {
 	withInvoiceDatabases(t, func(t *testing.T) {
 		now := invoiceTestTime(2026, time.December, 17, 12, 0, 0)
 		paid := invoiceTestTime(2026, time.May, 1, 9, 0, 0)
-		const adminId = 1
 		userId := createInvoiceTestUser(t, "buyer@example.com")
-		for _, tradeNo := range []string{"issued", "pending-1", "pending-2"} {
-			createInvoiceTestTopUp(t, userId, tradeNo, PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
-		}
-		title, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
+		createInvoiceTestTopUp(t, userId, "order-1", PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
+		createInvoiceTestTopUp(t, userId, "order-2", PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
+		withLicense, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
 		require.NoError(t, err)
-		_, err = VerifyInvoiceTitle(adminId, title.Id, now)
+		withoutLicense, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试大学", TaxId: invoiceTestTaxIdB}, nil)
 		require.NoError(t, err)
-		issued, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{"issued"}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, now)
+		licensed, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{"order-1"}, TitleId: withLicense.Id, InvoiceType: InvoiceTypeNormal}, now)
 		require.NoError(t, err)
-		_, err = IssueInvoice(adminId, issued.Id, "26442000000012345678", now)
+		unlicensed, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{"order-2"}, TitleId: withoutLicense.Id, InvoiceType: InvoiceTypeNormal}, now)
 		require.NoError(t, err)
-		for _, tradeNo := range []string{"pending-1", "pending-2"} {
-			_, err = CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{tradeNo}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, now)
-			require.NoError(t, err)
-		}
-		stats, err := GetInvoiceAdminStats()
-		require.NoError(t, err)
-		assert.Equal(t, InvoiceAdminStats{PendingInvoices: 2}, *stats)
 
-		_, _, err = RejectInvoiceTitle(adminId, title.Id, "", now)
-		require.ErrorIs(t, err, ErrInvoiceReasonInvalid)
-		rejectedTitle, closed, err := RejectInvoiceTitle(adminId, title.Id, "营业执照与公司名称不一致", now)
+		detail, err := GetAdminInvoiceDetail(licensed.Id)
 		require.NoError(t, err)
-		assert.Equal(t, 2, closed)
-		assert.Equal(t, InvoiceTitleStatusRejected, rejectedTitle.VerifyStatus)
-		assert.Zero(t, rejectedTitle.VerifiedAt)
-		_, _, err = RejectInvoiceTitle(adminId, title.Id, "again", now)
-		require.ErrorIs(t, err, ErrInvoiceTitleNotRejecting)
-
-		invoices, _, err := GetAdminInvoices(InvoiceAdminFilter{}, &common.PageInfo{Page: 1, PageSize: 10})
-		require.NoError(t, err)
-		statuses := map[string]int{}
-		for _, invoice := range invoices {
-			statuses[invoice.Status]++
-			assert.Equal(t, InvoiceTitleStatusRejected, invoice.TitleVerifyStatus)
-			if invoice.Status == InvoiceStatusRejected {
-				assert.Equal(t, "营业执照与公司名称不一致", invoice.RejectReason)
-			}
-		}
-		assert.Equal(t, map[string]int{InvoiceStatusIssued: 1, InvoiceStatusRejected: 2}, statuses, "issued invoices are not affected")
-		orders, err := GetInvoiceableOrders(userId, now)
-		require.NoError(t, err)
-		assert.ElementsMatch(t, []string{"pending-1", "pending-2"}, invoiceTradeNos(orders))
-
-		// The user can now replace the license, which sends the title back to review.
-		updated, _, err := UpdateInvoiceTitle(userId, title.Id, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
-		require.NoError(t, err)
-		assert.Equal(t, InvoiceTitleStatusPending, updated.VerifyStatus)
-		assert.Empty(t, updated.RejectReason)
-		titles, total, err := GetAdminInvoiceTitles(InvoiceTitleAdminFilter{Status: InvoiceTitleStatusPending}, &common.PageInfo{Page: 1, PageSize: 10})
-		require.NoError(t, err)
-		assert.Equal(t, int64(1), total)
-		require.Len(t, titles, 1)
-		assert.NotEmpty(t, titles[0].Username)
-		license, err := GetInvoiceTitleLicenseForAdmin(title.Id)
+		require.NotNil(t, detail.Title)
+		assert.Equal(t, withLicense.Id, detail.Title.Id)
+		license, err := GetInvoiceLicenseForAdmin(licensed.Id)
 		require.NoError(t, err)
 		assert.Equal(t, invoiceTestLicense().Data, license.Data)
+		_, err = GetInvoiceLicenseForAdmin(unlicensed.Id)
+		require.ErrorIs(t, err, ErrInvoiceLicenseMissing)
+		_, err = GetInvoiceLicenseForAdmin(unlicensed.Id + 1000)
+		require.ErrorIs(t, err, ErrInvoiceNotFound)
+
+		// Once the request is closed the user may point the title at another
+		// organization; its certificate then no longer belongs to this buyer.
+		_, err = IssueInvoice(1, licensed.Id, "26442000000012345678", now)
+		require.NoError(t, err)
+		_, err = UpdateInvoiceTitle(userId, withLicense.Id, InvoiceTitleInput{Name: "另一家公司", TaxId: invoiceTestTaxIdC}, nil)
+		require.NoError(t, err)
+		detail, err = GetAdminInvoiceDetail(licensed.Id)
+		require.NoError(t, err)
+		assert.Nil(t, detail.Title)
+		assert.Equal(t, "测试科技有限公司", detail.BuyerName, "the request keeps its buyer snapshot")
+		_, err = GetInvoiceLicenseForAdmin(licensed.Id)
+		require.ErrorIs(t, err, ErrInvoiceLicenseMissing)
 	})
 }

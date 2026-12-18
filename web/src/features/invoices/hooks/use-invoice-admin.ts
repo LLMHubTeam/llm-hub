@@ -4,24 +4,13 @@ import { toast } from 'sonner'
 
 import {
   getAdminInvoiceDetail,
-  getAdminInvoiceTitles,
   getAdminInvoices,
-  getInvoiceAdminStats,
   issueAdminInvoice,
   rejectAdminInvoice,
-  rejectAdminInvoiceTitle,
-  verifyAdminInvoiceTitle,
   voidAdminInvoice,
 } from '../api'
 import { INVOICE_ADMIN_QUERY_KEYS } from '../constants'
 import type { InvoiceAdminQuery } from '../types'
-
-export function useInvoiceAdminStats() {
-  return useQuery({
-    queryKey: INVOICE_ADMIN_QUERY_KEYS.stats(),
-    queryFn: getInvoiceAdminStats,
-  })
-}
 
 export function useAdminInvoices(query: InvoiceAdminQuery) {
   return useQuery({
@@ -39,17 +28,9 @@ export function useAdminInvoiceDetail(id: number | null) {
   })
 }
 
-export function useAdminInvoiceTitles(query: InvoiceAdminQuery) {
-  return useQuery({
-    queryKey: INVOICE_ADMIN_QUERY_KEYS.titles(query),
-    queryFn: () => getAdminInvoiceTitles(query),
-    placeholderData: (previous) => previous,
-  })
-}
-
 /**
- * Every review action can change counts, lists and the open detail, so all
- * administrator invoice queries are refreshed together.
+ * Every action can change the list and the open detail, so all administrator
+ * invoice queries are refreshed together.
  */
 function useInvalidateInvoiceAdmin() {
   const queryClient = useQueryClient()
@@ -91,37 +72,6 @@ export function useVoidInvoice() {
       voidAdminInvoice(args.id, args.reason),
     onSuccess: () => {
       toast.success(t('Invoice voided'))
-      return invalidate()
-    },
-  })
-}
-
-export function useVerifyInvoiceTitle() {
-  const { t } = useTranslation()
-  const invalidate = useInvalidateInvoiceAdmin()
-  return useMutation({
-    mutationFn: verifyAdminInvoiceTitle,
-    onSuccess: () => {
-      toast.success(t('Invoice title verified'))
-      return invalidate()
-    },
-  })
-}
-
-export function useRejectInvoiceTitle() {
-  const { t } = useTranslation()
-  const invalidate = useInvalidateInvoiceAdmin()
-  return useMutation({
-    mutationFn: (args: { id: number; reason: string }) =>
-      rejectAdminInvoiceTitle(args.id, args.reason),
-    onSuccess: (result) => {
-      toast.success(
-        result.rejected_requests > 0
-          ? t('Invoice title rejected, along with {{total}} pending requests', {
-              total: result.rejected_requests,
-            })
-          : t('Invoice title rejected')
-      )
       return invalidate()
     },
   })

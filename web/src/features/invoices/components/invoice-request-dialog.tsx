@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
-import { StatusBadge } from '@/components/status-badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,10 +27,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
-import {
-  INVOICE_TITLE_STATUS_CONFIG,
-  INVOICE_TYPE_LABEL_KEYS,
-} from '../constants'
+import { INVOICE_TYPE_LABEL_KEYS } from '../constants'
 import { useCreateInvoiceRequest } from '../hooks/use-invoices'
 import { formatInvoiceAmount } from '../lib/format'
 import {
@@ -57,11 +53,8 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
   const { t, i18n } = useTranslation()
   const language = i18n.resolvedLanguage || i18n.language
   const createRequest = useCreateInvoiceRequest()
-  const usableTitles = props.titles.filter(
-    (title) => title.verify_status !== 'rejected'
-  )
   const defaultTitle =
-    usableTitles.find((title) => title.is_default) ?? usableTitles[0]
+    props.titles.find((title) => title.is_default) ?? props.titles[0]
   const defaultTitleId = defaultTitle ? String(defaultTitle.id) : ''
   const specialEnabled = props.overview?.special_invoice_enabled === true
   const email = props.overview?.email ?? ''
@@ -104,7 +97,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
   const invoiceTypes: InvoiceType[] = specialEnabled
     ? ['normal', 'special']
     : ['normal']
-  const canSubmit = email !== '' && usableTitles.length > 0
+  const canSubmit = email !== '' && props.titles.length > 0
 
   return (
     <Dialog
@@ -164,7 +157,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
             </Alert>
           )}
 
-          {usableTitles.length === 0 ? (
+          {props.titles.length === 0 ? (
             <Alert>
               <AlertDescription className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
                 <span>{t('Add an invoice title first.')}</span>
@@ -186,7 +179,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
                 <FormItem>
                   <FormLabel>{t('Invoice title')}</FormLabel>
                   <Select
-                    items={usableTitles.map((title) => ({
+                    items={props.titles.map((title) => ({
                       value: String(title.id),
                       label: title.name,
                     }))}
@@ -200,20 +193,11 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
                     </FormControl>
                     <SelectContent alignItemWithTrigger={false}>
                       <SelectGroup>
-                        {usableTitles.map((title) => {
-                          const status =
-                            INVOICE_TITLE_STATUS_CONFIG[title.verify_status]
-                          return (
-                            <SelectItem key={title.id} value={String(title.id)}>
-                              <span className='truncate'>{title.name}</span>
-                              <StatusBadge
-                                label={t(status.labelKey)}
-                                variant={status.variant}
-                                size='sm'
-                              />
-                            </SelectItem>
-                          )
-                        })}
+                        {props.titles.map((title) => (
+                          <SelectItem key={title.id} value={String(title.id)}>
+                            <span className='truncate'>{title.name}</span>
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>

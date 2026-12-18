@@ -37,7 +37,7 @@ export function Profile() {
   const quotaRemindThreshold = status?.quota_remind_threshold ?? 0
   // [LLM Hub BEGIN: 发票通知]
   const invoiceNotifyAvailable =
-    status?.invoice_enabled === true &&
+    status?.invoice_review_enabled === true &&
     hasPermission(
       user,
       ADMIN_PERMISSION_RESOURCES.INVOICE,

@@ -14,19 +14,18 @@ import (
 
 // Invoice notices. -- LLM Hub
 //
-// Administrators who handle invoices hear about new requests and titles that
-// wait for review; users hear the result of their requests and titles. Each
+// Administrators who handle invoices hear about new requests; users hear the
+// result of their requests. Each
 // notice goes out through the recipient's own notification method, in their
 // saved language. Text a user or administrator typed is escaped for email,
 // which is sent as HTML, and left as is for webhook, Bark and Gotify.
 
 const (
 	// One type for every review notice, so a burst of submissions is capped
-	// by the notification limit. Each notice carries the pending totals, so
+	// by the notification limit. Each notice carries the pending total, so
 	// one that gets through stands in for the ones that were held back.
 	notifyTypeInvoiceReview = "invoice_review"
 	notifyTypeInvoiceResult = "invoice_result"
-	notifyTypeInvoiceTitle  = "invoice_title"
 
 	invoiceAdminPath = "/invoices"
 	invoiceUserPath  = "/wallet/invoices"
@@ -77,39 +76,25 @@ func formatInvoiceNoticeAmount(cents int64) string {
 }
 
 // NotifyInvoiceRequestSubmitted tells invoice reviewers that a user submitted
-// an invoice request.
+// an invoice request. It goes to each enabled administrator who may handle
+// invoices and receives these notices. Until they choose, the root user
+// receives them and other administrators do not.
 func NotifyInvoiceRequestSubmitted(username string, invoice *model.Invoice) {
-	notifyInvoiceReviewers(invoiceNoticeLine{key: i18n.MsgInvoiceNotifyNewRequest, params: map[string]any{
-		"Username":  username,
-		"RequestNo": invoice.RequestNo,
-		"Amount":    formatInvoiceNoticeAmount(invoice.AmountCents),
-	}})
-}
-
-// NotifyInvoiceTitleSubmitted tells invoice reviewers that a title, new or
-// sent back to review by an edit, waits for review.
-func NotifyInvoiceTitleSubmitted(username string, title *model.InvoiceTitle) {
-	notifyInvoiceReviewers(invoiceNoticeLine{key: i18n.MsgInvoiceNotifyNewTitle, params: map[string]any{
-		"Username": username,
-		"Name":     title.Name,
-	}})
-}
-
-// notifyInvoiceReviewers sends a review notice to each enabled administrator
-// who may handle invoices and receives these notices. Until they choose, the
-// root user receives them and other administrators do not.
-func notifyInvoiceReviewers(event invoiceNoticeLine) {
-	stats, err := model.GetInvoiceAdminStats()
+	pending, err := model.CountPendingInvoices()
 	if err != nil {
-		common.SysLog(common.LogText("failed to count pending invoice work: %s", err.Error()))
+		common.SysLog(common.LogText("failed to count pending invoice requests: %s", err.Error()))
 		return
 	}
 	notice := invoiceNotice{
 		subject: i18n.MsgInvoiceNotifyReviewSubject,
-		lines: []invoiceNoticeLine{event, {key: i18n.MsgInvoiceNotifyPending, params: map[string]any{
-			"Invoices": stats.PendingInvoices,
-			"Titles":   stats.PendingTitles,
-		}}},
+		lines: []invoiceNoticeLine{
+			{key: i18n.MsgInvoiceNotifyNewRequest, params: map[string]any{
+				"Username":  username,
+				"RequestNo": invoice.RequestNo,
+				"Amount":    formatInvoiceNoticeAmount(invoice.AmountCents),
+			}},
+			{key: i18n.MsgInvoiceNotifyPending, params: map[string]any{"Invoices": pending}},
+		},
 		path: invoiceAdminPath,
 	}
 
@@ -146,11 +131,11 @@ func receivesInvoiceReviewNotice(userId int, role int, setting dto.UserSetting) 
 
 // NotifyInvoiceIssued tells the user their invoice was issued.
 func NotifyInvoiceIssued(invoice *model.Invoice) {
-	notifyInvoiceOwner(invoice.UserId, notifyTypeInvoiceResult, invoice.Id, invoiceNotice{
+	notifyInvoiceOwner(invoice, invoiceNotice{
 		subject: i18n.MsgInvoiceNotifyIssuedSubject,
 		lines: []invoiceNoticeLine{{key: i18n.MsgInvoiceNotifyIssued, params: map[string]any{
 			"RequestNo":     invoice.RequestNo,
-			"InvoiceNumber": invoice.InvoiceNumber,
+			"InvoiceNumber": invoice.IssuedNumber(),
 			"Amount":        formatInvoiceNoticeAmount(invoice.AmountCents),
 			"Email":         invoice.ReceiveEmail,
 		}}},
@@ -160,7 +145,7 @@ func NotifyInvoiceIssued(invoice *model.Invoice) {
 
 // NotifyInvoiceRejected tells the user their invoice request was rejected.
 func NotifyInvoiceRejected(invoice *model.Invoice) {
-	notifyInvoiceOwner(invoice.UserId, notifyTypeInvoiceResult, invoice.Id, invoiceNotice{
+	notifyInvoiceOwner(invoice, invoiceNotice{
 		subject: i18n.MsgInvoiceNotifyRejectedSubject,
 		lines: []invoiceNoticeLine{{key: i18n.MsgInvoiceNotifyRejected, params: map[string]any{
 			"RequestNo": invoice.RequestNo,
@@ -172,47 +157,29 @@ func NotifyInvoiceRejected(invoice *model.Invoice) {
 
 // NotifyInvoiceVoided tells the user their issued invoice was voided.
 func NotifyInvoiceVoided(invoice *model.Invoice) {
-	notifyInvoiceOwner(invoice.UserId, notifyTypeInvoiceResult, invoice.Id, invoiceNotice{
+	notifyInvoiceOwner(invoice, invoiceNotice{
 		subject: i18n.MsgInvoiceNotifyVoidedSubject,
 		lines: []invoiceNoticeLine{{key: i18n.MsgInvoiceNotifyVoided, params: map[string]any{
 			"RequestNo":     invoice.RequestNo,
-			"InvoiceNumber": invoice.InvoiceNumber,
+			"InvoiceNumber": invoice.IssuedNumber(),
 			"Reason":        invoice.RejectReason,
 		}}},
 		path: invoiceUserPath,
 	})
 }
 
-// NotifyInvoiceTitleRejected tells the user their invoice title was rejected,
-// and how many of their pending requests were rejected with it.
-func NotifyInvoiceTitleRejected(title *model.InvoiceTitle, rejectedRequests int) {
-	notice := invoiceNotice{
-		subject: i18n.MsgInvoiceNotifyTitleRejectedSubject,
-		lines: []invoiceNoticeLine{{key: i18n.MsgInvoiceNotifyTitleRejected, params: map[string]any{
-			"Name":   title.Name,
-			"Reason": title.RejectReason,
-		}}},
-		path: invoiceUserPath,
-	}
-	if rejectedRequests > 0 {
-		notice.lines = append(notice.lines, invoiceNoticeLine{key: i18n.MsgInvoiceNotifyTitleRequestsRejected, params: map[string]any{
-			"Total": rejectedRequests,
-		}})
-	}
-	notifyInvoiceOwner(title.UserId, notifyTypeInvoiceTitle, title.Id, notice)
-}
-
-// notifyInvoiceOwner sends a result notice to the user. The notice type names
-// the request or title, so results for different ones are limited separately.
-func notifyInvoiceOwner(userId int, notifyType string, objectId int, notice invoiceNotice) {
+// notifyInvoiceOwner sends a result notice to the user who filed the request.
+// The notice type names the request, so results for different requests are
+// limited separately.
+func notifyInvoiceOwner(invoice *model.Invoice, notice invoiceNotice) {
 	user := &model.User{}
-	if err := model.DB.Select("id", "email", "setting").Where("id = ?", userId).First(user).Error; err != nil {
-		common.SysLog(common.LogText("failed to load user %d for an invoice notice: %s", userId, err.Error()))
+	if err := model.DB.Select("id", "email", "setting").Where("id = ?", invoice.UserId).First(user).Error; err != nil {
+		common.SysLog(common.LogText("failed to load user %d for an invoice notice: %s", invoice.UserId, err.Error()))
 		return
 	}
 	setting := user.GetSetting()
 	subject, content := notice.render(setting.Language, setting.NotifyType)
-	notifyType = fmt.Sprintf("%s_%d", notifyType, objectId)
+	notifyType := fmt.Sprintf("%s_%d", notifyTypeInvoiceResult, invoice.Id)
 	if err := NotifyUser(user.Id, user.Email, setting, dto.NewNotify(notifyType, subject, content, nil)); err != nil {
 		common.SysLog(common.LogText("failed to send notice %s to user %d: %s", notifyType, user.Id, err.Error()))
 	}

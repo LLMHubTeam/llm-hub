@@ -25,7 +25,6 @@ import { exportAdminInvoices } from '../../api'
 import {
   INVOICE_ADMIN_PAGE_SIZE,
   INVOICE_STATUS_CONFIG,
-  INVOICE_TITLE_STATUS_CONFIG,
   INVOICE_TYPE_LABEL_KEYS,
 } from '../../constants'
 import { useAdminInvoices } from '../../hooks/use-invoice-admin'
@@ -116,26 +115,14 @@ export function AdminInvoiceRequestsCard(props: AdminInvoiceRequestsCardProps) {
     {
       id: 'buyer',
       header: t('Invoice title'),
-      cell: (invoice) => {
-        const titleStatus = invoice.title_verify_status
-          ? INVOICE_TITLE_STATUS_CONFIG[invoice.title_verify_status]
-          : undefined
-        return (
-          <div className='min-w-0 space-y-1'>
-            <div className='truncate'>{invoice.buyer_name}</div>
-            <div className='text-muted-foreground flex flex-wrap items-center gap-2 text-xs'>
-              <span>{t(INVOICE_TYPE_LABEL_KEYS[invoice.invoice_type])}</span>
-              {invoice.status === 'pending' && titleStatus && (
-                <StatusBadge
-                  label={t(titleStatus.labelKey)}
-                  variant={titleStatus.variant}
-                  size='sm'
-                />
-              )}
-            </div>
+      cell: (invoice) => (
+        <div className='min-w-0'>
+          <div className='truncate'>{invoice.buyer_name}</div>
+          <div className='text-muted-foreground text-xs'>
+            {t(INVOICE_TYPE_LABEL_KEYS[invoice.invoice_type])}
           </div>
-        )
-      },
+        </div>
+      ),
     },
     {
       id: 'amount',

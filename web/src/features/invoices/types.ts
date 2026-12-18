@@ -1,5 +1,3 @@
-export type InvoiceTitleStatus = 'pending' | 'verified' | 'rejected'
-
 export type InvoiceStatus =
   | 'pending'
   | 'issued'
@@ -46,11 +44,8 @@ export interface InvoiceTitle {
   bank_name: string
   bank_account: string
   is_default: boolean
-  verify_status: InvoiceTitleStatus
   /** 0 when no business license or registration certificate was uploaded */
   license_attachment_id: number
-  reject_reason: string
-  verified_at: number
   created_at: number
   updated_at: number
 }
@@ -73,7 +68,8 @@ export interface Invoice {
   item_name: string
   user_remark: string
   reject_reason: string
-  invoice_number: string
+  /** Null until the invoice is issued. */
+  invoice_number: string | null
   issued_at: number
   handled_at: number
   created_at: number
@@ -127,24 +123,16 @@ export interface InvoiceRequestPayload {
 /** An invoice request as administrators see it. */
 export interface AdminInvoice extends Invoice {
   username: string
-  /** Current review state of the title; empty when the title was deleted. */
-  title_verify_status: InvoiceTitleStatus | ''
-}
-
-export interface AdminInvoiceTitle extends InvoiceTitle {
-  user_id: number
-  username: string
 }
 
 export interface AdminInvoiceDetail extends AdminInvoice {
   user_email: string
+  /**
+   * The title the request was filed against, for its certificate; null once
+   * the user deleted it or changed its name or credit code.
+   */
   title: InvoiceTitle | null
   items: InvoiceItem[]
-}
-
-export interface InvoiceAdminStats {
-  pending_invoices: number
-  pending_titles: number
 }
 
 export interface InvoiceAdminQuery {

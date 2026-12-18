@@ -22,16 +22,11 @@ import (
 
 // Self-service invoice requests (数电发票) for orders paid through Epay.
 // Buyers are organizations with a unified social credit code: companies,
-// universities, public institutions and the like. An administrator verifies
-// each buyer title before its first invoice is issued, against an uploaded
-// business license or registration certificate when there is one, and
-// against public registration records otherwise.
+// universities, public institutions and the like. Titles are not reviewed on
+// their own; an administrator checks the buyer of each request while issuing
+// it in the tax bureau system, and rejects the request when it is wrong.
 
 const (
-	InvoiceTitleStatusPending  = "pending"
-	InvoiceTitleStatusVerified = "verified"
-	InvoiceTitleStatusRejected = "rejected"
-
 	InvoiceStatusPending   = "pending"
 	InvoiceStatusIssued    = "issued"
 	InvoiceStatusRejected  = "rejected"
@@ -72,7 +67,6 @@ var (
 	ErrInvoiceTitleLimit           error = common.NewMessage("You can save up to 20 invoice titles")
 	ErrInvoiceTitleNotFound        error = common.NewMessage("Invoice title not found")
 	ErrInvoiceTitleInUse           error = common.NewMessage("This invoice title has pending invoice requests and cannot be changed or deleted")
-	ErrInvoiceTitleRejected        error = common.NewMessage("This invoice title was rejected. Correct it and save it to submit it for review again")
 	ErrInvoiceLicenseMissing       error = common.NewMessage("No certificate was uploaded for this invoice title")
 	ErrInvoiceLicenseInvalid       error = common.NewMessage("The certificate must be a JPG, PNG or PDF file no larger than 2 MB")
 	ErrInvoiceTypeInvalid          error = common.NewMessage("Invalid invoice type")
@@ -87,11 +81,9 @@ var (
 	errInvoiceLicenseOwnerMismatch       = errors.New("invoice license attachment owner mismatch")
 )
 
-// InvoiceTitle is an organization buyer saved by a user. Name and TaxId are
-// the identity an administrator verifies; changing either one, uploading a
-// new certificate, or saving a rejected title sends the title back to review.
-// The certificate (a business license or registration certificate) is
-// optional, and LicenseAttachmentId is 0 without one.
+// InvoiceTitle is an organization buyer saved by a user. The certificate (a
+// business license or registration certificate) is optional, and
+// LicenseAttachmentId is 0 without one.
 type InvoiceTitle struct {
 	Id                  int    `json:"id"`
 	UserId              int    `json:"user_id" gorm:"not null;uniqueIndex:idx_invoice_title_user_tax"`
@@ -102,42 +94,47 @@ type InvoiceTitle struct {
 	BankName            string `json:"bank_name" gorm:"type:varchar(100);not null;default:''"`
 	BankAccount         string `json:"bank_account" gorm:"type:varchar(64);not null;default:''"`
 	IsDefault           bool   `json:"is_default"`
-	VerifyStatus        string `json:"verify_status" gorm:"type:varchar(16);not null;index"`
-	VerifyMethod        string `json:"verify_method" gorm:"type:varchar(16);not null;default:''"`
 	LicenseAttachmentId int    `json:"license_attachment_id"`
-	VerifiedAt          int64  `json:"verified_at"`
-	VerifiedBy          int    `json:"-"`
-	RejectReason        string `json:"reject_reason" gorm:"type:varchar(255);not null;default:''"`
 	CreatedAt           int64  `json:"created_at" gorm:"autoCreateTime"`
 	UpdatedAt           int64  `json:"updated_at" gorm:"autoUpdateTime"`
 }
 
 // Invoice is one invoice request. Buyer fields are a snapshot taken at
 // submission, so later title edits do not change a submitted request.
+// InvoiceNumber is NULL until the invoice is issued; its unique index keeps
+// one invoice number on at most one request.
 type Invoice struct {
-	Id               int    `json:"id"`
-	UserId           int    `json:"user_id" gorm:"not null;index"`
-	RequestNo        string `json:"request_no" gorm:"type:varchar(64);not null;uniqueIndex"`
-	Status           string `json:"status" gorm:"type:varchar(16);not null;index"`
-	InvoiceType      string `json:"invoice_type" gorm:"type:varchar(16);not null"`
-	TitleId          int    `json:"title_id" gorm:"not null;index"`
-	BuyerName        string `json:"buyer_name" gorm:"type:varchar(100);not null"`
-	BuyerTaxId       string `json:"buyer_tax_id" gorm:"type:varchar(18);not null"`
-	BuyerAddress     string `json:"buyer_address" gorm:"type:varchar(255);not null;default:''"`
-	BuyerPhone       string `json:"buyer_phone" gorm:"type:varchar(32);not null;default:''"`
-	BuyerBankName    string `json:"buyer_bank_name" gorm:"type:varchar(100);not null;default:''"`
-	BuyerBankAccount string `json:"buyer_bank_account" gorm:"type:varchar(64);not null;default:''"`
-	ReceiveEmail     string `json:"receive_email" gorm:"type:varchar(255);not null;default:''"`
-	AmountCents      int64  `json:"amount_cents" gorm:"not null"`
-	ItemName         string `json:"item_name" gorm:"type:varchar(100);not null"`
-	UserRemark       string `json:"user_remark" gorm:"type:varchar(255);not null;default:''"`
-	RejectReason     string `json:"reject_reason" gorm:"type:varchar(255);not null;default:''"`
-	InvoiceNumber    string `json:"invoice_number" gorm:"type:varchar(32);not null;default:''"`
-	IssuedAt         int64  `json:"issued_at"`
-	HandledBy        int    `json:"-"`
-	HandledAt        int64  `json:"handled_at"`
-	CreatedAt        int64  `json:"created_at" gorm:"autoCreateTime"`
-	UpdatedAt        int64  `json:"updated_at" gorm:"autoUpdateTime"`
+	Id               int     `json:"id"`
+	UserId           int     `json:"user_id" gorm:"not null;index"`
+	RequestNo        string  `json:"request_no" gorm:"type:varchar(64);not null;uniqueIndex"`
+	Status           string  `json:"status" gorm:"type:varchar(16);not null;index"`
+	InvoiceType      string  `json:"invoice_type" gorm:"type:varchar(16);not null"`
+	TitleId          int     `json:"title_id" gorm:"not null;index"`
+	BuyerName        string  `json:"buyer_name" gorm:"type:varchar(100);not null"`
+	BuyerTaxId       string  `json:"buyer_tax_id" gorm:"type:varchar(18);not null"`
+	BuyerAddress     string  `json:"buyer_address" gorm:"type:varchar(255);not null;default:''"`
+	BuyerPhone       string  `json:"buyer_phone" gorm:"type:varchar(32);not null;default:''"`
+	BuyerBankName    string  `json:"buyer_bank_name" gorm:"type:varchar(100);not null;default:''"`
+	BuyerBankAccount string  `json:"buyer_bank_account" gorm:"type:varchar(64);not null;default:''"`
+	ReceiveEmail     string  `json:"receive_email" gorm:"type:varchar(255);not null;default:''"`
+	AmountCents      int64   `json:"amount_cents" gorm:"not null"`
+	ItemName         string  `json:"item_name" gorm:"type:varchar(100);not null"`
+	UserRemark       string  `json:"user_remark" gorm:"type:varchar(255);not null;default:''"`
+	RejectReason     string  `json:"reject_reason" gorm:"type:varchar(255);not null;default:''"`
+	InvoiceNumber    *string `json:"invoice_number" gorm:"type:varchar(32);uniqueIndex"`
+	IssuedAt         int64   `json:"issued_at"`
+	HandledBy        int     `json:"-"`
+	HandledAt        int64   `json:"handled_at"`
+	CreatedAt        int64   `json:"created_at" gorm:"autoCreateTime"`
+	UpdatedAt        int64   `json:"updated_at" gorm:"autoUpdateTime"`
+}
+
+// IssuedNumber returns the invoice number, or "" before the invoice is issued.
+func (invoice *Invoice) IssuedNumber() string {
+	if invoice.InvoiceNumber == nil {
+		return ""
+	}
+	return *invoice.InvoiceNumber
 }
 
 // InvoiceItem links a paid order to an invoice request. ActiveTradeNo holds
@@ -507,15 +504,14 @@ func CreateInvoiceTitle(userId int, input InvoiceTitleInput, license *InvoiceLic
 		return nil, err
 	}
 	title := &InvoiceTitle{
-		UserId:       userId,
-		Name:         input.Name,
-		TaxId:        input.TaxId,
-		Address:      input.Address,
-		Phone:        input.Phone,
-		BankName:     input.BankName,
-		BankAccount:  input.BankAccount,
-		IsDefault:    input.IsDefault,
-		VerifyStatus: InvoiceTitleStatusPending,
+		UserId:      userId,
+		Name:        input.Name,
+		TaxId:       input.TaxId,
+		Address:     input.Address,
+		Phone:       input.Phone,
+		BankName:    input.BankName,
+		BankAccount: input.BankAccount,
+		IsDefault:   input.IsDefault,
 	}
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		var count int64
@@ -559,16 +555,15 @@ func CreateInvoiceTitle(userId int, input InvoiceTitleInput, license *InvoiceLic
 	return title, nil
 }
 
-// UpdateInvoiceTitle edits a title and reports whether the edit sent it back
-// to review: a change of name or tax ID, a new certificate, or any save of a
-// rejected title does. Editing only the optional fields keeps verification.
-func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, license *InvoiceLicenseFile) (*InvoiceTitle, bool, error) {
+// UpdateInvoiceTitle edits a title. While requests filed against it are
+// pending, its name, tax ID and certificate stay fixed, because the
+// administrator handling them reads the certificate from the title.
+func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, license *InvoiceLicenseFile) (*InvoiceTitle, error) {
 	input, err := normalizeInvoiceTitleInput(input)
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	title := &InvoiceTitle{}
-	resubmitted := false
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where("id = ? AND user_id = ?", titleId, userId).First(title).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -577,10 +572,7 @@ func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, licens
 			return err
 		}
 		identityChanged := input.Name != title.Name || input.TaxId != title.TaxId
-		resubmitted = identityChanged || license != nil || title.VerifyStatus == InvoiceTitleStatusRejected
-		if resubmitted {
-			// Pending requests are issued only once this title is verified,
-			// so it cannot go back to review under them.
+		if identityChanged || license != nil {
 			pending, err := countPendingInvoicesForTitle(tx, title.Id)
 			if err != nil {
 				return err
@@ -618,13 +610,6 @@ func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, licens
 			}
 			updates["license_attachment_id"] = attachmentId
 		}
-		if resubmitted {
-			updates["verify_status"] = InvoiceTitleStatusPending
-			updates["verify_method"] = ""
-			updates["verified_at"] = 0
-			updates["verified_by"] = 0
-			updates["reject_reason"] = ""
-		}
 		if err := tx.Model(title).Updates(updates).Error; err != nil {
 			return err
 		}
@@ -634,17 +619,17 @@ func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, licens
 		return nil
 	})
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	if err := DB.First(title, titleId).Error; err != nil {
-		return nil, false, err
+		return nil, err
 	}
-	return title, resubmitted, nil
+	return title, nil
 }
 
 // DeleteInvoiceTitle removes a title and its certificate. Submitted requests keep
 // their own buyer snapshot, but a title with pending requests stays until
-// they are handled so the administrator can still review it.
+// they are handled so the administrator can still see its certificate.
 func DeleteInvoiceTitle(userId int, titleId int) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
 		title := &InvoiceTitle{}
@@ -763,17 +748,14 @@ func CreateInvoiceRequest(userId int, input InvoiceRequestInput, now int64) (*In
 		if strings.TrimSpace(user.Email) == "" {
 			return ErrInvoiceEmailRequired
 		}
-		// Locking the title orders this submission against a concurrent
-		// rejection, which closes the title's pending requests.
+		// Locking the title orders this submission against a concurrent edit
+		// or deletion, which both check the title's pending requests.
 		title := &InvoiceTitle{}
 		if err := lockForUpdate(tx).Where("id = ? AND user_id = ?", input.TitleId, userId).First(title).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return ErrInvoiceTitleNotFound
 			}
 			return err
-		}
-		if title.VerifyStatus == InvoiceTitleStatusRejected {
-			return ErrInvoiceTitleRejected
 		}
 		orders, err := queryInvoiceableOrders(tx, userId, tradeNos, now)
 		if err != nil {

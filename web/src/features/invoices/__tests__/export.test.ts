@@ -14,7 +14,6 @@ const issued: AdminInvoice = {
   status: 'issued',
   invoice_type: 'special',
   title_id: 7,
-  title_verify_status: 'verified',
   buyer_name: '测试科技有限公司',
   buyer_tax_id: '914403001922038216',
   buyer_address: '深圳市南山区',
@@ -65,7 +64,7 @@ describe('invoice CSV export', () => {
   it('leaves empty optional fields empty', () => {
     const row = cells(
       buildInvoiceCsvLines(
-        [{ ...issued, status: 'pending', invoice_number: '', issued_at: 0 }],
+        [{ ...issued, status: 'pending', invoice_number: null, issued_at: 0 }],
         t
       )[1]
     )

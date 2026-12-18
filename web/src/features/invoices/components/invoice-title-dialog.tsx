@@ -1,10 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -22,7 +21,6 @@ import { INVOICE_LICENSE_ACCEPT } from '../constants'
 import { useSaveInvoiceTitle } from '../hooks/use-invoices'
 import {
   invoiceTitleFormSchema,
-  normalizeTaxId,
   validateLicenseFile,
   type InvoiceTitleFormInput,
   type InvoiceTitleFormValues,
@@ -68,7 +66,7 @@ export function InvoiceTitleDialog(props: InvoiceTitleDialogProps) {
       }}
       title={editing ? t('Edit invoice title') : t('Add invoice title')}
       description={t(
-        'Companies, universities, public institutions and other organizations are supported. Each title is reviewed before its first invoice is issued.'
+        'Companies, universities, public institutions and other organizations are supported.'
       )}
       contentClassName='sm:max-w-xl'
       contentHeight='auto'
@@ -117,15 +115,6 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
     defaultValues: toFormValues(props.title),
   })
 
-  const [name, taxId] = useWatch({
-    control: form.control,
-    name: ['name', 'tax_id'],
-  })
-  const editing = props.title != null
-  const identityChanged =
-    editing &&
-    (name.trim() !== props.title?.name ||
-      normalizeTaxId(taxId) !== props.title?.tax_id)
   const hasLicense = (props.title?.license_attachment_id ?? 0) > 0
 
   let licenseHint = t('JPG, PNG or PDF, up to 2 MB')
@@ -157,15 +146,6 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
         className='space-y-4 py-2'
         onSubmit={(event) => void form.handleSubmit(submit)(event)}
       >
-        {props.title?.verify_status === 'rejected' && (
-          <Alert variant='destructive'>
-            <AlertDescription>
-              {t('Review rejected: {{reason}}', {
-                reason: props.title.reject_reason || t('No reason given'),
-              })}
-            </AlertDescription>
-          </Alert>
-        )}
         <FormField
           control={form.control}
           name='name'
@@ -299,13 +279,6 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
           >
             {licenseHint}
           </p>
-          {editing && identityChanged && (
-            <p className='text-warning text-xs'>
-              {t(
-                'Changing the name or credit code sends the title back to review.'
-              )}
-            </p>
-          )}
         </div>
         <FormField
           control={form.control}

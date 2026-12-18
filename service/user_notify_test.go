@@ -195,7 +195,7 @@ func TestChannelNoticesFollowEachAdministratorsSwitch(t *testing.T) {
 
 // Review notices go to enabled administrators who may handle invoices and
 // whose invoice switch is on; until they choose, only root receives them.
-// Result notices go to the owner of the request or title. Text that users or
+// Result notices go to the owner of the request. Text that users or
 // administrators typed is escaped for email and sent as is elsewhere.
 func TestInvoiceNoticesReachReviewersAndOwners(t *testing.T) {
 	previousDB := model.DB
@@ -219,7 +219,7 @@ func TestInvoiceNoticesReachReviewersAndOwners(t *testing.T) {
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
-	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Invoice{}, &model.InvoiceTitle{}, &model.CasbinRule{}, &model.AuthzRole{}))
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Invoice{}, &model.CasbinRule{}, &model.AuthzRole{}))
 	model.DB = database
 	common.MemoryCacheEnabled, common.RedisEnabled, common.IsMasterNode = false, false, true
 	constant.NotifyLimitCount = 100
@@ -275,39 +275,31 @@ func TestInvoiceNoticesReachReviewersAndOwners(t *testing.T) {
 	}))
 
 	owner := users["owner"].Id
-	title := &model.InvoiceTitle{UserId: owner, Name: "Acme <b>Ltd</b>", TaxId: "91110000MA0000000X", VerifyStatus: model.InvoiceTitleStatusPending}
-	require.NoError(t, database.Create(title).Error)
-	invoice := &model.Invoice{UserId: owner, RequestNo: "INV-1", Status: model.InvoiceStatusPending, TitleId: title.Id, BuyerName: title.Name, BuyerTaxId: title.TaxId, ReceiveEmail: "owner@example.com", AmountCents: 123456, ItemName: "service"}
+	invoice := &model.Invoice{UserId: owner, RequestNo: "INV-1", Status: model.InvoiceStatusPending, TitleId: 1, BuyerName: "Acme Ltd", BuyerTaxId: "91110000MA0000000X", ReceiveEmail: "owner@example.com", AmountCents: 123456, ItemName: "service"}
 	require.NoError(t, database.Create(invoice).Error)
 
-	NotifyInvoiceTitleSubmitted("owner", title)
-	NotifyInvoiceRequestSubmitted("owner", invoice)
-	invoice.InvoiceNumber = "12345678901234567890"
+	NotifyInvoiceRequestSubmitted("own<er>", invoice)
+	number := "12345678901234567890"
+	invoice.InvoiceNumber = &number
 	NotifyInvoiceIssued(invoice)
 	invoice.RejectReason = "Wrong <amount>"
 	NotifyInvoiceRejected(invoice)
 	NotifyInvoiceVoided(invoice)
-	title.RejectReason = "Blurry license"
-	NotifyInvoiceTitleRejected(title, 2)
 
 	adminLink := "Open: https://hub.example/invoices"
 	userLink := "Open: https://hub.example/wallet/invoices"
-	pending := "Pending invoice requests: 1. Invoice titles to review: 1."
 	resultType := fmt.Sprintf("invoice_result_%d", invoice.Id)
 	assert.Equal(t, map[string][]string{
 		"root-never-chose": {
-			"invoice_review | Invoice work waiting for review | owner submitted the invoice title \"Acme <b>Ltd</b>\" for review.\n" + pending + "\n" + adminLink,
-			"invoice_review | Invoice work waiting for review | owner submitted invoice request INV-1 for CNY 1234.56.\n" + pending + "\n" + adminLink,
+			"invoice_review | New invoice request | own<er> submitted invoice request INV-1 for CNY 1234.56.\nPending invoice requests: 1.\n" + adminLink,
 		},
 		"admin-turned-on": {
-			"invoice_review | 有新的开票事项待处理 | 用户 owner 提交了发票抬头「Acme <b>Ltd</b>」，等待审核。\n当前待处理：开票申请 1 个，待审核抬头 1 个。\n前往查看：https://hub.example/invoices",
-			"invoice_review | 有新的开票事项待处理 | 用户 owner 提交了开票申请 INV-1，金额 ¥1234.56。\n当前待处理：开票申请 1 个，待审核抬头 1 个。\n前往查看：https://hub.example/invoices",
+			"invoice_review | 有新的开票申请 | 用户 own<er> 提交了开票申请 INV-1，金额 ¥1234.56。\n当前待处理开票申请 1 个。\n前往查看：https://hub.example/invoices",
 		},
 		"owner": {
 			resultType + " | Your invoice has been issued | Invoice request INV-1 has been issued. Invoice number: 12345678901234567890, amount: CNY 1234.56. The invoice file will be sent to owner@example.com.\n" + userLink,
 			resultType + " | Your invoice request was rejected | Invoice request INV-1 was rejected. Reason: Wrong <amount>. Its orders are available again, so you can submit a new request.\n" + userLink,
 			resultType + " | Your invoice has been voided | Invoice 12345678901234567890 (request INV-1) has been voided. Reason: Wrong <amount>. Its orders are available again, so you can submit a new request.\n" + userLink,
-			fmt.Sprintf("invoice_title_%d", title.Id) + " | Your invoice title was rejected | The invoice title \"Acme <b>Ltd</b>\" did not pass review. Reason: Blurry license. Correct the title and save it to submit it for review again.\nPending invoice requests using this title were rejected with it: 2.\n" + userLink,
 		},
 	}, received)
 

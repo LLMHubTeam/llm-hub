@@ -44,8 +44,9 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   // [LLM Hub BEGIN: 发票审核入口]
   const { status } = useStatus()
   const user = useAuthStore((state) => state.auth.user)
+  // Kept after invoicing is switched off, so pending requests can be handled.
   const showInvoiceReview =
-    status?.invoice_enabled === true &&
+    status?.invoice_review_enabled === true &&
     hasPermission(
       user,
       ADMIN_PERMISSION_RESOURCES.INVOICE,

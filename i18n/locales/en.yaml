@@ -102,17 +102,13 @@ channel.notify_scheduled_subject: "Channel \"{{.Name}}\" (#{{.Id}}) plugin notif
 
 # [LLM Hub BEGIN: 发票通知]
 invoice.notify_link: "Open: {{.Link}}"
-invoice.notify_review_subject: "Invoice work waiting for review"
+invoice.notify_review_subject: "New invoice request"
 invoice.notify_new_request: "{{.Username}} submitted invoice request {{.RequestNo}} for CNY {{.Amount}}."
-invoice.notify_new_title: "{{.Username}} submitted the invoice title \"{{.Name}}\" for review."
-invoice.notify_pending: "Pending invoice requests: {{.Invoices}}. Invoice titles to review: {{.Titles}}."
+invoice.notify_pending: "Pending invoice requests: {{.Invoices}}."
 invoice.notify_issued_subject: "Your invoice has been issued"
 invoice.notify_issued: "Invoice request {{.RequestNo}} has been issued. Invoice number: {{.InvoiceNumber}}, amount: CNY {{.Amount}}. The invoice file will be sent to {{.Email}}."
 invoice.notify_rejected_subject: "Your invoice request was rejected"
 invoice.notify_rejected: "Invoice request {{.RequestNo}} was rejected. Reason: {{.Reason}}. Its orders are available again, so you can submit a new request."
 invoice.notify_voided_subject: "Your invoice has been voided"
 invoice.notify_voided: "Invoice {{.InvoiceNumber}} (request {{.RequestNo}}) has been voided. Reason: {{.Reason}}. Its orders are available again, so you can submit a new request."
-invoice.notify_title_rejected_subject: "Your invoice title was rejected"
-invoice.notify_title_rejected: "The invoice title \"{{.Name}}\" did not pass review. Reason: {{.Reason}}. Correct the title and save it to submit it for review again."
-invoice.notify_title_requests_rejected: "Pending invoice requests using this title were rejected with it: {{.Total}}."
 # [LLM Hub END: 发票通知]

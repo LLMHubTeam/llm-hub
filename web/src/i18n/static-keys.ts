@@ -944,7 +944,6 @@ export const STATIC_I18N_KEYS = [
   'You can save up to 20 invoice titles',
   'Invoice title not found',
   'This invoice title has pending invoice requests and cannot be changed or deleted',
-  'This invoice title was rejected. Correct it and save it to submit it for review again',
   'Invalid invoice type',
   'Special VAT invoices are not available',
   'Select at least one order',
@@ -954,18 +953,15 @@ export const STATIC_I18N_KEYS = [
   'Invoice request not found',
   'Only pending invoice requests can be cancelled',
   'The invoice start time is recorded automatically and cannot be changed',
-  // Invoice review: form messages, API errors and permission catalog labels.
+  // Invoice handling: form messages, API errors and permission catalog labels.
   'Enter a reason, up to 200 characters',
   'Enter the 20-digit digital invoice number',
   'This invoice number is already recorded on another request',
-  'Verify the invoice title before marking the invoice as issued',
   'This invoice request has already been handled',
   'Only issued invoices can be voided',
-  'This invoice title has already been reviewed',
-  'This invoice title has already been rejected',
   'View invoice requests',
-  'View invoice requests, buyer titles and their certificates, and export invoice requests.',
+  "View and export invoice requests, including the buyer's certificate.",
   'Handle invoice requests',
-  'Verify or reject invoice titles, and mark invoice requests as issued, rejected or voided.',
+  'Mark invoice requests as issued, rejected or voided.',
   // [LLM Hub END: 发票] -- LLM Hub
 ] as const

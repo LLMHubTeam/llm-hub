@@ -23,13 +23,19 @@ afterEach(() => {
 
 function adminItemUrls(options: {
   invoiceEnabled: boolean
+  /** Invoicing has been turned on at some point. */
+  invoiceReviewEnabled?: boolean
   role: number
   canReadInvoices: boolean
 }): string[] {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  client.setQueryData(['status'], { invoice_enabled: options.invoiceEnabled })
+  client.setQueryData(['status'], {
+    invoice_enabled: options.invoiceEnabled,
+    invoice_review_enabled:
+      options.invoiceReviewEnabled ?? options.invoiceEnabled,
+  })
   useAuthStore.getState().auth.setUser({
     id: 1,
     username: 'admin',
@@ -83,7 +89,18 @@ describe('invoice review sidebar entry', () => {
     ).not.toContain('/invoices')
   })
 
-  it('hides while invoicing is turned off', () => {
+  it('stays while invoicing is turned off, so pending requests can be handled', () => {
+    expect(
+      adminItemUrls({
+        invoiceEnabled: false,
+        invoiceReviewEnabled: true,
+        role: ROLE.ADMIN,
+        canReadInvoices: true,
+      })
+    ).toContain('/invoices')
+  })
+
+  it('hides on a site that has never turned invoicing on', () => {
     expect(
       adminItemUrls({
         invoiceEnabled: false,

@@ -4,11 +4,9 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import type {
   AdminInvoice,
   AdminInvoiceDetail,
-  AdminInvoiceTitle,
   ApiResponse,
   Invoice,
   InvoiceAdminQuery,
-  InvoiceAdminStats,
   InvoiceExport,
   InvoiceDetail,
   InvoiceOverview,
@@ -123,7 +121,7 @@ export async function cancelInvoiceRequest(id: number): Promise<void> {
   requireServerSuccess(res.data)
 }
 
-// Administrator review
+// Administrator handling of invoice requests
 
 function adminQueryParams(query: Partial<InvoiceAdminQuery>): string {
   const params = new URLSearchParams()
@@ -133,11 +131,6 @@ function adminQueryParams(query: Partial<InvoiceAdminQuery>): string {
   const keyword = query.keyword?.trim()
   if (keyword) params.set('keyword', keyword)
   return params.toString()
-}
-
-export async function getInvoiceAdminStats(): Promise<InvoiceAdminStats> {
-  const res = await api.get('/api/invoice/admin/stats')
-  return requireData<InvoiceAdminStats>(res.data)
 }
 
 export async function getAdminInvoices(
@@ -195,34 +188,7 @@ export async function voidAdminInvoice(
   return requireData<Invoice>(res.data)
 }
 
-export async function getAdminInvoiceTitles(
-  query: InvoiceAdminQuery
-): Promise<Paged<AdminInvoiceTitle>> {
-  const res = await api.get(
-    `/api/invoice/admin/titles?${adminQueryParams(query)}`
-  )
-  return requireData<Paged<AdminInvoiceTitle>>(res.data)
-}
-
-export function getAdminInvoiceTitleLicense(id: number): Promise<Blob> {
-  return getLicenseBlob(`/api/invoice/admin/titles/${id}/license`)
-}
-
-export async function verifyAdminInvoiceTitle(
-  id: number
-): Promise<InvoiceTitle> {
-  const res = await api.post(`/api/invoice/admin/titles/${id}/verify`)
-  return requireData<InvoiceTitle>(res.data)
-}
-
-export async function rejectAdminInvoiceTitle(
-  id: number,
-  reason: string
-): Promise<{ title: InvoiceTitle; rejected_requests: number }> {
-  const res = await api.post(`/api/invoice/admin/titles/${id}/reject`, {
-    reason,
-  })
-  return requireData<{ title: InvoiceTitle; rejected_requests: number }>(
-    res.data
-  )
+/** The certificate of the request's buyer, read from its invoice title. */
+export function getAdminInvoiceLicense(id: number): Promise<Blob> {
+  return getLicenseBlob(`/api/invoice/admin/requests/${id}/license`)
 }

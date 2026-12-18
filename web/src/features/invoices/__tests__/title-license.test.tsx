@@ -11,7 +11,7 @@ vi.mock('../hooks/use-invoices', () => ({
   useSaveInvoiceTitle: () => ({ mutateAsync, isPending: false }),
 }))
 
-const verifiedTitle: InvoiceTitle = {
+const savedTitle: InvoiceTitle = {
   id: 7,
   name: '测试科技有限公司',
   tax_id: '914403001922038216',
@@ -20,10 +20,7 @@ const verifiedTitle: InvoiceTitle = {
   bank_name: '',
   bank_account: '',
   is_default: true,
-  verify_status: 'verified',
   license_attachment_id: 3,
-  reject_reason: '',
-  verified_at: 1780000000,
   created_at: 1780000000,
   updated_at: 1780000000,
 }
@@ -34,7 +31,7 @@ const OPTIONAL_LICENSE =
 describe('InvoiceTitleDialog certificate rules', () => {
   beforeEach(() => {
     mutateAsync.mockReset()
-    mutateAsync.mockResolvedValue(verifiedTitle)
+    mutateAsync.mockResolvedValue(savedTitle)
   })
 
   it('creates a title from the name and credit code alone', async () => {
@@ -64,11 +61,7 @@ describe('InvoiceTitleDialog certificate rules', () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()
     render(
-      <InvoiceTitleDialog
-        open
-        onOpenChange={onOpenChange}
-        title={verifiedTitle}
-      />
+      <InvoiceTitleDialog open onOpenChange={onOpenChange} title={savedTitle} />
     )
 
     expect(
@@ -86,24 +79,19 @@ describe('InvoiceTitleDialog certificate rules', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
-  it('warns that a new credit code goes back to review and saves it', async () => {
+  it('saves a corrected credit code on a title without a certificate', async () => {
     const user = userEvent.setup()
     render(
       <InvoiceTitleDialog
         open
         onOpenChange={vi.fn()}
-        title={{ ...verifiedTitle, license_attachment_id: 0 }}
+        title={{ ...savedTitle, license_attachment_id: 0 }}
       />
     )
 
     const taxId = screen.getByLabelText('Unified social credit code')
     await user.clear(taxId)
     await user.type(taxId, '91330100716105852F')
-    expect(
-      screen.getByText(
-        'Changing the name or credit code sends the title back to review.'
-      )
-    ).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
     expect(mutateAsync).toHaveBeenCalledWith({

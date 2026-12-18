@@ -13,7 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// Administrator review of invoice titles and requests. These routes work
+// Administrator handling of invoice requests. These routes work
 // whether or not the user-facing feature is enabled, so requests that were
 // submitted before it was switched off can still be handled.
 
@@ -36,15 +36,6 @@ func invoiceAdminFilterFromQuery(c *gin.Context) model.InvoiceAdminFilter {
 		StartTime: startTime,
 		EndTime:   endTime,
 	}
-}
-
-func GetInvoiceAdminStats(c *gin.Context) {
-	stats, err := model.GetInvoiceAdminStats()
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	common.ApiSuccess(c, stats)
 }
 
 func GetAdminInvoices(c *gin.Context) {
@@ -101,7 +92,7 @@ func IssueAdminInvoice(c *gin.Context) {
 	recordManageAuditFor(c, invoice.UserId, "invoice.issue", map[string]any{
 		"id":             invoice.Id,
 		"request_no":     invoice.RequestNo,
-		"invoice_number": invoice.InvoiceNumber,
+		"invoice_number": invoice.IssuedNumber(),
 		"amount_cents":   invoice.AmountCents,
 	})
 	issued := *invoice
@@ -129,7 +120,7 @@ func closeAdminInvoice(c *gin.Context, action string, apply func(adminId, invoic
 	recordManageAuditFor(c, invoice.UserId, action, map[string]any{
 		"id":             invoice.Id,
 		"request_no":     invoice.RequestNo,
-		"invoice_number": invoice.InvoiceNumber,
+		"invoice_number": invoice.IssuedNumber(),
 		"amount_cents":   invoice.AmountCents,
 		"reason":         invoice.RejectReason,
 	})
@@ -146,30 +137,14 @@ func VoidAdminInvoice(c *gin.Context) {
 	closeAdminInvoice(c, "invoice.void", model.VoidInvoice, service.NotifyInvoiceVoided)
 }
 
-func GetAdminInvoiceTitles(c *gin.Context) {
-	pageInfo := common.GetPageQuery(c)
-	userId, _ := strconv.Atoi(c.Query("user_id"))
-	titles, total, err := model.GetAdminInvoiceTitles(model.InvoiceTitleAdminFilter{
-		Status:  c.Query("status"),
-		Keyword: c.Query("keyword"),
-		UserId:  userId,
-	}, pageInfo)
+// GetAdminInvoiceLicense serves the certificate of an invoice request's buyer.
+func GetAdminInvoiceLicense(c *gin.Context) {
+	invoiceId, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		common.ApiError(c, err)
+		common.ApiError(c, model.ErrInvoiceNotFound)
 		return
 	}
-	pageInfo.SetTotal(int(total))
-	pageInfo.SetItems(titles)
-	common.ApiSuccess(c, pageInfo)
-}
-
-func GetAdminInvoiceTitleLicense(c *gin.Context) {
-	titleId, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		common.ApiError(c, model.ErrInvoiceTitleNotFound)
-		return
-	}
-	attachment, err := model.GetInvoiceTitleLicenseForAdmin(titleId)
+	attachment, err := model.GetInvoiceLicenseForAdmin(invoiceId)
 	if err != nil {
 		common.ApiError(c, err)
 		return
@@ -184,51 +159,4 @@ func writeInvoiceAttachment(c *gin.Context, attachment *model.InvoiceAttachment)
 	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Content-Security-Policy", "sandbox")
 	c.Data(http.StatusOK, attachment.ContentType, attachment.Data)
-}
-
-func VerifyAdminInvoiceTitle(c *gin.Context) {
-	titleId, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		common.ApiError(c, model.ErrInvoiceTitleNotFound)
-		return
-	}
-	title, err := model.VerifyInvoiceTitle(c.GetInt("id"), titleId, common.GetTimestamp())
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	recordManageAuditFor(c, title.UserId, "invoice.title_verify", map[string]any{
-		"id":     title.Id,
-		"name":   title.Name,
-		"tax_id": title.TaxId,
-	})
-	common.ApiSuccess(c, title)
-}
-
-func RejectAdminInvoiceTitle(c *gin.Context) {
-	titleId, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		common.ApiError(c, model.ErrInvoiceTitleNotFound)
-		return
-	}
-	var payload invoiceReasonPayload
-	if err := common.DecodeJson(c.Request.Body, &payload); err != nil {
-		common.ApiErrorT(c, "Invalid parameters")
-		return
-	}
-	title, rejectedRequests, err := model.RejectInvoiceTitle(c.GetInt("id"), titleId, payload.Reason, common.GetTimestamp())
-	if err != nil {
-		common.ApiError(c, err)
-		return
-	}
-	recordManageAuditFor(c, title.UserId, "invoice.title_reject", map[string]any{
-		"id":     title.Id,
-		"name":   title.Name,
-		"tax_id": title.TaxId,
-		"total":  rejectedRequests,
-		"reason": title.RejectReason,
-	})
-	rejected := *title
-	gopool.Go(func() { service.NotifyInvoiceTitleRejected(&rejected, rejectedRequests) })
-	common.ApiSuccess(c, gin.H{"title": title, "rejected_requests": rejectedRequests})
 }

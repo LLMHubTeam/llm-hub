@@ -141,7 +141,6 @@ func CreateInvoiceTitle(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	notifyInvoiceTitleSubmitted(c, title)
 	common.ApiSuccess(c, title)
 }
 
@@ -159,25 +158,12 @@ func UpdateInvoiceTitle(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	title, resubmitted, err := model.UpdateInvoiceTitle(c.GetInt("id"), titleId, input, license)
+	title, err := model.UpdateInvoiceTitle(c.GetInt("id"), titleId, input, license)
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	if resubmitted {
-		notifyInvoiceTitleSubmitted(c, title)
-	}
 	common.ApiSuccess(c, title)
-}
-
-func notifyInvoiceTitleSubmitted(c *gin.Context, title *model.InvoiceTitle) {
-	if title.VerifyStatus != model.InvoiceTitleStatusPending {
-		return
-	}
-	username, submitted := c.GetString("username"), *title
-	gopool.Go(func() {
-		service.NotifyInvoiceTitleSubmitted(username, &submitted)
-	})
 }
 
 func DeleteInvoiceTitle(c *gin.Context) {

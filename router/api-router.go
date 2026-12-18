@@ -190,17 +190,13 @@ func SetApiRouter(router *gin.Engine) {
 			invoiceRoute.POST("/self/:id/cancel", controller.CancelInvoiceRequest)
 		}
 		invoiceAdminRoute := apiRouter.Group("/invoice/admin", middleware.DisableCache(), middleware.AdminAuth())
-		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/stats", authz.InvoiceRead, controller.GetInvoiceAdminStats)
 		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/requests", authz.InvoiceRead, controller.GetAdminInvoices)
 		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/requests/export", authz.InvoiceRead, controller.ExportAdminInvoices)
 		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/requests/:id", authz.InvoiceRead, controller.GetAdminInvoiceDetail)
+		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/requests/:id/license", authz.InvoiceRead, controller.GetAdminInvoiceLicense)
 		handlePermissionRoute(invoiceAdminRoute, http.MethodPost, "/requests/:id/issue", authz.InvoiceManage, controller.IssueAdminInvoice)
 		handlePermissionRoute(invoiceAdminRoute, http.MethodPost, "/requests/:id/reject", authz.InvoiceManage, controller.RejectAdminInvoice)
 		handlePermissionRoute(invoiceAdminRoute, http.MethodPost, "/requests/:id/void", authz.InvoiceManage, controller.VoidAdminInvoice)
-		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/titles", authz.InvoiceRead, controller.GetAdminInvoiceTitles)
-		handlePermissionRoute(invoiceAdminRoute, http.MethodGet, "/titles/:id/license", authz.InvoiceRead, controller.GetAdminInvoiceTitleLicense)
-		handlePermissionRoute(invoiceAdminRoute, http.MethodPost, "/titles/:id/verify", authz.InvoiceManage, controller.VerifyAdminInvoiceTitle)
-		handlePermissionRoute(invoiceAdminRoute, http.MethodPost, "/titles/:id/reject", authz.InvoiceManage, controller.RejectAdminInvoiceTitle)
 		// [LLM Hub END: 发票] -- LLM Hub
 
 		// Subscription billing (plans, purchase, admin management)

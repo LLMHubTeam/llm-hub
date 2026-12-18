@@ -6,13 +6,11 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { ErrorState } from '@/components/error-state'
 import { LoadingState } from '@/components/loading-state'
-import { StatusBadge } from '@/components/status-badge'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TitledCard } from '@/components/ui/titled-card'
 
 import { getInvoiceTitleLicense } from '../api'
-import { INVOICE_TITLE_STATUS_CONFIG } from '../constants'
 import { useDeleteInvoiceTitle } from '../hooks/use-invoices'
 import { openInvoiceLicense } from '../lib/license'
 import type { InvoiceTitle } from '../types'
@@ -77,71 +75,54 @@ export function InvoiceTitlesCard(props: InvoiceTitlesCardProps) {
   } else {
     content = (
       <ul className='divide-y rounded-lg border'>
-        {props.titles.map((title) => {
-          const status = INVOICE_TITLE_STATUS_CONFIG[title.verify_status]
-          return (
-            <li
-              key={title.id}
-              className='flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
-            >
-              <div className='min-w-0 space-y-1'>
-                <div className='flex flex-wrap items-center gap-2'>
-                  <span className='font-medium break-all'>{title.name}</span>
-                  {title.is_default && (
-                    <Badge variant='secondary'>{t('Default')}</Badge>
-                  )}
-                  {status && (
-                    <StatusBadge
-                      label={t(status.labelKey)}
-                      variant={status.variant}
-                      size='sm'
-                    />
-                  )}
-                </div>
-                <div className='text-muted-foreground font-mono text-xs'>
-                  {title.tax_id}
-                </div>
-                {title.verify_status === 'rejected' && (
-                  <div className='text-destructive text-xs'>
-                    {t('Review rejected: {{reason}}', {
-                      reason: title.reject_reason || t('No reason given'),
-                    })}
-                  </div>
+        {props.titles.map((title) => (
+          <li
+            key={title.id}
+            className='flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'
+          >
+            <div className='min-w-0 space-y-1'>
+              <div className='flex flex-wrap items-center gap-2'>
+                <span className='font-medium break-all'>{title.name}</span>
+                {title.is_default && (
+                  <Badge variant='secondary'>{t('Default')}</Badge>
                 )}
               </div>
-              <div className='flex shrink-0 flex-wrap gap-2'>
-                {title.license_attachment_id > 0 && (
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={() =>
-                      void openInvoiceLicense(() =>
-                        getInvoiceTitleLicense(title.id)
-                      )
-                    }
-                  >
-                    {t('View certificate')}
-                  </Button>
-                )}
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => openEdit(title)}
-                >
-                  {t('Edit')}
-                </Button>
+              <div className='text-muted-foreground font-mono text-xs'>
+                {title.tax_id}
+              </div>
+            </div>
+            <div className='flex shrink-0 flex-wrap gap-2'>
+              {title.license_attachment_id > 0 && (
                 <Button
                   variant='ghost'
                   size='sm'
-                  className='text-destructive'
-                  onClick={() => setDeleting(title)}
+                  onClick={() =>
+                    void openInvoiceLicense(() =>
+                      getInvoiceTitleLicense(title.id)
+                    )
+                  }
                 >
-                  {t('Delete')}
+                  {t('View certificate')}
                 </Button>
-              </div>
-            </li>
-          )
-        })}
+              )}
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => openEdit(title)}
+              >
+                {t('Edit')}
+              </Button>
+              <Button
+                variant='ghost'
+                size='sm'
+                className='text-destructive'
+                onClick={() => setDeleting(title)}
+              >
+                {t('Delete')}
+              </Button>
+            </div>
+          </li>
+        ))}
       </ul>
     )
   }
@@ -150,9 +131,7 @@ export function InvoiceTitlesCard(props: InvoiceTitlesCardProps) {
     <>
       <TitledCard
         title={t('Invoice titles')}
-        description={t(
-          'Organizations you can invoice, each reviewed on its own'
-        )}
+        description={t('Organizations you can invoice')}
         icon={<Building2 className='h-4 w-4' aria-hidden='true' />}
         iconTone='info'
         disableHoverEffect

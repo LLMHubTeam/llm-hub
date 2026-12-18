@@ -19,10 +19,7 @@ vi.mock('../hooks/use-invoice-admin', () => ({
   useIssueInvoice: () => ({ mutateAsync: issueMutateAsync, isPending: false }),
 }))
 
-function makeTitle(
-  verifyStatus: InvoiceTitle['verify_status'],
-  licenseAttachmentId = 3
-): InvoiceTitle {
+function makeTitle(licenseAttachmentId = 3): InvoiceTitle {
   return {
     id: 7,
     name: '测试科技有限公司',
@@ -32,19 +29,13 @@ function makeTitle(
     bank_name: '',
     bank_account: '',
     is_default: true,
-    verify_status: verifyStatus,
     license_attachment_id: licenseAttachmentId,
-    reject_reason: '',
-    verified_at: 0,
     created_at: 1781600000,
     updated_at: 1781600000,
   }
 }
 
-function makeDetail(
-  status: AdminInvoiceDetail['status'],
-  titleStatus: InvoiceTitle['verify_status']
-): AdminInvoiceDetail {
+function makeDetail(status: AdminInvoiceDetail['status']): AdminInvoiceDetail {
   return {
     id: 1,
     user_id: 42,
@@ -54,8 +45,7 @@ function makeDetail(
     status,
     invoice_type: 'normal',
     title_id: 7,
-    title_verify_status: titleStatus,
-    title: makeTitle(titleStatus),
+    title: makeTitle(),
     buyer_name: '测试科技有限公司',
     buyer_tax_id: '914403001922038216',
     buyer_address: '',
@@ -67,7 +57,7 @@ function makeDetail(
     item_name: '*生产生活服务*技术服务费',
     user_remark: '',
     reject_reason: '',
-    invoice_number: status === 'issued' ? '26442000000012345678' : '',
+    invoice_number: status === 'issued' ? '26442000000012345678' : null,
     issued_at: status === 'issued' ? 1781668800 : 0,
     handled_at: 0,
     created_at: 1781600000,
@@ -80,8 +70,6 @@ function renderDetail(canManage: boolean) {
     onIssue: vi.fn(),
     onReject: vi.fn(),
     onVoid: vi.fn(),
-    onVerifyTitle: vi.fn(),
-    onRejectTitle: vi.fn(),
   }
   render(
     <AdminInvoiceDetailDialog
@@ -95,51 +83,11 @@ function renderDetail(canManage: boolean) {
 }
 
 describe('AdminInvoiceDetailDialog actions', () => {
-  it('keeps issuing disabled until the title is approved', () => {
-    detailState.data = makeDetail('pending', 'pending')
-    const { dialog } = renderDetail(true)
-
-    expect(
-      within(dialog).getByRole('button', { name: 'Mark as issued' })
-    ).toBeDisabled()
-    expect(
-      within(dialog).getByRole('button', { name: 'Approve title' })
-    ).toBeEnabled()
-  })
-
-  it('reviews a title without a certificate against public records', async () => {
+  it('issues a pending request without a separate title review', async () => {
     const user = userEvent.setup()
-    detailState.data = {
-      ...makeDetail('pending', 'pending'),
-      title: makeTitle('pending', 0),
-    }
-    const { dialog, onVerifyTitle } = renderDetail(true)
-
-    expect(
-      within(dialog).getByText(
-        'No certificate was uploaded. Check the name and unified social credit code against public registration records.'
-      )
-    ).toBeVisible()
-    expect(
-      within(dialog).queryByRole('button', { name: 'View certificate' })
-    ).not.toBeInTheDocument()
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Approve title' })
-    )
-
-    expect(onVerifyTitle).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 7, license_attachment_id: 0 })
-    )
-  })
-
-  it('issues a pending request once the title is verified', async () => {
-    const user = userEvent.setup()
-    detailState.data = makeDetail('pending', 'verified')
+    detailState.data = makeDetail('pending')
     const { dialog, onIssue } = renderDetail(true)
 
-    expect(
-      within(dialog).queryByRole('button', { name: 'Approve title' })
-    ).not.toBeInTheDocument()
     await user.click(
       within(dialog).getByRole('button', { name: 'Mark as issued' })
     )
@@ -151,7 +99,7 @@ describe('AdminInvoiceDetailDialog actions', () => {
 
   it('offers only voiding for an issued invoice', async () => {
     const user = userEvent.setup()
-    detailState.data = makeDetail('issued', 'verified')
+    detailState.data = makeDetail('issued')
     const { dialog, onVoid } = renderDetail(true)
 
     expect(
@@ -164,18 +112,37 @@ describe('AdminInvoiceDetailDialog actions', () => {
     expect(onVoid).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }))
   })
 
-  it('shows no review actions without the manage permission', () => {
-    detailState.data = makeDetail('pending', 'pending')
+  it('shows no handling actions without the manage permission', () => {
+    detailState.data = makeDetail('pending')
     const { dialog } = renderDetail(false)
 
     expect(
       within(dialog).getByRole('button', { name: 'View certificate' })
     ).toBeEnabled()
-    for (const name of ['Mark as issued', 'Reject', 'Approve title']) {
+    for (const name of ['Mark as issued', 'Reject']) {
       expect(
         within(dialog).queryByRole('button', { name })
       ).not.toBeInTheDocument()
     }
+  })
+})
+
+describe('AdminInvoiceDetailDialog certificate', () => {
+  it.each([
+    ['no certificate was uploaded', makeTitle(0), 'Not uploaded'],
+    [
+      'the title was changed or deleted',
+      null,
+      'Unavailable: the invoice title was changed or deleted',
+    ],
+  ])('says so when %s', (_case, title, text) => {
+    detailState.data = { ...makeDetail('pending'), title }
+    const { dialog } = renderDetail(true)
+
+    expect(within(dialog).getByText(text)).toBeVisible()
+    expect(
+      within(dialog).queryByRole('button', { name: 'View certificate' })
+    ).not.toBeInTheDocument()
   })
 })
 
@@ -190,7 +157,7 @@ describe('InvoiceIssueDialog', () => {
     const onOpenChange = vi.fn()
     render(
       <InvoiceIssueDialog
-        invoice={makeDetail('pending', 'verified')}
+        invoice={makeDetail('pending')}
         onOpenChange={onOpenChange}
       />
     )
@@ -212,7 +179,7 @@ describe('InvoiceIssueDialog', () => {
     const user = userEvent.setup()
     render(
       <InvoiceIssueDialog
-        invoice={makeDetail('pending', 'verified')}
+        invoice={makeDetail('pending')}
         onOpenChange={vi.fn()}
       />
     )
@@ -240,7 +207,7 @@ describe('InvoiceIssueDialog', () => {
     issueMutateAsync.mockReturnValue(request)
     render(
       <InvoiceIssueDialog
-        invoice={makeDetail('pending', 'verified')}
+        invoice={makeDetail('pending')}
         onOpenChange={onOpenChange}
       />
     )
