@@ -1390,6 +1390,7 @@ type UpdateUserSettingRequest struct {
 	GotifyPriority                   int     `json:"gotify_priority,omitempty"`
 	UpstreamModelUpdateNotifyEnabled *bool   `json:"upstream_model_update_notify_enabled,omitempty"`
 	ChannelNotifyEnabled             *bool   `json:"channel_notify_enabled,omitempty"`
+	InvoiceNotifyEnabled             *bool   `json:"invoice_notify_enabled,omitempty"` // -- LLM Hub
 	AcceptUnsetModelRatioModel       bool    `json:"accept_unset_model_ratio_model"`
 	RecordIpLog                      bool    `json:"record_ip_log"`
 }
@@ -1498,6 +1499,11 @@ func UpdateUserSetting(c *gin.Context) {
 		if req.ChannelNotifyEnabled != nil {
 			settings.ChannelNotifyEnabled = req.ChannelNotifyEnabled
 		}
+		// [LLM Hub BEGIN: 发票通知]
+		if req.InvoiceNotifyEnabled != nil {
+			settings.InvoiceNotifyEnabled = req.InvoiceNotifyEnabled
+		}
+		// [LLM Hub END: 发票通知]
 	}
 
 	// 只保留所选通知方式的配置，其他方式的配置清空

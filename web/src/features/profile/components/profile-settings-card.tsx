@@ -18,6 +18,7 @@ interface ProfileSettingsCardProps {
   onProfileUpdate: () => void
   quotaRemindEnabled: boolean
   quotaRemindThreshold: number
+  invoiceNotifyAvailable?: boolean // -- LLM Hub
 }
 
 export function ProfileSettingsCard({
@@ -26,6 +27,7 @@ export function ProfileSettingsCard({
   onProfileUpdate,
   quotaRemindEnabled,
   quotaRemindThreshold,
+  invoiceNotifyAvailable = false, // -- LLM Hub
 }: ProfileSettingsCardProps) {
   const { t } = useTranslation()
 
@@ -58,6 +60,7 @@ export function ProfileSettingsCard({
         onUpdate={onProfileUpdate}
         quotaRemindEnabled={quotaRemindEnabled}
         quotaRemindThreshold={quotaRemindThreshold}
+        invoiceNotifyAvailable={invoiceNotifyAvailable} // -- LLM Hub
       />
     </TitledCard>
   )

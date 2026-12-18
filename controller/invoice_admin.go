@@ -7,7 +7,9 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 
+	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 )
 
@@ -102,11 +104,13 @@ func IssueAdminInvoice(c *gin.Context) {
 		"invoice_number": invoice.InvoiceNumber,
 		"amount_cents":   invoice.AmountCents,
 	})
+	issued := *invoice
+	gopool.Go(func() { service.NotifyInvoiceIssued(&issued) })
 	common.ApiSuccess(c, invoice)
 }
 
 // closeAdminInvoice rejects or voids an invoice request with a reason.
-func closeAdminInvoice(c *gin.Context, action string, apply func(adminId, invoiceId int, reason string, now int64) (*model.Invoice, error)) {
+func closeAdminInvoice(c *gin.Context, action string, apply func(adminId, invoiceId int, reason string, now int64) (*model.Invoice, error), notify func(*model.Invoice)) {
 	invoiceId, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		common.ApiError(c, model.ErrInvoiceNotFound)
@@ -129,15 +133,17 @@ func closeAdminInvoice(c *gin.Context, action string, apply func(adminId, invoic
 		"amount_cents":   invoice.AmountCents,
 		"reason":         invoice.RejectReason,
 	})
+	closed := *invoice
+	gopool.Go(func() { notify(&closed) })
 	common.ApiSuccess(c, invoice)
 }
 
 func RejectAdminInvoice(c *gin.Context) {
-	closeAdminInvoice(c, "invoice.reject", model.RejectInvoice)
+	closeAdminInvoice(c, "invoice.reject", model.RejectInvoice, service.NotifyInvoiceRejected)
 }
 
 func VoidAdminInvoice(c *gin.Context) {
-	closeAdminInvoice(c, "invoice.void", model.VoidInvoice)
+	closeAdminInvoice(c, "invoice.void", model.VoidInvoice, service.NotifyInvoiceVoided)
 }
 
 func GetAdminInvoiceTitles(c *gin.Context) {
@@ -222,5 +228,7 @@ func RejectAdminInvoiceTitle(c *gin.Context) {
 		"total":  rejectedRequests,
 		"reason": title.RejectReason,
 	})
+	rejected := *title
+	gopool.Go(func() { service.NotifyInvoiceTitleRejected(&rejected, rejectedRequests) })
 	common.ApiSuccess(c, gin.H{"title": title, "rejected_requests": rejectedRequests})
 }

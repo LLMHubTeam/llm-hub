@@ -122,3 +122,24 @@ const (
 	MsgChannelUpstreamUpdateFailedChannels  = "channel.upstream_update_failed_channels"
 	MsgChannelUpstreamUpdateMoreOmitted     = "channel.upstream_update_more_omitted"
 )
+
+// [LLM Hub BEGIN: 发票通知]
+// Invoice notices: new work for invoice reviewers, and results for users
+const (
+	MsgInvoiceNotifyLink                  = "invoice.notify_link"
+	MsgInvoiceNotifyReviewSubject         = "invoice.notify_review_subject"
+	MsgInvoiceNotifyNewRequest            = "invoice.notify_new_request"
+	MsgInvoiceNotifyNewTitle              = "invoice.notify_new_title"
+	MsgInvoiceNotifyPending               = "invoice.notify_pending"
+	MsgInvoiceNotifyIssuedSubject         = "invoice.notify_issued_subject"
+	MsgInvoiceNotifyIssued                = "invoice.notify_issued"
+	MsgInvoiceNotifyRejectedSubject       = "invoice.notify_rejected_subject"
+	MsgInvoiceNotifyRejected              = "invoice.notify_rejected"
+	MsgInvoiceNotifyVoidedSubject         = "invoice.notify_voided_subject"
+	MsgInvoiceNotifyVoided                = "invoice.notify_voided"
+	MsgInvoiceNotifyTitleRejectedSubject  = "invoice.notify_title_rejected_subject"
+	MsgInvoiceNotifyTitleRejected         = "invoice.notify_title_rejected"
+	MsgInvoiceNotifyTitleRequestsRejected = "invoice.notify_title_requests_rejected"
+)
+
+// [LLM Hub END: 发票通知]

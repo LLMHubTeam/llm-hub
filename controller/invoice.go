@@ -8,8 +8,10 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 
+	"github.com/bytedance/gopkg/util/gopool"
 	"github.com/gin-gonic/gin"
 )
 
@@ -139,6 +141,7 @@ func CreateInvoiceTitle(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	notifyInvoiceTitleSubmitted(c, title)
 	common.ApiSuccess(c, title)
 }
 
@@ -161,7 +164,21 @@ func UpdateInvoiceTitle(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	// Only a new business license puts the title back in review.
+	if license != nil {
+		notifyInvoiceTitleSubmitted(c, title)
+	}
 	common.ApiSuccess(c, title)
+}
+
+func notifyInvoiceTitleSubmitted(c *gin.Context, title *model.InvoiceTitle) {
+	if title.VerifyStatus != model.InvoiceTitleStatusPending {
+		return
+	}
+	username, submitted := c.GetString("username"), *title
+	gopool.Go(func() {
+		service.NotifyInvoiceTitleSubmitted(username, &submitted)
+	})
 }
 
 func DeleteInvoiceTitle(c *gin.Context) {
@@ -216,6 +233,10 @@ func CreateInvoiceRequest(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
+	username, submitted := c.GetString("username"), *invoice
+	gopool.Go(func() {
+		service.NotifyInvoiceRequestSubmitted(username, &submitted)
+	})
 	common.ApiSuccess(c, invoice)
 }
 

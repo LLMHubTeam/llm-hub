@@ -100,3 +100,20 @@ channel.upstream_update_failed_channels: "失败渠道 ID（展示 {{.Shown}}/{{
 channel.upstream_update_more_omitted: "（其余 {{.Count}} 个已省略）"
 
 channel.notify_scheduled_subject: "渠道“{{.Name}}” (#{{.Id}}) 插件通知"
+
+# [LLM Hub BEGIN: 发票通知]
+invoice.notify_link: "前往查看：{{.Link}}"
+invoice.notify_review_subject: "有新的开票事项待处理"
+invoice.notify_new_request: "用户 {{.Username}} 提交了开票申请 {{.RequestNo}}，金额 ¥{{.Amount}}。"
+invoice.notify_new_title: "用户 {{.Username}} 提交了发票抬头「{{.Name}}」，等待审核。"
+invoice.notify_pending: "当前待处理：开票申请 {{.Invoices}} 个，待审核抬头 {{.Titles}} 个。"
+invoice.notify_issued_subject: "您的发票已开具"
+invoice.notify_issued: "开票申请 {{.RequestNo}} 已开具，发票号码 {{.InvoiceNumber}}，金额 ¥{{.Amount}}。发票文件将发送至 {{.Email}}，请注意查收。"
+invoice.notify_rejected_subject: "您的开票申请未通过"
+invoice.notify_rejected: "开票申请 {{.RequestNo}} 未通过，原因：{{.Reason}}。相关订单已释放，可重新提交申请。"
+invoice.notify_voided_subject: "您的发票已作废"
+invoice.notify_voided: "发票 {{.InvoiceNumber}}（开票申请 {{.RequestNo}}）已作废，原因：{{.Reason}}。相关订单已释放，可重新提交申请。"
+invoice.notify_title_rejected_subject: "您的发票抬头未通过审核"
+invoice.notify_title_rejected: "发票抬头「{{.Name}}」未通过审核，原因：{{.Reason}}。请上传新的营业执照后重新提交。"
+invoice.notify_title_requests_rejected: "使用该抬头的 {{.Total}} 个待处理开票申请已一并驳回。"
+# [LLM Hub END: 发票通知]
