@@ -8151,6 +8151,7 @@
     "Companies, universities, public institutions and other organizations are supported.": "Поддерживаются компании, университеты, государственные учреждения и другие организации.",
     "When a user submits an invoice request": "Когда пользователь отправляет заявку на счёт",
     "View and export invoice requests, including the buyer's certificate.": "Просмотр и экспорт заявок на счета, включая документ покупателя.",
-    "Mark invoice requests as issued, rejected or voided.": "Отметка заявок на счета как выставленных, отклонённых или аннулированных."
+    "Mark invoice requests as issued, rejected or voided.": "Отметка заявок на счета как выставленных, отклонённых или аннулированных.",
+    "Invoice management": "Управление счетами"
   }
 }

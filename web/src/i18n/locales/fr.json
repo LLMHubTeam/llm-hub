@@ -8151,6 +8151,7 @@
     "Companies, universities, public institutions and other organizations are supported.": "Les entreprises, universités, établissements publics et autres organisations sont pris en charge.",
     "When a user submits an invoice request": "Lorsqu'un utilisateur soumet une demande de facture",
     "View and export invoice requests, including the buyer's certificate.": "Consulter et exporter les demandes de facture, y compris le document de l'acheteur.",
-    "Mark invoice requests as issued, rejected or voided.": "Marquer les demandes de facture comme émises, refusées ou annulées."
+    "Mark invoice requests as issued, rejected or voided.": "Marquer les demandes de facture comme émises, refusées ou annulées.",
+    "Invoice management": "Gestion des factures"
   }
 }

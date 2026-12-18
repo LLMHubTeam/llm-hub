@@ -8151,6 +8151,7 @@
     "Companies, universities, public institutions and other organizations are supported.": "Hỗ trợ doanh nghiệp, trường đại học, đơn vị sự nghiệp công lập và các tổ chức khác.",
     "When a user submits an invoice request": "Khi người dùng gửi yêu cầu xuất hóa đơn",
     "View and export invoice requests, including the buyer's certificate.": "Xem và xuất danh sách yêu cầu xuất hóa đơn, bao gồm giấy tờ của người mua.",
-    "Mark invoice requests as issued, rejected or voided.": "Đánh dấu yêu cầu là đã xuất, bị từ chối hoặc đã hủy bỏ."
+    "Mark invoice requests as issued, rejected or voided.": "Đánh dấu yêu cầu là đã xuất, bị từ chối hoặc đã hủy bỏ.",
+    "Invoice management": "Quản lý hóa đơn"
   }
 }

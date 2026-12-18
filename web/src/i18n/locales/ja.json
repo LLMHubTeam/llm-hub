@@ -8151,6 +8151,7 @@
     "Companies, universities, public institutions and other organizations are supported.": "企業、大学、公的機関などの組織に対応しています。",
     "When a user submits an invoice request": "ユーザーが請求書の発行を申請したとき",
     "View and export invoice requests, including the buyer's certificate.": "請求書の申請を表示・エクスポートします（請求先の証書を含む）。",
-    "Mark invoice requests as issued, rejected or voided.": "請求書申請を発行済み・却下・無効にする操作。"
+    "Mark invoice requests as issued, rejected or voided.": "請求書申請を発行済み・却下・無効にする操作。",
+    "Invoice management": "請求書管理"
   }
 }

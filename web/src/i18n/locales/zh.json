@@ -8151,6 +8151,7 @@
     "Companies, universities, public institutions and other organizations are supported.": "支持企业、高校、事业单位等单位抬头。",
     "When a user submits an invoice request": "用户提交开票申请时",
     "View and export invoice requests, including the buyer's certificate.": "查看并导出开票申请，包括购买方的证照。",
-    "Mark invoice requests as issued, rejected or voided.": "将开票申请标记为已开具、已驳回或已作废。"
+    "Mark invoice requests as issued, rejected or voided.": "将开票申请标记为已开具、已驳回或已作废。",
+    "Invoice management": "开票管理"
   }
 }

@@ -21,13 +21,16 @@ afterEach(() => {
   useAuthStore.getState().auth.reset()
 })
 
-function adminItemUrls(options: {
-  invoiceEnabled: boolean
-  /** Invoicing has been turned on at some point. */
-  invoiceReviewEnabled?: boolean
-  role: number
-  canReadInvoices: boolean
-}): string[] {
+function groupItemUrls(
+  groupId: string,
+  options: {
+    invoiceEnabled: boolean
+    /** Invoicing has been turned on at some point. */
+    invoiceReviewEnabled?: boolean
+    role: number
+    canReadInvoices: boolean
+  }
+): string[] {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
@@ -52,11 +55,70 @@ function adminItemUrls(options: {
     )
   }
   const result = renderHook(() => useSidebarData(), { wrapper: Wrapper })
-  const admin = result.result.current.navGroups.find(
-    (group) => group.id === 'admin'
+  const group = result.result.current.navGroups.find(
+    (navGroup) => navGroup.id === groupId
   )
-  return (admin?.items ?? []).map((item) => String(item.url ?? ''))
+  return (group?.items ?? []).map((item) => String(item.url ?? ''))
 }
+
+function adminItemUrls(options: Parameters<typeof groupItemUrls>[1]) {
+  return groupItemUrls('admin', options)
+}
+
+function itemTitle(groupId: string, url: string): string | undefined {
+  const client = new QueryClient()
+  client.setQueryData(['status'], {
+    invoice_enabled: true,
+    invoice_review_enabled: true,
+  })
+  useAuthStore.getState().auth.setUser({
+    id: 1,
+    username: 'root',
+    role: ROLE.SUPER_ADMIN,
+  })
+  function Wrapper(props: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={client}>
+        {props.children}
+      </QueryClientProvider>
+    )
+  }
+  const result = renderHook(() => useSidebarData(), { wrapper: Wrapper })
+  const group = result.result.current.navGroups.find(
+    (navGroup) => navGroup.id === groupId
+  )
+  return group?.items.find((item) => item.url === url)?.title
+}
+
+describe('invoice sidebar labels', () => {
+  it('tells the personal entry and the admin entry apart', () => {
+    expect(itemTitle('personal', '/wallet/invoices')).toBe('Invoices')
+    expect(itemTitle('admin', '/invoices')).toBe('Invoice management')
+  })
+})
+
+describe('invoice sidebar entry for users', () => {
+  it('sits right below Wallet while invoicing is on', () => {
+    expect(
+      groupItemUrls('personal', {
+        invoiceEnabled: true,
+        role: ROLE.USER,
+        canReadInvoices: false,
+      })
+    ).toEqual(['/wallet', '/wallet/invoices', '/profile', '/security'])
+  })
+
+  it('hides while invoicing is off', () => {
+    expect(
+      groupItemUrls('personal', {
+        invoiceEnabled: false,
+        invoiceReviewEnabled: true,
+        role: ROLE.USER,
+        canReadInvoices: false,
+      })
+    ).not.toContain('/wallet/invoices')
+  })
+})
 
 describe('invoice review sidebar entry', () => {
   it('shows for an administrator allowed to read invoices', () => {

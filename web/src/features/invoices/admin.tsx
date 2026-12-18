@@ -71,7 +71,9 @@ export function InvoiceAdmin() {
   return (
     <>
       <SectionPageLayout>
-        <SectionPageLayout.Title>{t('Invoices')}</SectionPageLayout.Title>
+        <SectionPageLayout.Title>
+          {t('Invoice management')}
+        </SectionPageLayout.Title>
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-4'>
             <AdminInvoiceRequestsCard

@@ -1,11 +1,9 @@
-import { Link } from '@tanstack/react-router'
-import { ArrowLeft, FileX } from 'lucide-react'
+import { FileX } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { EmptyState } from '@/components/empty-state'
 import { SectionPageLayout } from '@/components/layout'
-import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
 
@@ -115,12 +113,6 @@ export function Invoices() {
   return (
     <SectionPageLayout>
       <SectionPageLayout.Title>{t('Invoices')}</SectionPageLayout.Title>
-      <SectionPageLayout.Actions>
-        <Button variant='outline' size='sm' render={<Link to='/wallet' />}>
-          <ArrowLeft className='h-4 w-4' aria-hidden='true' />
-          {t('Wallet')}
-        </Button>
-      </SectionPageLayout.Actions>
       <SectionPageLayout.Content>
         {enabled ? (
           <InvoicesContent />

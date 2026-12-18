@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   ListTodo,
   MessageSquare,
+  Receipt, // -- LLM Hub
   ReceiptText, // -- LLM Hub
   PlugZap,
   Radio,
@@ -119,6 +120,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
+          // [LLM Hub BEGIN: 发票入口]
+          ...(status?.invoice_enabled === true
+            ? [{ title: t('Invoices'), url: '/wallet/invoices', icon: Receipt }]
+            : []),
+          // [LLM Hub END: 发票入口]
           {
             title: t('Profile'),
             url: '/profile',
@@ -162,7 +168,13 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
           },
           // [LLM Hub BEGIN: 发票审核入口]
           ...(showInvoiceReview
-            ? [{ title: t('Invoices'), url: '/invoices', icon: ReceiptText }]
+            ? [
+                {
+                  title: t('Invoice management'),
+                  url: '/invoices',
+                  icon: ReceiptText,
+                },
+              ]
             : []),
           // [LLM Hub END: 发票审核入口]
           {
