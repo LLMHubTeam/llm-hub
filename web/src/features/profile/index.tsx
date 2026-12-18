@@ -4,6 +4,13 @@ import {
   CardStaggerItem,
 } from '@/components/page-transition'
 import { useStatus } from '@/hooks/use-status'
+// [LLM Hub BEGIN: 发票通知]
+import {
+  ADMIN_PERMISSION_ACTIONS,
+  ADMIN_PERMISSION_RESOURCES,
+  hasPermission,
+} from '@/lib/admin-permissions'
+// [LLM Hub END: 发票通知]
 import { useAuthStore } from '@/stores/auth-store'
 
 import { CheckinCalendarCard } from './components/checkin-calendar-card'
@@ -17,6 +24,7 @@ export function Profile() {
   const { profile, loading, refreshProfile } = useProfile()
   const { status } = useStatus()
   const permissions = useAuthStore((s) => s.auth.user?.permissions)
+  const user = useAuthStore((s) => s.auth.user) // -- LLM Hub
 
   const checkinEnabled = status?.checkin_enabled === true
   const turnstileEnabled = !!(
@@ -27,6 +35,15 @@ export function Profile() {
   // Older cached status payloads lack these fields; the site default is on.
   const quotaRemindEnabled = status?.quota_remind_enabled !== false
   const quotaRemindThreshold = status?.quota_remind_threshold ?? 0
+  // [LLM Hub BEGIN: 发票通知]
+  const invoiceNotifyAvailable =
+    status?.invoice_review_enabled === true &&
+    hasPermission(
+      user,
+      ADMIN_PERMISSION_RESOURCES.INVOICE,
+      ADMIN_PERMISSION_ACTIONS.MANAGE
+    )
+  // [LLM Hub END: 发票通知]
 
   return (
     <Main>
@@ -45,6 +62,7 @@ export function Profile() {
                   onProfileUpdate={refreshProfile}
                   quotaRemindEnabled={quotaRemindEnabled}
                   quotaRemindThreshold={quotaRemindThreshold}
+                  invoiceNotifyAvailable={invoiceNotifyAvailable} // -- LLM Hub
                 />
                 <LanguagePreferencesCard
                   profile={profile}

@@ -188,7 +188,8 @@ describe('notifications a user receives', () => {
   function renderNotificationTab(
     role: number,
     setting: Record<string, unknown>,
-    quotaRemindEnabled = true
+    quotaRemindEnabled = true,
+    invoiceNotifyAvailable = false
   ) {
     const onUpdate = vi.fn()
     render(
@@ -197,6 +198,7 @@ describe('notifications a user receives', () => {
         onUpdate={onUpdate}
         quotaRemindEnabled={quotaRemindEnabled}
         quotaRemindThreshold={1000}
+        invoiceNotifyAvailable={invoiceNotifyAvailable}
       />
     )
     return onUpdate
@@ -307,11 +309,15 @@ describe('notifications a user receives', () => {
 
   it('switches root never touched stay unset when it saves', async () => {
     const put = mockSave(ROLE.SUPER_ADMIN, { notify_type: 'email' })
-    const onUpdate = renderNotificationTab(ROLE.SUPER_ADMIN, {
-      notify_type: 'email',
-    })
+    const onUpdate = renderNotificationTab(
+      ROLE.SUPER_ADMIN,
+      { notify_type: 'email' },
+      true,
+      true
+    )
     await save(onUpdate)
     expect(sentBody(put)).not.toHaveProperty('channel_notify_enabled')
+    expect(sentBody(put)).not.toHaveProperty('invoice_notify_enabled')
     expect(sentBody(put)).not.toHaveProperty('quota_warning_enabled')
   })
 
@@ -324,4 +330,43 @@ describe('notifications a user receives', () => {
     await save(onUpdate)
     expect(sentBody(put)).toMatchObject({ channel_notify_enabled: true })
   })
+
+  // [LLM Hub BEGIN: 发票通知]
+  it.each([
+    { name: 'admin', role: ROLE.ADMIN, checked: false },
+    { name: 'root', role: ROLE.SUPER_ADMIN, checked: true },
+  ])(
+    'an invoice handler ($name) who never chose sees invoice notices as $checked',
+    (row) => {
+      renderNotificationTab(row.role, { notify_type: 'email' }, true, true)
+      expect(
+        screen
+          .getByRole('switch', { name: 'Invoice review notifications' })
+          .getAttribute('aria-checked')
+      ).toBe(String(row.checked))
+    }
+  )
+
+  it('an admin who cannot handle invoices does not see invoice notices', () => {
+    renderNotificationTab(ROLE.ADMIN, { notify_type: 'email' })
+    expect(
+      screen.queryByRole('switch', { name: 'Invoice review notifications' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('an invoice handler turning invoice notices on saves the switch', async () => {
+    const put = mockSave(ROLE.ADMIN, { notify_type: 'email' })
+    const onUpdate = renderNotificationTab(
+      ROLE.ADMIN,
+      { notify_type: 'email' },
+      true,
+      true
+    )
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Invoice review notifications' })
+    )
+    await save(onUpdate)
+    expect(sentBody(put)).toMatchObject({ invoice_notify_enabled: true })
+  })
+  // [LLM Hub END: 发票通知]
 })

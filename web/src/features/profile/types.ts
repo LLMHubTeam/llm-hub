@@ -106,6 +106,8 @@ export interface UserSettings {
   upstream_model_update_notify_enabled?: boolean
   /** Receive channel notifications (admin only); absent means on for root only */
   channel_notify_enabled?: boolean
+  /** Receive invoice review notices (invoice handlers only); absent means on for root only -- LLM Hub */
+  invoice_notify_enabled?: boolean
   /** Preferred interface/API response language */
   language?: string
 }
@@ -150,6 +152,7 @@ export interface UpdateUserSettingsRequest {
   record_ip_log?: boolean
   upstream_model_update_notify_enabled?: boolean
   channel_notify_enabled?: boolean
+  invoice_notify_enabled?: boolean // -- LLM Hub
 }
 
 /**

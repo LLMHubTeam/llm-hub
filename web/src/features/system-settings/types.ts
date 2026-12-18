@@ -341,6 +341,13 @@ export type BillingSettings = {
   'checkin_setting.enabled': boolean
   'checkin_setting.min_quota': number
   'checkin_setting.max_quota': number
+  // [LLM Hub BEGIN: 发票] -- LLM Hub
+  'invoice_setting.enabled': boolean
+  'invoice_setting.enabled_at': number
+  'invoice_setting.grace_days': number
+  'invoice_setting.item_name': string
+  'invoice_setting.special_invoice_enabled': boolean
+  // [LLM Hub END: 发票] -- LLM Hub
 }
 
 export type OperationsSettings = {

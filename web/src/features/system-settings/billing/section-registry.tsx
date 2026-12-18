@@ -7,6 +7,9 @@ import { PaymentSettingsSection } from '../integrations/payment-settings-section
 import { RatioSettingsCard } from '../models/ratio-settings-card'
 import type { BillingSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+// [LLM Hub BEGIN: 发票] -- LLM Hub
+import { InvoiceSettingsSection } from './invoice-settings-section'
+// [LLM Hub END: 发票] -- LLM Hub
 
 const getModelDefaults = (settings: BillingSettings) => ({
   ModelPrice: settings.ModelPrice,
@@ -188,6 +191,24 @@ const BILLING_SECTIONS = [
       />
     ),
   },
+  // [LLM Hub BEGIN: 发票] -- LLM Hub
+  {
+    id: 'invoice',
+    titleKey: 'Invoices',
+    build: (settings: BillingSettings) => (
+      <InvoiceSettingsSection
+        defaultValues={{
+          enabled: settings['invoice_setting.enabled'],
+          specialInvoiceEnabled:
+            settings['invoice_setting.special_invoice_enabled'],
+          graceDays: settings['invoice_setting.grace_days'],
+          itemName: settings['invoice_setting.item_name'],
+        }}
+        enabledAt={settings['invoice_setting.enabled_at']}
+      />
+    ),
+  },
+  // [LLM Hub END: 发票] -- LLM Hub
 ] as const
 
 export type BillingSectionId = (typeof BILLING_SECTIONS)[number]['id']

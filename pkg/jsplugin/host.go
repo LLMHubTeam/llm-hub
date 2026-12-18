@@ -43,6 +43,7 @@ var reservedRouteNamespaces = []string{
 	"/chat",
 	"/dashboard",
 	"/errors",
+	"/invoices", // -- LLM Hub: 开票管理
 	"/keys",
 	"/models",
 	"/playground",

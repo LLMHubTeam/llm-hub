@@ -9,6 +9,8 @@ import {
   LayoutDashboard,
   ListTodo,
   MessageSquare,
+  Receipt, // -- LLM Hub
+  ReceiptText, // -- LLM Hub
   PlugZap,
   Radio,
   ServerCog,
@@ -23,7 +25,14 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { SidebarBadges, SidebarData } from '@/components/layout/types'
+import { useStatus } from '@/hooks/use-status' // -- LLM Hub
+import {
+  ADMIN_PERMISSION_ACTIONS,
+  ADMIN_PERMISSION_RESOURCES,
+  hasPermission,
+} from '@/lib/admin-permissions' // -- LLM Hub
 import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store' // -- LLM Hub
 
 /**
  * Root navigation groups for the application sidebar.
@@ -33,6 +42,18 @@ import { ROLE } from '@/lib/roles'
  */
 export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
+  // [LLM Hub BEGIN: 发票审核入口]
+  const { status } = useStatus()
+  const user = useAuthStore((state) => state.auth.user)
+  // Kept after invoicing is switched off, so pending requests can be handled.
+  const showInvoiceReview =
+    status?.invoice_review_enabled === true &&
+    hasPermission(
+      user,
+      ADMIN_PERMISSION_RESOURCES.INVOICE,
+      ADMIN_PERMISSION_ACTIONS.READ
+    )
+  // [LLM Hub END: 发票审核入口]
 
   return {
     navGroups: [
@@ -99,6 +120,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
+          // [LLM Hub BEGIN: 发票入口]
+          ...(status?.invoice_enabled === true
+            ? [{ title: t('Invoices'), url: '/wallet/invoices', icon: Receipt }]
+            : []),
+          // [LLM Hub END: 发票入口]
           {
             title: t('Profile'),
             url: '/profile',
@@ -140,6 +166,17 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/subscriptions',
             icon: CreditCard,
           },
+          // [LLM Hub BEGIN: 发票审核入口]
+          ...(showInvoiceReview
+            ? [
+                {
+                  title: t('Invoice management'),
+                  url: '/invoices',
+                  icon: ReceiptText,
+                },
+              ]
+            : []),
+          // [LLM Hub END: 发票审核入口]
           {
             title: t('System Info'),
             url: '/system-info',

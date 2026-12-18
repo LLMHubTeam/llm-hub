@@ -381,6 +381,12 @@ func migrateDB() error {
 		&CasbinRule{},
 		&AuthzRole{},
 		&UserAccessToken{},
+		// [LLM Hub BEGIN: 发票] -- LLM Hub
+		&InvoiceTitle{},
+		&Invoice{},
+		&InvoiceItem{},
+		&InvoiceAttachment{},
+		// [LLM Hub END: 发票] -- LLM Hub
 	)
 	if err != nil {
 		return err

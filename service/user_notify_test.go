@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
+	"github.com/QuantumNous/new-api/service/authz"
 	"github.com/QuantumNous/new-api/setting/system_setting"
 
 	"github.com/glebarez/sqlite"
@@ -189,3 +190,126 @@ func TestChannelNoticesFollowEachAdministratorsSwitch(t *testing.T) {
 		},
 	}, received)
 }
+
+// [LLM Hub BEGIN: 发票通知]
+
+// Review notices go to enabled administrators who may handle invoices and
+// whose invoice switch is on; until they choose, only root receives them.
+// Result notices go to the owner of the request. Text that users or
+// administrators typed is escaped for email and sent as is elsewhere.
+func TestInvoiceNoticesReachReviewersAndOwners(t *testing.T) {
+	previousDB := model.DB
+	previousCache, previousRedis := common.MemoryCacheEnabled, common.RedisEnabled
+	previousNotifyLimit := constant.NotifyLimitCount
+	previousClient, previousWorker := httpClient, system_setting.WorkerUrl
+	previousAddress, previousMaster := system_setting.ServerAddress, common.IsMasterNode
+	fetch := system_setting.GetFetchSetting()
+	previousFetch := *fetch
+	t.Cleanup(func() {
+		model.DB = previousDB
+		common.MemoryCacheEnabled, common.RedisEnabled = previousCache, previousRedis
+		constant.NotifyLimitCount = previousNotifyLimit
+		httpClient, system_setting.WorkerUrl = previousClient, previousWorker
+		system_setting.ServerAddress, common.IsMasterNode = previousAddress, previousMaster
+		*fetch = previousFetch
+	})
+	database, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	require.NoError(t, err)
+	sqlDB, err := database.DB()
+	require.NoError(t, err)
+	sqlDB.SetMaxOpenConns(1)
+	t.Cleanup(func() { require.NoError(t, sqlDB.Close()) })
+	require.NoError(t, database.AutoMigrate(&model.User{}, &model.Invoice{}, &model.CasbinRule{}, &model.AuthzRole{}))
+	model.DB = database
+	common.MemoryCacheEnabled, common.RedisEnabled, common.IsMasterNode = false, false, true
+	constant.NotifyLimitCount = 100
+	system_setting.ServerAddress = "https://hub.example/"
+	require.NoError(t, authz.Init(database))
+
+	var mutex sync.Mutex
+	received := map[string][]string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var payload WebhookPayload
+		if err := common.DecodeJson(r.Body, &payload); err == nil {
+			mutex.Lock()
+			recipient := strings.TrimPrefix(r.URL.Path, "/")
+			received[recipient] = append(received[recipient], payload.Type+" | "+payload.Title+" | "+payload.Content)
+			mutex.Unlock()
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+	httpClient, system_setting.WorkerUrl = server.Client(), ""
+	fetch.EnableSSRFProtection = false
+
+	on, off := true, false
+	users := map[string]*model.User{}
+	for _, user := range []struct {
+		name     string
+		role     int
+		status   int
+		receives *bool
+		language string
+	}{
+		{"root-never-chose", common.RoleRootUser, common.UserStatusEnabled, nil, ""},
+		{"root-turned-off", common.RoleRootUser, common.UserStatusEnabled, &off, ""},
+		{"admin-never-chose", common.RoleAdminUser, common.UserStatusEnabled, nil, ""},
+		{"admin-turned-on", common.RoleAdminUser, common.UserStatusEnabled, &on, "zhCN"},
+		{"admin-turned-on-without-permission", common.RoleAdminUser, common.UserStatusEnabled, &on, ""},
+		{"disabled-admin-turned-on", common.RoleAdminUser, common.UserStatusDisabled, &on, ""},
+		{"owner", common.RoleCommonUser, common.UserStatusEnabled, &on, ""},
+	} {
+		setting, err := common.Marshal(dto.UserSetting{
+			NotifyType:           dto.NotifyTypeWebhook,
+			WebhookUrl:           server.URL + "/" + user.name,
+			InvoiceNotifyEnabled: user.receives,
+			Language:             user.language,
+		})
+		require.NoError(t, err)
+		created := &model.User{Username: user.name, Role: user.role, Status: user.status, Setting: string(setting), AffCode: user.name}
+		require.NoError(t, database.Create(created).Error)
+		users[user.name] = created
+	}
+	require.NoError(t, authz.SetUserPermissions(users["admin-turned-on-without-permission"].Id, authz.PermissionsMap{
+		authz.ResourceInvoice: {authz.ActionRead: true, authz.ActionManage: false},
+	}))
+
+	owner := users["owner"].Id
+	invoice := &model.Invoice{UserId: owner, RequestNo: "INV-1", Status: model.InvoiceStatusPending, TitleId: 1, BuyerName: "Acme Ltd", BuyerTaxId: "91110000MA0000000X", ReceiveEmail: "owner@example.com", AmountCents: 123456, ItemName: "service"}
+	require.NoError(t, database.Create(invoice).Error)
+
+	NotifyInvoiceRequestSubmitted("own<er>", invoice)
+	number := "12345678901234567890"
+	invoice.InvoiceNumber = &number
+	NotifyInvoiceIssued(invoice)
+	invoice.RejectReason = "Wrong <amount>"
+	NotifyInvoiceRejected(invoice)
+	NotifyInvoiceVoided(invoice)
+
+	adminLink := "Open: https://hub.example/invoices"
+	userLink := "Open: https://hub.example/wallet/invoices"
+	resultType := fmt.Sprintf("invoice_result_%d", invoice.Id)
+	assert.Equal(t, map[string][]string{
+		"root-never-chose": {
+			"invoice_review | New invoice request | own<er> submitted invoice request INV-1 for CNY 1234.56.\nPending invoice requests: 1.\n" + adminLink,
+		},
+		"admin-turned-on": {
+			"invoice_review | 有新的开票申请 | 用户 own<er> 提交了开票申请 INV-1，金额 ¥1234.56。\n当前待处理开票申请 1 个。\n前往查看：https://hub.example/invoices",
+		},
+		"owner": {
+			resultType + " | Your invoice has been issued | Invoice request INV-1 has been issued. Invoice number: 12345678901234567890, amount: CNY 1234.56. The invoice file will be sent to owner@example.com.\n" + userLink,
+			resultType + " | Your invoice request was rejected | Invoice request INV-1 was rejected. Reason: Wrong <amount>. Its orders are available again, so you can submit a new request.\n" + userLink,
+			resultType + " | Your invoice has been voided | Invoice 12345678901234567890 (request INV-1) has been voided. Reason: Wrong <amount>. Its orders are available again, so you can submit a new request.\n" + userLink,
+		},
+	}, received)
+
+	subject, content := invoiceNotice{
+		subject: i18n.MsgInvoiceNotifyRejectedSubject,
+		lines:   []invoiceNoticeLine{{key: i18n.MsgInvoiceNotifyRejected, params: map[string]any{"RequestNo": "INV-1", "Reason": "<script>x</script>"}}},
+		path:    invoiceUserPath,
+	}.render("en", dto.NotifyTypeEmail)
+	assert.Equal(t, "Your invoice request was rejected", subject)
+	assert.Equal(t, "Invoice request INV-1 was rejected. Reason: &lt;script&gt;x&lt;/script&gt;. Its orders are available again, so you can submit a new request.<br/>Open: <a href='https://hub.example/wallet/invoices'>https://hub.example/wallet/invoices</a>", content)
+}
+
+// [LLM Hub END: 发票通知]
