@@ -130,7 +130,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
             form={FORM_ID}
             disabled={!canSubmit || createRequest.isPending}
           >
-            {t('Submit request')}
+            {t('Submit invoice request')}
           </Button>
         </>
       }

@@ -51,7 +51,7 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
   const itemColumns: StaticDataTableColumn<InvoiceItem>[] = [
     {
       id: 'order',
-      header: t('Order'),
+      header: t('Paid order'),
       cell: (item) => (
         <div className='min-w-0'>
           <div>
@@ -281,7 +281,7 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
         </section>
 
         <section className='space-y-2'>
-          <h3 className='text-sm font-medium'>{t('Request')}</h3>
+          <h3 className='text-sm font-medium'>{t('Invoice request')}</h3>
           {renderRows(requestRows)}
         </section>
 

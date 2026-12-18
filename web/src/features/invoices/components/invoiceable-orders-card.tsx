@@ -80,7 +80,7 @@ export function InvoiceableOrdersCard(props: InvoiceableOrdersCardProps) {
     },
     {
       id: 'order',
-      header: t('Order'),
+      header: t('Paid order'),
       cell: (order) => (
         <div className='min-w-0'>
           <div className='font-medium'>

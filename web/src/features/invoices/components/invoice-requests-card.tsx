@@ -55,7 +55,7 @@ export function InvoiceRequestsCard() {
   const columns: StaticDataTableColumn<Invoice>[] = [
     {
       id: 'request',
-      header: t('Request'),
+      header: t('Request number'),
       cell: (invoice) => (
         <div className='min-w-0'>
           <div className='font-mono text-xs'>{invoice.request_no}</div>

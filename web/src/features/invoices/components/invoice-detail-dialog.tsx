@@ -31,7 +31,7 @@ export function InvoiceDetailDialog(props: InvoiceDetailDialogProps) {
   const itemColumns: StaticDataTableColumn<InvoiceItem>[] = [
     {
       id: 'order',
-      header: t('Order'),
+      header: t('Paid order'),
       cell: (item) => (
         <div className='min-w-0'>
           <div>

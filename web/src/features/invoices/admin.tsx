@@ -123,43 +123,46 @@ export function InvoiceAdmin() {
     }
   }
 
+  // SectionPageLayout renders only its slots, so the dialogs sit beside it.
   return (
-    <SectionPageLayout>
-      <SectionPageLayout.Title>{t('Invoices')}</SectionPageLayout.Title>
-      <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-7xl flex-col gap-4'>
-          <Tabs
-            value={tab}
-            onValueChange={(value) => setTab(value as ReviewTab)}
-            className='gap-4'
-          >
-            <TabsList>
-              <TabsTrigger value='requests'>
-                {t('Invoice requests')}
-                <PendingCount count={stats.data?.pending_invoices} />
-              </TabsTrigger>
-              <TabsTrigger value='titles'>
-                {t('Invoice titles')}
-                <PendingCount count={stats.data?.pending_titles} />
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value='requests'>
-              <AdminInvoiceRequestsCard
-                onOpenDetail={(invoice) => setDetailId(invoice.id)}
-              />
-            </TabsContent>
-            <TabsContent value='titles'>
-              <AdminInvoiceTitlesCard
-                canManage={canManage}
-                onVerify={setVerifying}
-                onReject={(title) =>
-                  setReasonTarget({ kind: 'reject-title', title })
-                }
-              />
-            </TabsContent>
-          </Tabs>
-        </div>
-      </SectionPageLayout.Content>
+    <>
+      <SectionPageLayout>
+        <SectionPageLayout.Title>{t('Invoices')}</SectionPageLayout.Title>
+        <SectionPageLayout.Content>
+          <div className='mx-auto flex w-full max-w-7xl flex-col gap-4'>
+            <Tabs
+              value={tab}
+              onValueChange={(value) => setTab(value as ReviewTab)}
+              className='gap-4'
+            >
+              <TabsList>
+                <TabsTrigger value='requests'>
+                  {t('Invoice requests')}
+                  <PendingCount count={stats.data?.pending_invoices} />
+                </TabsTrigger>
+                <TabsTrigger value='titles'>
+                  {t('Invoice titles')}
+                  <PendingCount count={stats.data?.pending_titles} />
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value='requests'>
+                <AdminInvoiceRequestsCard
+                  onOpenDetail={(invoice) => setDetailId(invoice.id)}
+                />
+              </TabsContent>
+              <TabsContent value='titles'>
+                <AdminInvoiceTitlesCard
+                  canManage={canManage}
+                  onVerify={setVerifying}
+                  onReject={(title) =>
+                    setReasonTarget({ kind: 'reject-title', title })
+                  }
+                />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </SectionPageLayout.Content>
+      </SectionPageLayout>
 
       <AdminInvoiceDetailDialog
         invoiceId={detailId}
@@ -213,6 +216,6 @@ export function InvoiceAdmin() {
         isLoading={verifyTitle.isPending}
         handleConfirm={() => void confirmVerify()}
       />
-    </SectionPageLayout>
+    </>
   )
 }
