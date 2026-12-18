@@ -1,7 +1,7 @@
 import { handleServerError } from '@/lib/handle-server-error'
 
 /**
- * Opens a business license in a new tab. The tab is opened before the
+ * Opens a business license or registration certificate in a new tab. The tab is opened before the
  * download so pop-up blockers treat it as part of the click.
  */
 export async function openInvoiceLicense(

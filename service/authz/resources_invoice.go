@@ -21,7 +21,7 @@ func init() {
 			{
 				Action:         ActionRead,
 				LabelKey:       "View invoice requests",
-				DescriptionKey: "View invoice requests, buyer titles and business licenses, and export invoice requests.",
+				DescriptionKey: "View invoice requests, buyer titles and their certificates, and export invoice requests.",
 				DefaultRoles:   []string{BuiltInRoleAdmin},
 			},
 			{

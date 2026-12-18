@@ -10,7 +10,7 @@ import {
 } from '../lib/schema'
 
 const LICENSE_ERROR =
-  'The business license must be a JPG, PNG or PDF file no larger than 2 MB'
+  'The certificate must be a JPG, PNG or PDF file no larger than 2 MB'
 
 describe('unified social credit code', () => {
   it.each([
@@ -61,7 +61,7 @@ describe('invoice title form schema', () => {
     )
   })
 
-  it('rejects a blank company name', () => {
+  it('rejects a blank organization name', () => {
     const result = invoiceTitleFormSchema.safeParse({ ...valid, name: '   ' })
 
     expect(result.success).toBe(false)
@@ -69,7 +69,7 @@ describe('invoice title form schema', () => {
   })
 })
 
-describe('business license file', () => {
+describe('certificate file', () => {
   it('accepts a PNG under 2 MB', () => {
     const file = new File(['png'], 'license.png', { type: 'image/png' })
 

@@ -252,7 +252,7 @@ export function AdminInvoiceRequestsCard(props: AdminInvoiceRequestsCardProps) {
           type='search'
           aria-label={t('Search')}
           placeholder={t(
-            'Request number, invoice number, tax ID or company name'
+            'Request number, invoice number, tax ID or organization name'
           )}
           value={keyword}
           onChange={(event) => {

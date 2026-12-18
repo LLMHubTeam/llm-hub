@@ -84,7 +84,7 @@ export function InvoiceDetailDialog(props: InvoiceDetailDialogProps) {
         label: t('Invoice type'),
         value: t(INVOICE_TYPE_LABEL_KEYS[invoice.invoice_type]),
       },
-      { label: t('Company name'), value: invoice.buyer_name },
+      { label: t('Organization name'), value: invoice.buyer_name },
       { label: t('Unified social credit code'), value: invoice.buyer_tax_id },
       { label: t('Invoice item'), value: invoice.item_name },
       {

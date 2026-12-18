@@ -55,8 +55,8 @@ export function AdminInvoiceTitlesCard(props: AdminInvoiceTitlesCardProps) {
 
   const columns: StaticDataTableColumn<AdminInvoiceTitle>[] = [
     {
-      id: 'company',
-      header: t('Company'),
+      id: 'organization',
+      header: t('Organization'),
       cell: (title) => (
         <div className='min-w-0'>
           <div className='break-all'>{title.name}</div>
@@ -111,17 +111,23 @@ export function AdminInvoiceTitlesCard(props: AdminInvoiceTitlesCardProps) {
       cellClassName: 'text-right',
       cell: (title) => (
         <div className='flex justify-end gap-1'>
-          <Button
-            variant='ghost'
-            size='sm'
-            onClick={() =>
-              void openInvoiceLicense(() =>
-                getAdminInvoiceTitleLicense(title.id)
-              )
-            }
-          >
-            {t('View license')}
-          </Button>
+          {title.license_attachment_id > 0 ? (
+            <Button
+              variant='ghost'
+              size='sm'
+              onClick={() =>
+                void openInvoiceLicense(() =>
+                  getAdminInvoiceTitleLicense(title.id)
+                )
+              }
+            >
+              {t('View certificate')}
+            </Button>
+          ) : (
+            <span className='text-muted-foreground self-center px-2 text-xs'>
+              {t('No certificate')}
+            </span>
+          )}
           {props.canManage && title.verify_status === 'pending' && (
             <Button
               variant='outline'
@@ -181,7 +187,7 @@ export function AdminInvoiceTitlesCard(props: AdminInvoiceTitlesCardProps) {
     <TitledCard
       title={t('Invoice titles')}
       description={t(
-        'Check that each business license matches the company name and unified social credit code.'
+        'Check that each name matches its unified social credit code, using the certificate when there is one and public registration records otherwise.'
       )}
       icon={<Building2 className='h-4 w-4' aria-hidden='true' />}
       iconTone='info'
@@ -208,7 +214,7 @@ export function AdminInvoiceTitlesCard(props: AdminInvoiceTitlesCardProps) {
         <Input
           type='search'
           aria-label={t('Search')}
-          placeholder={t('Tax ID or company name')}
+          placeholder={t('Tax ID or organization name')}
           value={keyword}
           onChange={(event) => {
             setKeyword(event.target.value)

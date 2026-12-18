@@ -68,7 +68,7 @@ export function InvoiceTitleDialog(props: InvoiceTitleDialogProps) {
       }}
       title={editing ? t('Edit invoice title') : t('Add invoice title')}
       description={t(
-        'Only company titles are supported. The business license is reviewed before the first invoice is issued.'
+        'Companies, universities, public institutions and other organizations are supported. Each title is reviewed before its first invoice is issued.'
       )}
       contentClassName='sm:max-w-xl'
       contentHeight='auto'
@@ -126,8 +126,7 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
     editing &&
     (name.trim() !== props.title?.name ||
       normalizeTaxId(taxId) !== props.title?.tax_id)
-  const licenseRequired =
-    !editing || identityChanged || props.title?.verify_status === 'rejected'
+  const hasLicense = (props.title?.license_attachment_id ?? 0) > 0
 
   let licenseHint = t('JPG, PNG or PDF, up to 2 MB')
   if (licenseError) {
@@ -137,10 +136,6 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
   }
 
   const submit = async (values: InvoiceTitleFormValues) => {
-    if (licenseRequired && !license) {
-      setLicenseError('Upload the business license of this company')
-      return
-    }
     try {
       await props.onSave({ ...values, license })
     } catch {
@@ -160,13 +155,7 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
       <form
         id={FORM_ID}
         className='space-y-4 py-2'
-        onSubmit={(event) => {
-          // Report a missing license together with the field errors.
-          if (licenseRequired && !license) {
-            setLicenseError('Upload the business license of this company')
-          }
-          void form.handleSubmit(submit)(event)
-        }}
+        onSubmit={(event) => void form.handleSubmit(submit)(event)}
       >
         {props.title?.verify_status === 'rejected' && (
           <Alert variant='destructive'>
@@ -182,7 +171,7 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
           name='name'
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('Company name')}</FormLabel>
+              <FormLabel>{t('Organization name')}</FormLabel>
               <FormControl>
                 <Input {...field} autoComplete='organization' />
               </FormControl>
@@ -206,7 +195,9 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
                 />
               </FormControl>
               <FormDescription>
-                {t('The 18-character code on the business license')}
+                {t(
+                  'The 18-character code on the business license or registration certificate'
+                )}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -281,9 +272,11 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
             htmlFor='invoice-title-license'
             className='text-sm font-medium'
           >
-            {licenseRequired
-              ? t('Business license')
-              : t('Business license (upload only to replace it)')}
+            {hasLicense
+              ? t(
+                  'Business license or registration certificate (upload only to replace it)'
+                )
+              : t('Business license or registration certificate (optional)')}
           </label>
           <Input
             id='invoice-title-license'
@@ -309,7 +302,7 @@ function InvoiceTitleForm(props: InvoiceTitleFormProps) {
           {editing && identityChanged && (
             <p className='text-warning text-xs'>
               {t(
-                'Changing the company name or credit code needs a new business license and a new review.'
+                'Changing the name or credit code sends the title back to review.'
               )}
             </p>
           )}

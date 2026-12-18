@@ -21,8 +21,11 @@ import (
 )
 
 // Self-service invoice requests (数电发票) for orders paid through Epay.
-// Only company buyers are supported; each buyer title is bound to a business
-// license that an administrator verifies before an invoice is issued.
+// Buyers are organizations with a unified social credit code: companies,
+// universities, public institutions and the like. An administrator verifies
+// each buyer title before its first invoice is issued, against an uploaded
+// business license or registration certificate when there is one, and
+// against public registration records otherwise.
 
 const (
 	InvoiceTitleStatusPending  = "pending"
@@ -62,16 +65,16 @@ var invoiceLocation = time.FixedZone("Asia/Shanghai", 8*3600)
 
 var (
 	ErrInvoiceDisabled             error = common.NewMessage("Invoice feature is not enabled")
-	ErrInvoiceTitleNameInvalid     error = common.NewMessage("Enter the company name, up to 100 characters")
+	ErrInvoiceTitleNameInvalid     error = common.NewMessage("Enter the organization name, up to 100 characters")
 	ErrInvoiceTaxIdInvalid         error = common.NewMessage("Enter a valid 18-character unified social credit code")
 	ErrInvoiceTitleFieldTooLong    error = common.NewMessage("Address, phone, bank name or bank account is too long")
 	ErrInvoiceTitleDuplicated      error = common.NewMessage("An invoice title with this tax ID already exists")
 	ErrInvoiceTitleLimit           error = common.NewMessage("You can save up to 20 invoice titles")
 	ErrInvoiceTitleNotFound        error = common.NewMessage("Invoice title not found")
 	ErrInvoiceTitleInUse           error = common.NewMessage("This invoice title has pending invoice requests and cannot be changed or deleted")
-	ErrInvoiceTitleRejected        error = common.NewMessage("This invoice title was rejected. Update it and upload a new business license")
-	ErrInvoiceLicenseRequired      error = common.NewMessage("Upload the business license of this company")
-	ErrInvoiceLicenseInvalid       error = common.NewMessage("The business license must be a JPG, PNG or PDF file no larger than 2 MB")
+	ErrInvoiceTitleRejected        error = common.NewMessage("This invoice title was rejected. Correct it and save it to submit it for review again")
+	ErrInvoiceLicenseMissing       error = common.NewMessage("No certificate was uploaded for this invoice title")
+	ErrInvoiceLicenseInvalid       error = common.NewMessage("The certificate must be a JPG, PNG or PDF file no larger than 2 MB")
 	ErrInvoiceTypeInvalid          error = common.NewMessage("Invalid invoice type")
 	ErrInvoiceSpecialUnavailable   error = common.NewMessage("Special VAT invoices are not available")
 	ErrInvoiceNoOrders             error = common.NewMessage("Select at least one order")
@@ -84,9 +87,11 @@ var (
 	errInvoiceLicenseOwnerMismatch       = errors.New("invoice license attachment owner mismatch")
 )
 
-// InvoiceTitle is a company buyer saved by a user. Name and TaxId are the
-// identity that the business license proves; changing either one requires a
-// new license and resets verification.
+// InvoiceTitle is an organization buyer saved by a user. Name and TaxId are
+// the identity an administrator verifies; changing either one, uploading a
+// new certificate, or saving a rejected title sends the title back to review.
+// The certificate (a business license or registration certificate) is
+// optional, and LicenseAttachmentId is 0 without one.
 type InvoiceTitle struct {
 	Id                  int    `json:"id"`
 	UserId              int    `json:"user_id" gorm:"not null;uniqueIndex:idx_invoice_title_user_tax"`
@@ -501,9 +506,6 @@ func CreateInvoiceTitle(userId int, input InvoiceTitleInput, license *InvoiceLic
 	if err != nil {
 		return nil, err
 	}
-	if license == nil {
-		return nil, ErrInvoiceLicenseRequired
-	}
 	title := &InvoiceTitle{
 		UserId:       userId,
 		Name:         input.Name,
@@ -536,13 +538,15 @@ func CreateInvoiceTitle(userId int, input InvoiceTitleInput, license *InvoiceLic
 		if err := tx.Create(title).Error; err != nil {
 			return err
 		}
-		attachmentId, err := createInvoiceLicenseTx(tx, title.Id, license)
-		if err != nil {
-			return err
-		}
-		title.LicenseAttachmentId = attachmentId
-		if err := tx.Model(title).Update("license_attachment_id", attachmentId).Error; err != nil {
-			return err
+		if license != nil {
+			attachmentId, err := createInvoiceLicenseTx(tx, title.Id, license)
+			if err != nil {
+				return err
+			}
+			title.LicenseAttachmentId = attachmentId
+			if err := tx.Model(title).Update("license_attachment_id", attachmentId).Error; err != nil {
+				return err
+			}
 		}
 		if title.IsDefault {
 			return clearOtherDefaultInvoiceTitles(tx, userId, title.Id)
@@ -555,14 +559,16 @@ func CreateInvoiceTitle(userId int, input InvoiceTitleInput, license *InvoiceLic
 	return title, nil
 }
 
-// UpdateInvoiceTitle edits a title. A new license, or a change of company
-// name or tax ID (which requires one), sends the title back to review.
-func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, license *InvoiceLicenseFile) (*InvoiceTitle, error) {
+// UpdateInvoiceTitle edits a title and reports whether the edit sent it back
+// to review: a change of name or tax ID, a new certificate, or any save of a
+// rejected title does. Editing only the optional fields keeps verification.
+func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, license *InvoiceLicenseFile) (*InvoiceTitle, bool, error) {
 	input, err := normalizeInvoiceTitleInput(input)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	title := &InvoiceTitle{}
+	resubmitted := false
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		if err := lockForUpdate(tx).Where("id = ? AND user_id = ?", titleId, userId).First(title).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -571,12 +577,10 @@ func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, licens
 			return err
 		}
 		identityChanged := input.Name != title.Name || input.TaxId != title.TaxId
-		if license == nil && (identityChanged || title.VerifyStatus == InvoiceTitleStatusRejected) {
-			return ErrInvoiceLicenseRequired
-		}
-		if license != nil {
-			// Pending requests are reviewed against this title's license,
-			// so it cannot be replaced under them.
+		resubmitted = identityChanged || license != nil || title.VerifyStatus == InvoiceTitleStatusRejected
+		if resubmitted {
+			// Pending requests are issued only once this title is verified,
+			// so it cannot go back to review under them.
 			pending, err := countPendingInvoicesForTitle(tx, title.Id)
 			if err != nil {
 				return err
@@ -613,6 +617,8 @@ func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, licens
 				return err
 			}
 			updates["license_attachment_id"] = attachmentId
+		}
+		if resubmitted {
 			updates["verify_status"] = InvoiceTitleStatusPending
 			updates["verify_method"] = ""
 			updates["verified_at"] = 0
@@ -628,17 +634,17 @@ func UpdateInvoiceTitle(userId int, titleId int, input InvoiceTitleInput, licens
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if err := DB.First(title, titleId).Error; err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return title, nil
+	return title, resubmitted, nil
 }
 
-// DeleteInvoiceTitle removes a title and its license. Submitted requests keep
+// DeleteInvoiceTitle removes a title and its certificate. Submitted requests keep
 // their own buyer snapshot, but a title with pending requests stays until
-// they are handled so the administrator can still review its license.
+// they are handled so the administrator can still review it.
 func DeleteInvoiceTitle(userId int, titleId int) error {
 	return DB.Transaction(func(tx *gorm.DB) error {
 		title := &InvoiceTitle{}
@@ -688,13 +694,16 @@ func GetUserInvoiceTitleLicense(userId int, titleId int) (*InvoiceAttachment, er
 	return loadInvoiceTitleLicense(title)
 }
 
-// loadInvoiceTitleLicense reads the license file of a title the caller has
-// already been authorized to see.
+// loadInvoiceTitleLicense reads the certificate file of a title the caller
+// has already been authorized to see.
 func loadInvoiceTitleLicense(title *InvoiceTitle) (*InvoiceAttachment, error) {
+	if title.LicenseAttachmentId == 0 {
+		return nil, ErrInvoiceLicenseMissing
+	}
 	attachment := &InvoiceAttachment{}
 	if err := DB.Where("id = ?", title.LicenseAttachmentId).First(attachment).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, ErrInvoiceLicenseRequired
+			return nil, ErrInvoiceLicenseMissing
 		}
 		return nil, err
 	}

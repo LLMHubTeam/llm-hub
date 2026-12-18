@@ -114,6 +114,6 @@ invoice.notify_rejected: "開票申請 {{.RequestNo}} 未通過，原因：{{.Re
 invoice.notify_voided_subject: "您的發票已作廢"
 invoice.notify_voided: "發票 {{.InvoiceNumber}}（開票申請 {{.RequestNo}}）已作廢，原因：{{.Reason}}。相關訂單已釋放，可重新提交申請。"
 invoice.notify_title_rejected_subject: "您的發票抬頭未通過審核"
-invoice.notify_title_rejected: "發票抬頭「{{.Name}}」未通過審核，原因：{{.Reason}}。請上傳新的營業執照後重新提交。"
+invoice.notify_title_rejected: "發票抬頭「{{.Name}}」未通過審核，原因：{{.Reason}}。請修改抬頭後儲存，重新提交審核。"
 invoice.notify_title_requests_rejected: "使用該抬頭的 {{.Total}} 筆待處理開票申請已一併駁回。"
 # [LLM Hub END: 发票通知]

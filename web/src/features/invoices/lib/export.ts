@@ -25,7 +25,7 @@ export function buildInvoiceCsvLines(
     t('Request number'),
     t('Status'),
     t('Invoice type'),
-    t('Company name'),
+    t('Organization name'),
     t('Unified social credit code'),
     t('Address and phone'),
     t('Bank and account'),

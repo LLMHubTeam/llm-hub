@@ -113,6 +113,6 @@ invoice.notify_rejected: "Invoice request {{.RequestNo}} was rejected. Reason: {
 invoice.notify_voided_subject: "Your invoice has been voided"
 invoice.notify_voided: "Invoice {{.InvoiceNumber}} (request {{.RequestNo}}) has been voided. Reason: {{.Reason}}. Its orders are available again, so you can submit a new request."
 invoice.notify_title_rejected_subject: "Your invoice title was rejected"
-invoice.notify_title_rejected: "The invoice title \"{{.Name}}\" did not pass review. Reason: {{.Reason}}. Upload a new business license to submit it again."
+invoice.notify_title_rejected: "The invoice title \"{{.Name}}\" did not pass review. Reason: {{.Reason}}. Correct the title and save it to submit it for review again."
 invoice.notify_title_requests_rejected: "Pending invoice requests using this title were rejected with it: {{.Total}}."
 # [LLM Hub END: 发票通知]

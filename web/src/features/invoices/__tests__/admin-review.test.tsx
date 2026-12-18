@@ -19,7 +19,10 @@ vi.mock('../hooks/use-invoice-admin', () => ({
   useIssueInvoice: () => ({ mutateAsync: issueMutateAsync, isPending: false }),
 }))
 
-function makeTitle(verifyStatus: InvoiceTitle['verify_status']): InvoiceTitle {
+function makeTitle(
+  verifyStatus: InvoiceTitle['verify_status'],
+  licenseAttachmentId = 3
+): InvoiceTitle {
   return {
     id: 7,
     name: '测试科技有限公司',
@@ -30,6 +33,7 @@ function makeTitle(verifyStatus: InvoiceTitle['verify_status']): InvoiceTitle {
     bank_account: '',
     is_default: true,
     verify_status: verifyStatus,
+    license_attachment_id: licenseAttachmentId,
     reject_reason: '',
     verified_at: 0,
     created_at: 1781600000,
@@ -91,7 +95,7 @@ function renderDetail(canManage: boolean) {
 }
 
 describe('AdminInvoiceDetailDialog actions', () => {
-  it('keeps issuing disabled until the business license is approved', () => {
+  it('keeps issuing disabled until the title is approved', () => {
     detailState.data = makeDetail('pending', 'pending')
     const { dialog } = renderDetail(true)
 
@@ -101,6 +105,31 @@ describe('AdminInvoiceDetailDialog actions', () => {
     expect(
       within(dialog).getByRole('button', { name: 'Approve title' })
     ).toBeEnabled()
+  })
+
+  it('reviews a title without a certificate against public records', async () => {
+    const user = userEvent.setup()
+    detailState.data = {
+      ...makeDetail('pending', 'pending'),
+      title: makeTitle('pending', 0),
+    }
+    const { dialog, onVerifyTitle } = renderDetail(true)
+
+    expect(
+      within(dialog).getByText(
+        'No certificate was uploaded. Check the name and unified social credit code against public registration records.'
+      )
+    ).toBeVisible()
+    expect(
+      within(dialog).queryByRole('button', { name: 'View certificate' })
+    ).not.toBeInTheDocument()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Approve title' })
+    )
+
+    expect(onVerifyTitle).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 7, license_attachment_id: 0 })
+    )
   })
 
   it('issues a pending request once the title is verified', async () => {
@@ -140,7 +169,7 @@ describe('AdminInvoiceDetailDialog actions', () => {
     const { dialog } = renderDetail(false)
 
     expect(
-      within(dialog).getByRole('button', { name: 'View license' })
+      within(dialog).getByRole('button', { name: 'View certificate' })
     ).toBeEnabled()
     for (const name of ['Mark as issued', 'Reject', 'Approve title']) {
       expect(

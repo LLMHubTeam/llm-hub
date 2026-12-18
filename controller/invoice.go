@@ -159,13 +159,12 @@ func UpdateInvoiceTitle(c *gin.Context) {
 		common.ApiError(c, err)
 		return
 	}
-	title, err := model.UpdateInvoiceTitle(c.GetInt("id"), titleId, input, license)
+	title, resubmitted, err := model.UpdateInvoiceTitle(c.GetInt("id"), titleId, input, license)
 	if err != nil {
 		common.ApiError(c, err)
 		return
 	}
-	// Only a new business license puts the title back in review.
-	if license != nil {
+	if resubmitted {
 		notifyInvoiceTitleSubmitted(c, title)
 	}
 	common.ApiSuccess(c, title)

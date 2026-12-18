@@ -107,7 +107,7 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
         value: t(INVOICE_TYPE_LABEL_KEYS[invoice.invoice_type]),
       },
       {
-        label: t('Company name'),
+        label: t('Organization name'),
         value: invoice.buyer_name,
         copy: invoice.buyer_name,
       },
@@ -217,7 +217,7 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
         >
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <div className='flex flex-wrap items-center gap-2 text-sm'>
-              <span className='font-medium'>{t('Business license')}</span>
+              <span className='font-medium'>{t('Invoice title review')}</span>
               {titleStatus && (
                 <StatusBadge
                   label={t(titleStatus.labelKey)}
@@ -228,17 +228,19 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
             </div>
             {title && (
               <div className='flex flex-wrap gap-2'>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() =>
-                    void openInvoiceLicense(() =>
-                      getAdminInvoiceTitleLicense(title.id)
-                    )
-                  }
-                >
-                  {t('View license')}
-                </Button>
+                {title.license_attachment_id > 0 && (
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() =>
+                      void openInvoiceLicense(() =>
+                        getAdminInvoiceTitleLicense(title.id)
+                      )
+                    }
+                  >
+                    {t('View certificate')}
+                  </Button>
+                )}
                 {props.canManage && title.verify_status === 'pending' && (
                   <Button size='sm' onClick={() => props.onVerifyTitle(title)}>
                     {t('Approve title')}
@@ -260,6 +262,13 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
           {!title && (
             <p className='text-muted-foreground text-sm'>
               {t('The user deleted this invoice title.')}
+            </p>
+          )}
+          {title && title.license_attachment_id === 0 && (
+            <p className='text-muted-foreground text-sm'>
+              {t(
+                'No certificate was uploaded. Check the name and unified social credit code against public registration records.'
+              )}
             </p>
           )}
           {title?.verify_status === 'rejected' && title.reject_reason && (
@@ -289,7 +298,7 @@ export function AdminInvoiceDetailDialog(props: AdminInvoiceDetailDialogProps) {
         <>
           {!titleVerified && (
             <span className='text-muted-foreground me-auto text-sm'>
-              {t('Approve the business license before issuing.')}
+              {t('Approve the invoice title before issuing.')}
             </span>
           )}
           <Button variant='outline' onClick={() => props.onReject(invoice)}>

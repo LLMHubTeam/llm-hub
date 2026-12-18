@@ -64,7 +64,7 @@ export function InvoiceTitlesCard(props: InvoiceTitlesCardProps) {
         icon={Building2}
         title={t('No invoice titles yet')}
         description={t(
-          'Add the company you want to invoice and upload its business license.'
+          'Add the organization you want to invoice. A business license or registration certificate is optional.'
         )}
         action={
           <Button onClick={openCreate}>
@@ -110,17 +110,19 @@ export function InvoiceTitlesCard(props: InvoiceTitlesCardProps) {
                 )}
               </div>
               <div className='flex shrink-0 flex-wrap gap-2'>
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  onClick={() =>
-                    void openInvoiceLicense(() =>
-                      getInvoiceTitleLicense(title.id)
-                    )
-                  }
-                >
-                  {t('View license')}
-                </Button>
+                {title.license_attachment_id > 0 && (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    onClick={() =>
+                      void openInvoiceLicense(() =>
+                        getInvoiceTitleLicense(title.id)
+                      )
+                    }
+                  >
+                    {t('View certificate')}
+                  </Button>
+                )}
                 <Button
                   variant='outline'
                   size='sm'
@@ -148,7 +150,9 @@ export function InvoiceTitlesCard(props: InvoiceTitlesCardProps) {
     <>
       <TitledCard
         title={t('Invoice titles')}
-        description={t('Companies you can invoice, each with its own license')}
+        description={t(
+          'Organizations you can invoice, each reviewed on its own'
+        )}
         icon={<Building2 className='h-4 w-4' aria-hidden='true' />}
         iconTone='info'
         disableHoverEffect
@@ -181,7 +185,7 @@ export function InvoiceTitlesCard(props: InvoiceTitlesCardProps) {
           if (!open) setDeleting(null)
         }}
         title={t('Delete invoice title')}
-        desc={t('Delete {{name}} and its business license?', {
+        desc={t('Delete the invoice title {{name}}?', {
           name: deleting?.name ?? '',
         })}
         confirmText={t('Delete')}

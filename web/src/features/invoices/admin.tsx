@@ -116,7 +116,7 @@ export function InvoiceAdmin() {
     reasonDialog = {
       title: t('Reject invoice title'),
       description: t(
-        'Reject {{name}}. Its pending invoice requests are rejected with the same reason, and the user must upload a new business license.',
+        'Reject {{name}}. Its pending invoice requests are rejected with the same reason, and the user must correct the title to submit it again.',
         { name: reasonTarget.title.name }
       ),
       confirmText: t('Reject'),
@@ -206,7 +206,7 @@ export function InvoiceAdmin() {
         }}
         title={t('Approve invoice title')}
         desc={t(
-          'Confirm that the business license shows {{name}} with unified social credit code {{taxId}}.',
+          'Confirm that {{name}} is registered with unified social credit code {{taxId}}, using the certificate or public registration records.',
           { name: verifying?.name ?? '', taxId: verifying?.tax_id ?? '' }
         )}
         confirmText={t('Approve')}

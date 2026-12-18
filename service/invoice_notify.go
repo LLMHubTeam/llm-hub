@@ -87,7 +87,7 @@ func NotifyInvoiceRequestSubmitted(username string, invoice *model.Invoice) {
 }
 
 // NotifyInvoiceTitleSubmitted tells invoice reviewers that a title, new or
-// with a new business license, waits for review.
+// sent back to review by an edit, waits for review.
 func NotifyInvoiceTitleSubmitted(username string, title *model.InvoiceTitle) {
 	notifyInvoiceReviewers(invoiceNoticeLine{key: i18n.MsgInvoiceNotifyNewTitle, params: map[string]any{
 		"Username": username,

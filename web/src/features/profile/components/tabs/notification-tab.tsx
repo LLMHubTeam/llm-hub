@@ -377,7 +377,7 @@ export function NotificationTab({
                       controlId='invoiceNotify'
                       label={t('Invoice review notifications')}
                       description={t(
-                        'When a user submits an invoice request, or an invoice title with a new business license'
+                        'When a user submits an invoice request or an invoice title for review'
                       )}
                       checked={invoiceNotifyEnabled}
                       onCheckedChange={(checked) =>

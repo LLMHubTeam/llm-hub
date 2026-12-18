@@ -307,7 +307,7 @@ func TestInvoiceNoticesReachReviewersAndOwners(t *testing.T) {
 			resultType + " | Your invoice has been issued | Invoice request INV-1 has been issued. Invoice number: 12345678901234567890, amount: CNY 1234.56. The invoice file will be sent to owner@example.com.\n" + userLink,
 			resultType + " | Your invoice request was rejected | Invoice request INV-1 was rejected. Reason: Wrong <amount>. Its orders are available again, so you can submit a new request.\n" + userLink,
 			resultType + " | Your invoice has been voided | Invoice 12345678901234567890 (request INV-1) has been voided. Reason: Wrong <amount>. Its orders are available again, so you can submit a new request.\n" + userLink,
-			fmt.Sprintf("invoice_title_%d", title.Id) + " | Your invoice title was rejected | The invoice title \"Acme <b>Ltd</b>\" did not pass review. Reason: Blurry license. Upload a new business license to submit it again.\nPending invoice requests using this title were rejected with it: 2.\n" + userLink,
+			fmt.Sprintf("invoice_title_%d", title.Id) + " | Your invoice title was rejected | The invoice title \"Acme <b>Ltd</b>\" did not pass review. Reason: Blurry license. Correct the title and save it to submit it for review again.\nPending invoice requests using this title were rejected with it: 2.\n" + userLink,
 		},
 	}, received)
 

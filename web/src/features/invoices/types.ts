@@ -47,6 +47,8 @@ export interface InvoiceTitle {
   bank_account: string
   is_default: boolean
   verify_status: InvoiceTitleStatus
+  /** 0 when no business license or registration certificate was uploaded */
+  license_attachment_id: number
   reject_reason: string
   verified_at: number
   created_at: number

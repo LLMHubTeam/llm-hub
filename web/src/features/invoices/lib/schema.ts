@@ -34,10 +34,10 @@ export function isValidUnifiedSocialCreditCode(code: string): boolean {
 /** Returns an i18n key describing why the file is rejected, or null. */
 export function validateLicenseFile(file: File): string | null {
   if (!INVOICE_LICENSE_MIME_TYPES.includes(file.type)) {
-    return 'The business license must be a JPG, PNG or PDF file no larger than 2 MB'
+    return 'The certificate must be a JPG, PNG or PDF file no larger than 2 MB'
   }
   if (file.size === 0 || file.size > INVOICE_LICENSE_MAX_BYTES) {
-    return 'The business license must be a JPG, PNG or PDF file no larger than 2 MB'
+    return 'The certificate must be a JPG, PNG or PDF file no larger than 2 MB'
   }
   return null
 }
@@ -46,8 +46,8 @@ export const invoiceTitleFormSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(1, 'Enter the company name, up to 100 characters')
-    .max(100, 'Enter the company name, up to 100 characters'),
+    .min(1, 'Enter the organization name, up to 100 characters')
+    .max(100, 'Enter the organization name, up to 100 characters'),
   tax_id: z
     .string()
     .transform(normalizeTaxId)
