@@ -8092,7 +8092,7 @@
     "The orders of this request become available to invoice again.": "The orders of this request become available to invoice again.",
     "The remark can be up to 200 characters": "The remark can be up to 200 characters",
     "This field is too long": "This field is too long",
-    "This invoice title has pending invoice requests and cannot be changed or deleted": "This invoice title has pending invoice requests and cannot be changed or deleted",
+    "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted": "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted",
     "Too many orders in one invoice request": "Too many orders in one invoice request",
     "Under review": "Under review",
     "Unified social credit code": "Unified social credit code",

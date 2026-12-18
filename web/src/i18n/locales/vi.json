@@ -8092,7 +8092,7 @@
     "The orders of this request become available to invoice again.": "Các đơn hàng trong yêu cầu này sẽ có thể xuất hóa đơn lại.",
     "The remark can be up to 200 characters": "Ghi chú tối đa 200 ký tự",
     "This field is too long": "Trường này quá dài",
-    "This invoice title has pending invoice requests and cannot be changed or deleted": "Thông tin người mua này có yêu cầu đang chờ xử lý nên không thể sửa hoặc xóa",
+    "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted": "Thông tin người mua này có yêu cầu đang chờ xử lý. Trước khi xử lý xong, không thể sửa tên tổ chức, mã tín dụng xã hội thống nhất hoặc giấy tờ, và không thể xóa",
     "Too many orders in one invoice request": "Quá nhiều đơn hàng trong một yêu cầu",
     "Under review": "Đang xét duyệt",
     "Unified social credit code": "Mã tín dụng xã hội thống nhất",

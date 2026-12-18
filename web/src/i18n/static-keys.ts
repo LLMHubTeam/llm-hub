@@ -943,7 +943,7 @@ export const STATIC_I18N_KEYS = [
   'An invoice title with this tax ID already exists',
   'You can save up to 20 invoice titles',
   'Invoice title not found',
-  'This invoice title has pending invoice requests and cannot be changed or deleted',
+  'This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted',
   'Invalid invoice type',
   'Special VAT invoices are not available',
   'Select at least one order',

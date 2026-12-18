@@ -8092,7 +8092,7 @@
     "The orders of this request become available to invoice again.": "撤銷後，該申請中的訂單可以重新申請開票。",
     "The remark can be up to 200 characters": "備註最多 200 個字元",
     "This field is too long": "內容過長",
-    "This invoice title has pending invoice requests and cannot be changed or deleted": "該發票抬頭有待處理的開票申請，暫時無法修改或刪除",
+    "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted": "該發票抬頭有待處理的開票申請，處理完成前不能修改單位名稱、信用代碼或證照，也不能刪除",
     "Too many orders in one invoice request": "單次申請的訂單過多",
     "Under review": "審核中",
     "Unified social credit code": "統一社會信用代碼",

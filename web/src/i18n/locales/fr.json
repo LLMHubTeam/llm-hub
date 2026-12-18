@@ -8092,7 +8092,7 @@
     "The orders of this request become available to invoice again.": "Les commandes de cette demande pourront de nouveau être facturées.",
     "The remark can be up to 200 characters": "La remarque ne peut pas dépasser 200 caractères",
     "This field is too long": "Ce champ est trop long",
-    "This invoice title has pending invoice requests and cannot be changed or deleted": "Ce titre de facture a des demandes en attente et ne peut pas être modifié ni supprimé",
+    "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted": "Ce titre de facture a des demandes en attente. Tant qu'elles ne sont pas traitées, son nom, son code de crédit social unifié et son document ne peuvent pas être modifiés, et il ne peut pas être supprimé",
     "Too many orders in one invoice request": "Trop de commandes dans une seule demande",
     "Under review": "En cours de vérification",
     "Unified social credit code": "Code de crédit social unifié",

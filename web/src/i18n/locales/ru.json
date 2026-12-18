@@ -8092,7 +8092,7 @@
     "The orders of this request become available to invoice again.": "Заказы из этого запроса снова станут доступны для выставления счёта.",
     "The remark can be up to 200 characters": "Примечание — не более 200 символов",
     "This field is too long": "Слишком длинное значение",
-    "This invoice title has pending invoice requests and cannot be changed or deleted": "По этим реквизитам есть ожидающие запросы, их нельзя изменить или удалить",
+    "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted": "По этим реквизитам есть ожидающие заявки. Пока они не обработаны, нельзя изменить название, единый код социального кредита и документ, а также удалить реквизиты",
     "Too many orders in one invoice request": "Слишком много заказов в одном запросе",
     "Under review": "На проверке",
     "Unified social credit code": "Единый код социального кредита",

@@ -66,7 +66,7 @@ var (
 	ErrInvoiceTitleDuplicated      error = common.NewMessage("An invoice title with this tax ID already exists")
 	ErrInvoiceTitleLimit           error = common.NewMessage("You can save up to 20 invoice titles")
 	ErrInvoiceTitleNotFound        error = common.NewMessage("Invoice title not found")
-	ErrInvoiceTitleInUse           error = common.NewMessage("This invoice title has pending invoice requests and cannot be changed or deleted")
+	ErrInvoiceTitleInUse           error = common.NewMessage("This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted")
 	ErrInvoiceLicenseMissing       error = common.NewMessage("No certificate was uploaded for this invoice title")
 	ErrInvoiceLicenseInvalid       error = common.NewMessage("The certificate must be a JPG, PNG or PDF file no larger than 2 MB")
 	ErrInvoiceTypeInvalid          error = common.NewMessage("Invalid invoice type")

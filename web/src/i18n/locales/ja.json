@@ -8092,7 +8092,7 @@
     "The orders of this request become available to invoice again.": "この申請の注文は再び請求できるようになります。",
     "The remark can be up to 200 characters": "備考は200文字以内にしてください",
     "This field is too long": "入力内容が長すぎます",
-    "This invoice title has pending invoice requests and cannot be changed or deleted": "この請求先には処理待ちの申請があるため、変更・削除できません",
+    "This invoice title has pending invoice requests. Until they are handled, its name, credit code and certificate cannot be changed and it cannot be deleted": "この請求先には処理待ちの申請があります。処理が完了するまで、組織名・統一社会信用コード・証書は変更できず、削除もできません",
     "Too many orders in one invoice request": "1回の申請に含まれる注文が多すぎます",
     "Under review": "審査中",
     "Unified social credit code": "統一社会信用コード",
