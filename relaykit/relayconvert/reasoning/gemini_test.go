@@ -33,6 +33,7 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantEffort: EffortMedium,
 			wantCodes:  []string{"gemini_budget_to_level"},
 		},
+		// [LLM Hub BEGIN: Gemini 4 各型号思考档位用例] -- LLM Hub
 		{
 			name:       "budget on gemini-4-argon becomes level",
 			model:      "gemini-4-argon",
@@ -79,6 +80,7 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantEffort: EffortHigh,
 			wantCodes:  []string{"gemini_level_adjusted"},
 		},
+		// [LLM Hub END: Gemini 4 各型号思考档位用例] -- LLM Hub
 		{
 			name:       "medium on gemini 3 pro moves to high",
 			model:      "gemini-3-pro-preview",
@@ -103,19 +105,20 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantEffort: EffortXHigh,
 		},
 		{
-			name:       "minimal on gemini helium is kept",
-			model:      "gemini-helium",
-			intent:     Intent{Mode: ModeEnabled, Effort: EffortMinimal},
-			wantLevel:  "minimal",
-			wantEffort: EffortMinimal,
-		},
-		{
 			name:       "xhigh on gemini helium is kept",
 			model:      "gemini-helium",
 			intent:     Intent{Mode: ModeEnabled, Effort: EffortXHigh},
 			wantLevel:  "xhigh",
 			wantEffort: EffortXHigh,
 		},
+		{
+			name:       "minimal on gemini helium is kept",
+			model:      "gemini-helium",
+			intent:     Intent{Mode: ModeEnabled, Effort: EffortMinimal},
+			wantLevel:  "minimal",
+			wantEffort: EffortMinimal,
+		},
+		// [LLM Hub BEGIN: Gemini Helium max 降为 xhigh 用例] -- LLM Hub
 		{
 			name:       "max on gemini helium moves to xhigh",
 			model:      "gemini-helium",
@@ -124,6 +127,7 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantEffort: EffortXHigh,
 			wantCodes:  []string{"gemini_level_adjusted"},
 		},
+		// [LLM Hub END: Gemini Helium max 降为 xhigh 用例] -- LLM Hub
 		{
 			name:       "minimal on gemini 4 hydrogen moves to low",
 			model:      "gemini-4-hydrogen",
@@ -224,6 +228,7 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantNil:   true,
 			wantCodes: []string{"gemini_thinking_unsupported"},
 		},
+		// [LLM Hub BEGIN: Nano Banana 系列思考档位用例] -- LLM Hub
 		{
 			name:       "nano banana low maps to minimal",
 			model:      "gemini-nano-banana-3",
@@ -247,6 +252,7 @@ func TestRenderGeminiMapsAndClampsInsteadOfRejecting(t *testing.T) {
 			wantEffort: EffortHigh,
 			wantCodes:  []string{"gemini_level_adjusted"},
 		},
+		// [LLM Hub END: Nano Banana 系列思考档位用例] -- LLM Hub
 		{
 			name:       "gemini 3 pro image keeps include thoughts only",
 			model:      "gemini-3-pro-image-preview",

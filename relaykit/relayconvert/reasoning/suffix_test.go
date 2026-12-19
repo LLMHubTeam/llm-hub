@@ -120,12 +120,14 @@ func TestParseKnownProviderModelSuffix(t *testing.T) {
 		assert.Equal(t, "gpt-5.6-sol", base)
 	})
 
+	// [LLM Hub BEGIN: grok 模型支持 effort 后缀] -- LLM Hub
 	t.Run("grok effort tail", func(t *testing.T) {
 		t.Parallel()
 		effort, base := ParseOpenAIReasoningEffortFromModelSuffix("grok-4.7-high", nil)
 		assert.Equal(t, "high", effort)
 		assert.Equal(t, "grok-4.7", base)
 	})
+	// [LLM Hub END: grok 模型支持 effort 后缀] -- LLM Hub
 
 	t.Run("preserve effort tail on real model id", func(t *testing.T) {
 		t.Parallel()
