@@ -1,7 +1,4 @@
-// [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
-// 原上游代码: import { CherryStudio } from '@lobehub/icons'
-import { Claude, OpenAI } from '@lobehub/icons'
-// [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
+import { CherryStudio } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, BookOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -9,10 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
 
-// [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
-// 原上游代码: import { HeroTerminalDemo } from '../hero-terminal-demo'
-import { ApiKeyCard } from '../api-key-card'
-// [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
+import { HeroTerminalDemo } from '../hero-terminal-demo'
 
 interface HeroProps {
   className?: string
@@ -36,12 +30,8 @@ const MoreIcon = () => (
 export function Hero(props: HeroProps) {
   const { t } = useTranslation()
   const { status } = useStatus()
-  // [LLM Hub BEGIN: 官网首页改版 Hero 组件更新] -- LLM Hub
-  // 原上游代码: const docsUrl = (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
   const docsUrl =
-    (status?.docs_link as string | undefined) ||
-    'https://github.com/LLMHubTeam/llm-hub'
-  // [LLM Hub END: 官网首页改版 Hero 组件更新] -- LLM Hub
+    (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
 
   const renderDocsButton = () => {
     const isExternal = docsUrl.startsWith('http')
@@ -103,40 +93,26 @@ export function Hero(props: HeroProps) {
               <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75' />
               <span className='relative inline-flex size-1.5 rounded-full bg-blue-500 dark:bg-blue-400' />
             </span>
-            {/* [LLM Hub BEGIN: 官网首页改版 Hero 文案更新] -- LLM Hub */}
-            {/* 原上游代码: <span>{t('AI Application Infrastructure Foundation')}</span> */}
-            <span>{t('Unified AI API Platform')}</span>
-            {/* [LLM Hub END: 官网首页改版 Hero 文案更新] -- LLM Hub */}
+            <span>{t('AI Application Infrastructure Foundation')}</span>
           </div>
 
           <h1
             className='landing-animate-fade-up text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.15] font-bold tracking-tight'
             style={{ animationDelay: '60ms' }}
           >
-            {/* [LLM Hub BEGIN: 官网首页改版 Hero 标题更新] -- LLM Hub */}
-            {/* 原上游代码: */}
-            {/* {t('Unified API Gateway for')} */}
-            {/* <br /> */}
-            {/* <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'> */}
-            {/*   {t('Vast Range of AI Models')} */}
-            {/* </span> */}
-            {t('One API,')}
+            {t('Unified API Gateway for')}
             <br />
             <span className='bg-gradient-to-r from-blue-400 via-violet-400 to-purple-500 bg-clip-text text-transparent'>
-              {t('For leading AI models')}
+              {t('Vast Range of AI Models')}
             </span>
-            {/* [LLM Hub END: 官网首页改版 Hero 标题更新] -- LLM Hub */}
           </h1>
           <p
             className='landing-animate-fade-up text-muted-foreground/80 mt-5 max-w-xl text-base leading-relaxed opacity-0 md:text-[15px]'
             style={{ animationDelay: '120ms' }}
           >
-            {/* [LLM Hub BEGIN: 官网首页改版 Hero 简介更新] -- LLM Hub */}
-            {/* 原上游代码: {t('Access a vast selection of models via a standard, unified API protocol. Power AI applications, manage digital assets, and connect the Future.')} */}
             {t(
-              'Connect to GPT, Claude, Gemini and DeepSeek through one OpenAI-compatible API. Explore model pricing and integration examples for your AI applications.'
+              'Access a vast selection of models via a standard, unified API protocol. Power AI applications, manage digital assets, and connect the Future.'
             )}
-            {/* [LLM Hub END: 官网首页改版 Hero 简介更新] -- LLM Hub */}
           </p>
 
           <div
@@ -175,7 +151,7 @@ export function Hero(props: HeroProps) {
             )}
           </div>
 
-          {/* Supported Apps -- LLM Hub（原上游注释: Supported Apps (参考图二样式，进行卡片化和信息扩充设计，增加视觉高度)） */}
+          {/* Supported Apps (参考图二样式，进行卡片化和信息扩充设计，增加视觉高度) */}
           <div
             className='landing-animate-fade-up mt-10 w-full max-w-xl opacity-0'
             style={{ animationDelay: '240ms' }}
@@ -185,42 +161,48 @@ export function Hero(props: HeroProps) {
                 {t('Supported Applications')}
               </span>
               <p className='text-muted-foreground/60 text-xs leading-relaxed'>
-                {/* [LLM Hub BEGIN: 官网首页改版客户端说明] -- LLM Hub */}
-                {/* 原上游代码: {t('Supports one-click configuration and perfectly adapts to LLM Hub multi-protocol configuration.')} */}
                 {t(
-                  'Use one API key directly in these clients — no per-provider setup needed.'
+                  'Supports one-click configuration and perfectly adapts to NewAPI multi-protocol configuration.'
                 )}
-                {/* [LLM Hub END: 官网首页改版客户端说明] -- LLM Hub */}
               </p>
             </div>
-            {/* [LLM Hub BEGIN: 官网首页改版支持客户端徽标更新] -- LLM Hub */}
-            {/* 原上游代码: */}
-            {/* <div className='flex flex-wrap items-center gap-3'> */}
-            {/*   <a href='https://cherry-ai.com' ...>Cherry Studio</a> */}
-            {/*   <a href='https://ccswitch.io' ...>CC Switch</a> */}
-            {/*   ... */}
-            {/* </div> */}
             <div className='flex flex-wrap items-center gap-3'>
-              {/* Claude */}
+              {/* Cherry Studio */}
               <a
-                href='https://claude.ai/download'
+                href='https://cherry-ai.com'
                 target='_blank'
                 rel='noopener noreferrer'
                 className='group border-border/40 bg-muted/15 text-foreground/80 hover:border-border hover:bg-muted/30 hover:text-foreground flex items-center gap-3 rounded-full border px-5 py-2.5 text-sm font-medium shadow-[0_1px_2.5px_rgba(0,0,0,0.01)] backdrop-blur-xs transition-all duration-300 hover:scale-[1.02]'
               >
-                <Claude.Color size={24} className='shrink-0' />
-                <span>Claude</span>
+                <CherryStudio.Color size={24} className='shrink-0' />
+                <span>Cherry Studio</span>
               </a>
 
-              {/* ChatGPT */}
+              {/* CC Switch */}
               <a
-                href='https://openai.com/chatgpt/download/'
+                href='https://ccswitch.io'
                 target='_blank'
                 rel='noopener noreferrer'
                 className='group border-border/40 bg-muted/15 text-foreground/80 hover:border-border hover:bg-muted/30 hover:text-foreground flex items-center gap-3 rounded-full border px-5 py-2.5 text-sm font-medium shadow-[0_1px_2.5px_rgba(0,0,0,0.01)] backdrop-blur-xs transition-all duration-300 hover:scale-[1.02]'
               >
-                <OpenAI size={22} className='shrink-0' />
-                <span>ChatGPT</span>
+                <img
+                  src='https://ccswitch.io/favicon.png'
+                  alt='CC Switch'
+                  className='size-6 shrink-0 rounded-md object-contain'
+                  onError={(e) => {
+                    // Fallback to a styled text avatar if the remote favicon fails to load in sandbox or local environments
+                    e.currentTarget.style.display = 'none'
+                    const fallback = e.currentTarget.nextSibling as HTMLElement
+                    if (fallback) fallback.style.display = 'flex'
+                  }}
+                />
+                <span
+                  style={{ display: 'none' }}
+                  className='size-6 shrink-0 items-center justify-center rounded-md bg-blue-500/10 text-[10px] font-bold text-blue-600 dark:bg-blue-400/10 dark:text-blue-400'
+                >
+                  CC
+                </span>
+                <span>CC Switch</span>
               </a>
 
               {/* "更多" */}
@@ -229,27 +211,16 @@ export function Hero(props: HeroProps) {
                 <span>{t('More Apps')}</span>
               </div>
             </div>
-            {/* [LLM Hub END: 官网首页改版支持客户端徽标更新] -- LLM Hub */}
           </div>
         </div>
 
-        {/* [LLM Hub BEGIN: 官网首页改版 ApiKeyCard 挂载] -- LLM Hub */}
-        {/* 原上游代码: */}
         {/* Right Column: Hero Terminal API Demo */}
-        {/* <div */}
-        {/*   className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6' */}
-        {/*   style={{ animationDelay: '320ms' }} */}
-        {/* > */}
-        {/*   <HeroTerminalDemo className='mt-8 lg:mt-0' /> */}
-        {/* </div> */}
-        {/* Right Column: API key showcase card */}
         <div
-          className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6 lg:justify-end'
+          className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6'
           style={{ animationDelay: '320ms' }}
         >
-          <ApiKeyCard className='mt-8 lg:mt-0' />
+          <HeroTerminalDemo className='mt-8 lg:mt-0' />
         </div>
-        {/* [LLM Hub END: 官网首页改版 ApiKeyCard 挂载] -- LLM Hub */}
       </div>
     </section>
   )
