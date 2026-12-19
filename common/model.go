@@ -29,11 +29,14 @@ var (
 		"prefix:imagen-",
 		"flux-",
 		"flux.1-",
+		// [LLM Hub BEGIN: 生图、视频、向量模型按名称识别] -- LLM Hub
 		"prefix:doubao-seedream-",
 		"prefix:seedream-",
 		"prefix:grok-imagine-image",
 		"prefix:grok-2-image",
+		// [LLM Hub END: 生图、视频、向量模型按名称识别] -- LLM Hub
 	}
+	// [LLM Hub BEGIN: 生图、视频、向量模型按名称识别] -- LLM Hub
 	VideoGenerationModels = []string{
 		"prefix:wan3.0-video",
 		"prefix:wan3.1-video",
@@ -60,6 +63,7 @@ var (
 		"prefix:doubao-embedding-",
 		"prefix:bge-",
 	}
+	// [LLM Hub END: 生图、视频、向量模型按名称识别] -- LLM Hub
 )
 
 func IsOpenAIResponseOnlyModel(modelName string) bool {
@@ -86,6 +90,8 @@ func IsImageGenerationModel(modelName string) bool {
 	}
 	return false
 }
+
+// [LLM Hub BEGIN: 生图、视频、向量模型按名称识别] -- LLM Hub
 
 func IsVideoGenerationModel(modelName string) bool {
 	modelName = strings.ToLower(modelName)
@@ -129,3 +135,5 @@ func IsEmbeddingModel(modelName string) bool {
 	}
 	return false
 }
+
+// [LLM Hub END: 生图、视频、向量模型按名称识别] -- LLM Hub

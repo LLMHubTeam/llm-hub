@@ -146,7 +146,8 @@ func LoginPasskeyFinish(c *gin.Context) {
 	completeVerifiedLoginResponse(c, bundle, service.VerificationMethodPasskey, migration)
 }
 
-func completeVerifiedLoginResponse(c *gin.Context, bundle *service.AuthBundle, method string, applied *service.LoginPendingChanges) {
+// 原上游代码: func completeVerifiedLoginResponse(c *gin.Context, bundle *service.AuthBundle, method string, migration *service.LegacyGitHubMigration) { -- LLM Hub
+func completeVerifiedLoginResponse(c *gin.Context, bundle *service.AuthBundle, method string, applied *service.LoginPendingChanges) { // -- LLM Hub
 	identity, err := service.ParseAccessToken(bundle.AccessToken)
 	if err != nil {
 		writeAuthSessionError(c, err)

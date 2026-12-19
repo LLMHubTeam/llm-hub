@@ -77,12 +77,22 @@ func (a *Adaptor) ConvertOpenAIRequest(c *gin.Context, info *relaycommon.RelayIn
 		}
 		return toMap, nil
 	}
-	if strings.HasPrefix(request.Model, "grok-4.7") || strings.HasPrefix(request.Model, "grok-3-mini") {
+	// 原上游代码: if strings.HasPrefix(request.Model, "grok-3-mini") { -- LLM Hub
+	if strings.HasPrefix(request.Model, "grok-4.7") || strings.HasPrefix(request.Model, "grok-3-mini") { // -- LLM Hub
 		if lo.FromPtrOr(request.MaxCompletionTokens, uint(0)) == 0 && lo.FromPtrOr(request.MaxTokens, uint(0)) != 0 {
 			request.MaxCompletionTokens = request.MaxTokens
 			request.MaxTokens = nil
 		}
 		preserveSuffix := model_setting.ShouldPreserveThinkingSuffix(info.OriginModelName) || model_setting.ShouldPreserveThinkingSuffix(request.Model)
+		// [LLM Hub BEGIN: grok 支持 xhigh / medium 推理后缀] -- LLM Hub
+		// 原上游代码:
+		// if !preserveSuffix && strings.HasSuffix(request.Model, "-high") {
+		// 	request.ReasoningEffort = "high"
+		// 	request.Model = strings.TrimSuffix(request.Model, "-high")
+		// } else if !preserveSuffix && strings.HasSuffix(request.Model, "-low") {
+		// 	request.ReasoningEffort = "low"
+		// 	request.Model = strings.TrimSuffix(request.Model, "-low")
+		// }
 		if !preserveSuffix {
 			for _, effort := range []string{"xhigh", "high", "medium", "low"} {
 				suffix := "-" + effort
@@ -93,6 +103,7 @@ func (a *Adaptor) ConvertOpenAIRequest(c *gin.Context, info *relaycommon.RelayIn
 				}
 			}
 		}
+		// [LLM Hub END: grok 支持 xhigh / medium 推理后缀] -- LLM Hub
 		info.SetReasoningEffort(request.ReasoningEffort)
 		info.UpstreamModelName = request.Model
 	}

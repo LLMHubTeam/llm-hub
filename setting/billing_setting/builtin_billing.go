@@ -7,7 +7,9 @@ import "github.com/QuantumNous/new-api/constant"
 // off-peak are not known in advance and bill at peak here.
 const deepSeekPeak = `weekday("Asia/Shanghai") >= 1 && weekday("Asia/Shanghai") <= 5 && ((hour("Asia/Shanghai") >= 9 && hour("Asia/Shanghai") < 12) || (hour("Asia/Shanghai") >= 14 && hour("Asia/Shanghai") < 18))`
 
-const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.25 + cr * 0.005 + c * 1) : tier("off_peak", p * 0.125 + cr * 0.0025 + c * 0.5)`
+// 原上游代码: const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.3 + cr * 0.006 + c * 1.2) : tier("off_peak", p * 0.15 + cr * 0.003 + c * 0.6)` -- LLM Hub
+// 本地按 1 USD = 8 RMB 换算人民币官方价。 -- LLM Hub
+const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.25 + cr * 0.005 + c * 1) : tier("off_peak", p * 0.125 + cr * 0.0025 + c * 0.5)` // -- LLM Hub
 
 // Built-in token prices use actual USD per million tokens. Keep new model
 // defaults here instead of splitting them across the legacy ratio tables.
@@ -15,19 +17,21 @@ var builtinBillingExpr = map[string]string{
 	// https://developers.openai.com/api/docs/pricing (Standard, 2026-09-09).
 	// The Images API reports image output in output_tokens, normalized to c.
 	"gpt-image-2":            `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
-	"gpt-image-2.6-sunburst": `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
-	"gpt-image-2.6-flare":    `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
+	"gpt-image-2.6-sunburst": `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`, // -- LLM Hub
+	"gpt-image-2.6-flare":    `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`, // -- LLM Hub
 	"gpt-image-2.5-sunburst": `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
 	"gpt-image-2.5-flare":    `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 30)`,
-	"gpt-image-1.5":          `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 32)`,
-	"chatgpt-image-latest":   `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 32)`,
-	"gpt-image-1-mini":       `tier("standard", p * 2 + cr * 0.2 + img * 2.5 + img_cr * 0.25 + c * 8)`,
+	"gpt-image-1.5":          `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 32)`,    // -- LLM Hub
+	"chatgpt-image-latest":   `tier("standard", p * 5 + cr * 1.25 + img * 8 + img_cr * 2 + c * 32)`,    // -- LLM Hub
+	"gpt-image-1-mini":       `tier("standard", p * 2 + cr * 0.2 + img * 2.5 + img_cr * 0.25 + c * 8)`, // -- LLM Hub
 	// https://developers.openai.com/api/docs/models/gpt-6-astra
 	// https://developers.openai.com/api/docs/pricing (Standard, 2026-10-22):
 	// cc is the 30m cache write and cc12h the 12h write. The long-context
 	// rates apply to the whole request.
 	// Do not infer service-tier discounts from incoming request parameters:
 	// channels filter service_tier by default, so it may not reach the upstream.
+	// [LLM Hub BEGIN: OpenAI 其他模型官方阶梯计费表达式] -- LLM Hub
+	// 本块中 gpt-6-astra 为上游原有条目，其余为本地新增。
 	// GPT-6.3 Astra: same Standard rates as GPT-6.2 Astra (pricing page, 2026-12-12).
 	"gpt-6.3-astra":             `len <= 272000 ? tier("standard", p * 8 + c * 40 + cr * 0.4 + cc * 10 + cc12h * 20) : tier("long_context", p * 16 + c * 60 + cr * 0.8 + cc * 20 + cc12h * 40)`,
 	"gpt-6.2-astra":             `len <= 272000 ? tier("standard", p * 8 + c * 40 + cr * 0.4 + cc * 10 + cc12h * 20) : tier("long_context", p * 16 + c * 60 + cr * 0.8 + cc * 20 + cc12h * 40)`,
@@ -72,6 +76,7 @@ var builtinBillingExpr = map[string]string{
 	"gpt-4o-transcribe":         `tier("standard", p * 2.5 + ai * 2.5 + c * 10)`,
 	"gpt-4o-mini-transcribe":    `tier("standard", p * 1.25 + ai * 1.25 + c * 5)`,
 	"gpt-4o-transcribe-diarize": `tier("standard", p * 2.5 + ai * 2.5 + c * 10)`,
+	// [LLM Hub END: OpenAI 其他模型官方阶梯计费表达式] -- LLM Hub
 
 	// [LLM Hub BEGIN: Google Veo 3.1 官方阶梯计费表达式] -- LLM Hub
 	// https://ai.google.dev/gemini-api/docs/pricing#veo-3.1
@@ -448,6 +453,15 @@ var builtinBillingExpr = map[string]string{
 	"embedding-2":              `tier("base", p * 0.0625)`,
 	// [LLM Hub END: Zhipu GLM 官方定价表达式] -- LLM Hub
 
+	// [LLM Hub BEGIN: DeepSeek 按人民币官方价计费] -- LLM Hub
+	// 原上游代码:
+	// // https://api-docs.deepseek.com/quick_start/pricing (2026-10-17). Off-peak
+	// // is half the peak price. deepseek-v4-flash and deepseek-v4-flash-vision-exp
+	// "deepseek-v4-pro": deepSeekPeak + ` ? tier("peak", p * 1.32 + cr * 0.044 + c * 3.96) : tier("off_peak", p * 0.66 + cr * 0.022 + c * 1.98)`,
+	// // The Search and Fetch API routing names: $0.75 per 1,000 successful
+	// constant.DeepSeekSearchModel: `tier("request", fixed(0.00075))`,
+	// constant.DeepSeekFetchModel:  `tier("request", fixed(0.00075))`,
+	// 本地改为人民币价并新增火山方舟 deepseek-v4-1-flash / deepseek-v4.1-flash。
 	// https://api-docs.deepseek.com/zh-cn/quick_start/pricing (RMB, 1 USD = 8
 	// RMB; flash peak 2/0.04/8 and pro peak 9/0.30/27 RMB per million input
 	// miss/cache hit/output tokens). Off-peak is half the peak price. deepseek-v4-flash and deepseek-v4-flash-vision-exp
@@ -466,6 +480,7 @@ var builtinBillingExpr = map[string]string{
 	// successful requests each, the same pricing page. The calls carry no tokens.
 	constant.DeepSeekSearchModel: `tier("request", fixed(0.000625))`,
 	constant.DeepSeekFetchModel:  `tier("request", fixed(0.000625))`,
+	// [LLM Hub END: DeepSeek 按人民币官方价计费] -- LLM Hub
 
 	// [LLM Hub BEGIN: MiniMax 官方定价表达式] -- LLM Hub
 	// https://platform.minimaxi.com/docs/pricing/overview (汇率 1 USD = 8 RMB)

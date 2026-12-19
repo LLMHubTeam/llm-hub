@@ -36,12 +36,16 @@ func getHeaderNavAccess(module string) headerNavAccess {
 	return parseHeaderNavAccess(parsed[module], fallback)
 }
 
+// [LLM Hub BEGIN: SEO 只收录对访客开放的页面] -- LLM Hub
+
 // HeaderNavOpen reports whether a header navigation module is enabled and open
 // to visitors who have not signed in.
 func HeaderNavOpen(module string) bool {
 	access := getHeaderNavAccess(module)
 	return access.Enabled && !access.RequireAuth
 }
+
+// [LLM Hub END: SEO 只收录对访客开放的页面] -- LLM Hub
 
 func parseHeaderNavAccess(raw any, fallback headerNavAccess) headerNavAccess {
 	switch value := raw.(type) {

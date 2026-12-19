@@ -83,11 +83,17 @@ func seedHardcodedToolPrices(prices map[string]float64) {
 	prices["search_strategy_agent_max"] = 4
 	prices["bing_web_search"] = 14
 	prices["web_search:grok*"] = 5
-	prices["web_search:MiniMax*"] = 3.75
-	prices["web_search:minimax*"] = 3.75
+	prices["web_search:MiniMax*"] = 3.75 // -- LLM Hub
+	prices["web_search:minimax*"] = 3.75 // -- LLM Hub
 	prices["x_search_posts"] = 5
 	prices["x_search_profiles"] = 10
 
+	// [LLM Hub BEGIN: DeepSeek 搜索与抓取按人民币官方价计费] -- LLM Hub
+	// 原上游代码:
+	// // DeepSeek Search and Fetch APIs, $0.75 per 1,000 successful requests
+	// // each (https://api-docs.deepseek.com/quick_start/pricing), for the
+	// prices["deepseek_search"] = 0.75
+	// prices["deepseek_fetch"] = 0.75
 	// DeepSeek Search and Fetch APIs, 5 RMB ($0.625 at 1 USD = 8 RMB) per 1,000
 	// successful requests each (https://api-docs.deepseek.com/zh-cn/quick_start/pricing), for the
 	// searches and page fetches DeepSeek runs server-side for Claude Code and
@@ -95,11 +101,14 @@ func seedHardcodedToolPrices(prices map[string]float64) {
 	// deepseek-search and deepseek-fetch model prices instead.
 	prices["deepseek_search"] = 0.625
 	prices["deepseek_fetch"] = 0.625
+	// [LLM Hub END: DeepSeek 搜索与抓取按人民币官方价计费] -- LLM Hub
 
+	// [LLM Hub BEGIN: Kimi 联网搜索工具计费] -- LLM Hub
 	// Kimi Responses API web_search, 0.03 RMB per executed search
 	// (https://platform.kimi.com/docs/pricing/websearch), $3.75 per 1K calls at
 	// 1 USD = 8 RMB like MiniMax above.
 	prices["web_search:kimi*"] = 3.75
+	// [LLM Hub END: Kimi 联网搜索工具计费] -- LLM Hub
 }
 
 // ToolPriceSetting is managed by config.GlobalConfig.Register.
@@ -309,7 +318,7 @@ func DeleteToolPriceForTest(name string) {
 const (
 	Gemini25FlashPreviewInputAudioPrice     = 1.00
 	Gemini25FlashProductionInputAudioPrice  = 1.00
-	Gemini25FlashLiteInputAudioPrice        = 0.30
+	Gemini25FlashLiteInputAudioPrice        = 0.30 // -- LLM Hub
 	Gemini25FlashLitePreviewInputAudioPrice = 0.50
 	Gemini25FlashNativeAudioInputAudioPrice = 3.00
 	Gemini20FlashInputAudioPrice            = 0.70
@@ -317,15 +326,18 @@ const (
 )
 
 func GetGeminiInputAudioPricePerMillionTokens(modelName string) float64 {
-	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-native-audio") || strings.HasPrefix(modelName, "gemini-2.5-flash-native-audio") {
+	// 原上游代码: if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-native-audio") { -- LLM Hub（新增正式版 native-audio 前缀）
+	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-native-audio") || strings.HasPrefix(modelName, "gemini-2.5-flash-native-audio") { // -- LLM Hub
 		return Gemini25FlashNativeAudioInputAudioPrice
 	}
 	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview-lite") {
 		return Gemini25FlashLitePreviewInputAudioPrice
 	}
+	// [LLM Hub BEGIN: Gemini 2.5 Flash-Lite 正式版音频输入价] -- LLM Hub
 	if strings.HasPrefix(modelName, "gemini-2.5-flash-lite") {
 		return Gemini25FlashLiteInputAudioPrice
 	}
+	// [LLM Hub END: Gemini 2.5 Flash-Lite 正式版音频输入价] -- LLM Hub
 	if strings.HasPrefix(modelName, "gemini-2.5-flash-preview") {
 		return Gemini25FlashPreviewInputAudioPrice
 	}

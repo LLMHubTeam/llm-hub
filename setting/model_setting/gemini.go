@@ -47,9 +47,11 @@ var defaultGeminiSettings = GeminiSettings{
 		"gemini-2.5-flash-image",
 		"gemini-3.1-flash-image",
 		"gemini-3.1-flash-image-preview",
+		// [LLM Hub BEGIN: Nano Banana 与 3.1 Flash Lite 生图模型] -- LLM Hub
 		"gemini-nano-banana-3",
 		"gemini-nano-banana-2.1",
 		"gemini-3.1-flash-lite-image",
+		// [LLM Hub END: Nano Banana 与 3.1 Flash Lite 生图模型] -- LLM Hub
 	},
 	ThinkingAdapterEnabled:                false,
 	ThinkingAdapterBudgetTokensPercentage: 0.6,

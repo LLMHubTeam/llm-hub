@@ -10,21 +10,21 @@ export const meta = {
   version: "1.2.0",
   author: { name: "QuantumNous" },
   channelTypes: [24],
+  // [LLM Hub BEGIN: 支持 Google Veo 3.1 系列模型] -- LLM Hub
+  // 原上游代码: models: ["veo-3.0-generate-001", "veo-3.0-fast-generate-001", "veo-3.1-generate-preview", "veo-3.1-fast-generate-preview"],
   models: [
     "veo-3.0-generate-001",
     "veo-3.0-fast-generate-001",
-    // [LLM Hub BEGIN: 支持 Google Veo 3.1 系列模型] -- LLM Hub
-    // 原上游代码: "veo-3.1-generate-preview", "veo-3.1-fast-generate-preview"
     "veo-3.1-generate-preview",
     "veo-3.1-fast-generate-preview",
     "veo-3.1-lite-generate-preview",
     "veo-3.1-generate-001",
     "veo-3.1-fast-generate-001",
     "veo-3.1-lite-generate-001",
-    // [LLM Hub END: 支持 Google Veo 3.1 系列模型] -- LLM Hub
   ],
+  // [LLM Hub END: 支持 Google Veo 3.1 系列模型] -- LLM Hub
   fetchMode: "per_task",
-  allowedHosts: ["generativelanguage.googleapis.com"],
+  allowedHosts: ["generativelanguage.googleapis.com"], // -- LLM Hub
   upstreams: ["vendor", "new_api"],
   usageSchema: {
     // Requested video duration in seconds. Allowed values: 4, 6, 8.
@@ -46,6 +46,7 @@ export const meta = {
     { label: "8s × 4k", facts: { seconds: 8, resolution: "4k" } },
     { label: "4s × 720p", facts: { seconds: 4, resolution: "720p" } },
   ],
+  // [LLM Hub BEGIN: Veo 3.1 Lite 按 720p/1080p 分辨率计价] -- LLM Hub
   usageProfiles: [
     {
       models: ["veo-3.1-lite-generate-001", "veo-3.1-lite-generate-preview"],
@@ -68,6 +69,7 @@ export const meta = {
       ],
     },
   ],
+  // [LLM Hub END: Veo 3.1 Lite 按 720p/1080p 分辨率计价] -- LLM Hub
   // Gemini API request and response bodies, for clients and for a downstream
   // New API gateway. The model segment carries the method,
   // models/{model}:predictLongRunning, and the operation it returns is named
@@ -316,7 +318,7 @@ export function extractUsage(ctx) {
   const metadata = req.metadata || {};
   let seconds = Number(req.duration);
   if (!Number.isFinite(seconds) || seconds <= 0) seconds = 8;
-  if (seconds > 3600) seconds = 3600;
+  if (seconds > 3600) seconds = 3600; // -- LLM Hub（时长上限 3600 秒）
   const resolution = String(metadata.resolution || resolutionForSize(req.size) || "720p").toLowerCase();
   return { seconds: seconds, resolution: resolution };
 }
@@ -515,12 +517,15 @@ protocols.openai_video = {
     const providedResolution = req.resolution !== undefined ? req.resolution : req.metadata && req.metadata.resolution;
     if (providedResolution !== undefined && providedResolution !== "") {
       const resolution = String(providedResolution).toLowerCase();
+      // [LLM Hub BEGIN: Veo 3.1 Lite 不支持 4k] -- LLM Hub
+      // 原上游代码: if (resolution !== "720p" && resolution !== "1080p" && resolution !== "4k") throw new Error("resolution must be one of 720p, 1080p, or 4k");
       const isLite = typeof ctx.model === "string" && ctx.model.includes("lite");
       if (isLite) {
         if (resolution !== "720p" && resolution !== "1080p") throw new Error("resolution must be one of 720p or 1080p");
       } else {
         if (resolution !== "720p" && resolution !== "1080p" && resolution !== "4k") throw new Error("resolution must be one of 720p, 1080p, or 4k");
       }
+      // [LLM Hub END: Veo 3.1 Lite 不支持 4k] -- LLM Hub
     }
     if (hasInputReferenceFile) {
       req.images = [{ __fileRef: "request_file:input_reference", encoding: "base64", maxBytes: 20971520 }];

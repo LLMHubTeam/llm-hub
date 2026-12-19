@@ -13,8 +13,11 @@ const VIDEO_MODELS = {
   "doubao-seedance-2-0-260128": { resolutions: ["480p", "720p", "1080p", "4k"], maxDuration: 15, videoInput: true },
   "doubao-seedance-2-0-fast-260128": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
   "doubao-seedance-2-0-mini-260615": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
+  // [LLM Hub BEGIN: Seedance 2.5 支持 4K，新增 2.5 Flash] -- LLM Hub
+  // 原上游代码: "doubao-seedance-2-5-260628": { resolutions: ["480p", "720p", "1080p"], maxDuration: 30, videoInput: true },
   "doubao-seedance-2-5-260628": { resolutions: ["480p", "720p", "1080p", "4k"], maxDuration: 30, videoInput: true },
   "doubao-seedance-2-5-flash-261115": { resolutions: ["480p", "720p"], maxDuration: 30, videoInput: true },
+  // [LLM Hub END: Seedance 2.5 支持 4K，新增 2.5 Flash] -- LLM Hub
 };
 // Every Ark resolution tier; an endpoint ID reached through channel mapping
 // without a declared profile keeps them all and the longest Seedance duration.
@@ -488,10 +491,10 @@ function videoInputRatio(model, resolution, content) {
   const res = trimmed(resolution).toLowerCase();
   if (model === "doubao-seedance-2-5-260628") {
     if (res === "1080p") return video ? 7.0 / 10.7 : 11.7 / 10.7;
-    if (res === "4k") return video ? 19 / 70 : 31 / 70;
+    if (res === "4k") return video ? 19 / 70 : 31 / 70; // -- LLM Hub
     return video ? 42 / 70 : 1;
   }
-  if (model === "doubao-seedance-2-5-flash-261115") return video ? 28 / 46 : 1;
+  if (model === "doubao-seedance-2-5-flash-261115") return video ? 28 / 46 : 1; // -- LLM Hub
   if (model === "doubao-seedance-2-0-260128") {
     if (res === "1080p") return video ? 31 / 46 : 51 / 46;
     if (res === "4k") return video ? 16 / 46 : 26 / 46;

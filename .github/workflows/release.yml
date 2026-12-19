@@ -1,4 +1,5 @@
-name: Release
+# 原上游: name: Release (Linux, macOS, Windows) -- LLM Hub（只发布 Linux amd64，已删除 arm64、macOS、Windows 构建）
+name: Release # -- LLM Hub
 permissions:
   contents: write
 

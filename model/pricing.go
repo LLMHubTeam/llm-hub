@@ -51,7 +51,7 @@ type Pricing struct {
 	AudioCompletionRatio   *float64                             `json:"audio_completion_ratio,omitempty"`
 	EnableGroup            []string                             `json:"enable_groups"`
 	SupportedEndpointTypes []constant.EndpointType              `json:"supported_endpoint_types"`
-	CustomEndpoints        map[string]common.EndpointInfo       `json:"custom_endpoints,omitempty"`
+	CustomEndpoints        map[string]common.EndpointInfo       `json:"custom_endpoints,omitempty"` // -- LLM Hub
 	BillingMode            string                               `json:"billing_mode,omitempty"`
 	BillingExpr            string                               `json:"billing_expr,omitempty"`
 	BillingUsageSchema     map[string]jsplugin.UsageFieldSchema `json:"billing_usage_schema,omitempty"`
@@ -341,7 +341,8 @@ func updatePricing() {
 			}
 		}
 	}
-	// 2. 自定义端点（models 表）：仅写入非标准协议 key，防止污染全局标准端点
+	// 原上游代码: // 2. 自定义端点（models 表）覆盖默认 -- LLM Hub
+	// 2. 自定义端点（models 表）：仅写入非标准协议 key，防止污染全局标准端点 -- LLM Hub
 	for _, meta := range metaMap {
 		if strings.TrimSpace(meta.Endpoints) == "" {
 			continue
@@ -349,10 +350,12 @@ func updatePricing() {
 		var raw map[string]any
 		if err := common.Unmarshal([]byte(meta.Endpoints), &raw); err == nil {
 			for k, v := range raw {
+				// [LLM Hub BEGIN: 标准协议端点不被模型元数据覆盖] -- LLM Hub
 				// 方案 B：标准协议 key 由内置字典维护，禁止被模型元数据覆盖全局
 				if _, isStandard := common.GetDefaultEndpointInfo(constant.EndpointType(k)); isStandard {
 					continue
 				}
+				// [LLM Hub END: 标准协议端点不被模型元数据覆盖] -- LLM Hub
 				switch val := v.(type) {
 				case string:
 					supportedEndpointMap[k] = common.EndpointInfo{Path: val, Method: "POST"}
@@ -394,6 +397,7 @@ func updatePricing() {
 			pricing.SortOrder = meta.SortOrder // -- LLM Hub
 			// [LLM Hub END: 映射模型元数据排序权重] -- LLM Hub
 
+			// [LLM Hub BEGIN: 模型级自定义端点下发给前端] -- LLM Hub
 			// 方案 A：模型级自定义端点下发，随模型数据返回前端
 			if strings.TrimSpace(meta.Endpoints) != "" {
 				var raw map[string]any
@@ -420,6 +424,7 @@ func updatePricing() {
 					}
 				}
 			}
+			// [LLM Hub END: 模型级自定义端点下发给前端] -- LLM Hub
 		}
 		// [LLM Hub BEGIN: 推理变体在定价页显示基础模型价格] -- LLM Hub
 		// A relayed reasoning variant without a price of its own (claude-opus-5-high)
@@ -431,7 +436,7 @@ func updatePricing() {
 				priceModel = billing_setting.ResolveBillingModelName(model)
 			}
 		}
-		// [LLM Hub END: 推理变体在定价页显示基础模型价格] -- LLM Hub
+		// 下方价格、倍率和计费表达式的查询，原上游代码传 model，这里改为 priceModel。
 		modelPrice, findPrice := ratio_setting.GetModelPrice(priceModel, false)
 		if findPrice {
 			pricing.ModelPrice = modelPrice
@@ -472,6 +477,7 @@ func updatePricing() {
 				}
 			}
 		}
+		// [LLM Hub END: 推理变体在定价页显示基础模型价格] -- LLM Hub
 		// [LLM Hub BEGIN: 任务模型用量架构解析支持模型级覆盖与别名继承] -- LLM Hub
 		usageModel := model
 		plugin, ok := pluginGeneration.GetByModel(model)

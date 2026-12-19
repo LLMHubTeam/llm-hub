@@ -8,10 +8,10 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/controller"
 	"github.com/QuantumNous/new-api/middleware"
-	"github.com/QuantumNous/new-api/model"
-	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting/system_setting"
-	"github.com/QuantumNous/new-api/web/seo"
+	"github.com/QuantumNous/new-api/model"                  // -- LLM Hub
+	"github.com/QuantumNous/new-api/service"                // -- LLM Hub
+	"github.com/QuantumNous/new-api/setting/system_setting" // -- LLM Hub
+	"github.com/QuantumNous/new-api/web/seo"                // -- LLM Hub
 	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 )
@@ -26,6 +26,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 	frontendFS := common.EmbedFolder(assets.BuildFS, "web/dist")
 	compress := gzip.Gzip(gzip.DefaultCompression)
 
+	// [LLM Hub BEGIN: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
 	// Anonymous visitors and crawlers see the same models as the public pricing page.
 	seo.ModelSource = func() []seo.Model {
 		usableGroup := service.GetUserUsableGroups("")
@@ -95,6 +96,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 		c.Header("Cache-Control", "no-cache")
 		c.Data(http.StatusOK, "text/html; charset=utf-8", page)
 	}
+	// [LLM Hub END: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
 
 	router.NoRoute(
 		pluginDispatcher,
@@ -108,6 +110,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 		middleware.AccessTokenAudit(),
 		middleware.GlobalWebRateLimit(frontendFS),
 		middleware.Cache(),
+		// [LLM Hub BEGIN: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
 		// Serve the homepage through the same metadata renderer as SPA routes;
 		// ServeFrontendFiles would otherwise return the embedded index unchanged.
 		func(c *gin.Context) {
@@ -118,13 +121,19 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 			}
 			c.Next()
 		},
+		// [LLM Hub END: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
 		middleware.ServeFrontendFiles(frontendFS),
 		func(c *gin.Context) {
 			if strings.HasPrefix(c.Request.RequestURI, "/v1") || strings.HasPrefix(c.Request.RequestURI, "/api") || strings.HasPrefix(c.Request.RequestURI, "/assets") {
 				controller.RelayNotFound(c)
 				return
 			}
+			// [LLM Hub BEGIN: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
+			// 原上游代码:
+			// c.Header("Cache-Control", "no-cache")
+			// c.Data(http.StatusOK, "text/html; charset=utf-8", assets.IndexPage)
 			servePage(c)
+			// [LLM Hub END: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
 		},
 	)
 }

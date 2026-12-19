@@ -298,8 +298,8 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"POST /api/models/sync_upstream":        accessTokenScopeRule("model:write"),
 	"POST /api/models/delete":               accessTokenScopeRule("model:write"),
 	"GET /api/models/missing":               accessTokenScopeRule("model:read"),
-	"GET /api/models/all_for_reorder":       accessTokenScopeRule("model:read"),
-	"PUT /api/models/reorder":               accessTokenScopeRule("model:write"),
+	"GET /api/models/all_for_reorder":       accessTokenScopeRule("model:read"),  // -- LLM Hub
+	"PUT /api/models/reorder":               accessTokenScopeRule("model:write"), // -- LLM Hub
 	"GET /api/models/square_usage":          accessTokenScopeRule("log:read"),
 	"GET /api/models/":                      accessTokenScopeRule("model:read"),
 	"GET /api/models/search":                accessTokenScopeRule("model:read"),

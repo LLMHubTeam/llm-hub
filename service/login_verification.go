@@ -49,8 +49,10 @@ type loginFlowPayload struct {
 	// The GitHub binding rewrite waiting for this verification, if any.
 	PendingGitHubID       string `json:"pending_github_id,omitempty"`
 	PendingGitHubLegacyID string `json:"pending_github_legacy_id,omitempty"`
-	// The Casdoor email waiting for this verification, if any. -- LLM Hub
+	// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+	// The Casdoor email waiting for this verification, if any.
 	PendingEmail string `json:"pending_email,omitempty"`
+	// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 }
 
 // LoginVerification is server-owned state read from a primary-authenticated flow.
@@ -61,11 +63,14 @@ type LoginVerification struct {
 	payload loginFlowPayload
 }
 
-func StartLoginVerification(user *model.User, loginMethod string, pending *LoginPendingChanges) (*LoginChallenge, error) {
-	var migration *LegacyGitHubMigration // -- LLM Hub
+// 原上游代码: func StartLoginVerification(user *model.User, loginMethod string, migration *LegacyGitHubMigration) (*LoginChallenge, error) { -- LLM Hub
+func StartLoginVerification(user *model.User, loginMethod string, pending *LoginPendingChanges) (*LoginChallenge, error) { // -- LLM Hub
+	// [LLM Hub BEGIN: 登录完成后写入的账号变更] -- LLM Hub
+	var migration *LegacyGitHubMigration
 	if pending != nil {
 		migration = pending.GitHub
 	}
+	// [LLM Hub END: 登录完成后写入的账号变更] -- LLM Hub
 	if user == nil || user.Id <= 0 || user.AuthVersion <= 0 || loginMethod == "" {
 		return nil, model.ErrAuthFlowInvalid
 	}
@@ -96,9 +101,11 @@ func StartLoginVerification(user *model.User, loginMethod string, pending *Login
 	if migration != nil {
 		payload.PendingGitHubID, payload.PendingGitHubLegacyID = migration.GitHubID, migration.LegacyID
 	}
-	if pending != nil { // -- LLM Hub
+	// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
+	if pending != nil {
 		payload.PendingEmail = pending.Email
 	}
+	// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 	encoded, err := common.Marshal(payload)
 	if err != nil {
 		return nil, err
@@ -153,7 +160,8 @@ func requireLoginVerificationMethod(state *model.UserVerificationState, method s
 	return ErrProofMethod
 }
 
-func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LoginPendingChanges, error) {
+// 原上游代码: func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LegacyGitHubMigration, error) { -- LLM Hub
+func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LoginPendingChanges, error) { // -- LLM Hub
 	verification, err := RequireLoginVerification(token, VerificationMethodTwoFA)
 	if err != nil {
 		return nil, nil, err
@@ -171,9 +179,11 @@ func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LoginPend
 // CompleteLoginVerification must only run after a concrete factor ceremony.
 // Recheck the bound version and method while consuming the flow and creating the
 // session atomically; a different request cannot reuse this authorization. The
-// returned changes are non-nil when the flow's pending GitHub binding rewrite
-// or Casdoor email was written together with the session.
-func CompleteLoginVerification(token string, verification *LoginVerification, method, ip, userAgent string) (*AuthBundle, *LoginPendingChanges, error) {
+// returned changes are non-nil when the flow's pending GitHub binding rewrite -- LLM Hub
+// or Casdoor email was written together with the session. -- LLM Hub
+// 原上游代码: returned migration is non-nil when the flow's pending GitHub binding rewrite was written together with the session. -- LLM Hub
+// 原上游代码: func CompleteLoginVerification(token string, verification *LoginVerification, method, ip, userAgent string) (*AuthBundle, *LegacyGitHubMigration, error) { -- LLM Hub
+func CompleteLoginVerification(token string, verification *LoginVerification, method, ip, userAgent string) (*AuthBundle, *LoginPendingChanges, error) { // -- LLM Hub
 	if verification == nil || verification.Flow == nil || verification.State == nil {
 		return nil, nil, model.ErrAuthFlowInvalid
 	}
@@ -181,7 +191,7 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 	if err != nil {
 		return nil, nil, err
 	}
-	var applied *LoginPendingChanges
+	var applied *LoginPendingChanges // -- LLM Hub（原上游代码: var migration *LegacyGitHubMigration）
 	if err := model.CreateUserSessionFromLoginFlow(token, session, func(tx *gorm.DB, flow *model.AuthFlow, state *model.UserVerificationState) error {
 		var payload loginFlowPayload
 		if flow.Id != verification.Flow.Id || common.UnmarshalJsonStr(flow.Payload, &payload) != nil || payload != verification.payload {
@@ -190,6 +200,20 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 		if err := requireLoginVerificationMethod(state, method); err != nil {
 			return err
 		}
+		// [LLM Hub BEGIN: 登录完成后写入 GitHub 绑定迁移和 Casdoor 邮箱] -- LLM Hub
+		// 原上游代码:
+		// if payload.PendingGitHubID == "" {
+		// 	return nil
+		// }
+		// // A binding that was relinked while the challenge was open is left as it
+		// // is and the login continues without the rewrite.
+		// written, err := model.MigrateLegacyGitHubBindingWithTx(tx, state.UserID, payload.PendingGitHubLegacyID, payload.PendingGitHubID)
+		// if err != nil {
+		// 	return err
+		// }
+		// if written {
+		// 	migration = &LegacyGitHubMigration{GitHubID: payload.PendingGitHubID, LegacyID: payload.PendingGitHubLegacyID}
+		// }
 		written := &LoginPendingChanges{}
 		if payload.PendingGitHubID != "" {
 			// A binding that was relinked while the challenge was open is left as it
@@ -202,7 +226,6 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 				written.GitHub = &LegacyGitHubMigration{GitHubID: payload.PendingGitHubID, LegacyID: payload.PendingGitHubLegacyID}
 			}
 		}
-		// [LLM Hub BEGIN: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 		if payload.PendingEmail != "" {
 			previous, synced, err := model.SyncProviderEmailWithTx(tx, state.UserID, payload.PendingEmail)
 			if err != nil {
@@ -212,10 +235,10 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 				written.Email, written.PreviousEmail = payload.PendingEmail, previous
 			}
 		}
-		// [LLM Hub END: 登录完成后同步 Casdoor 邮箱] -- LLM Hub
 		if written.GitHub != nil || written.Email != "" {
 			applied = written
 		}
+		// [LLM Hub END: 登录完成后写入 GitHub 绑定迁移和 Casdoor 邮箱] -- LLM Hub
 		return nil
 	}); err != nil {
 		return nil, nil, err
@@ -225,5 +248,5 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 		_, _ = model.RevokeUserSession(session.UserID, session.SID, "token_issue_failed")
 		return nil, nil, err
 	}
-	return bundle, applied, nil
+	return bundle, applied, nil // -- LLM Hub（原上游代码: return bundle, migration, nil）
 }

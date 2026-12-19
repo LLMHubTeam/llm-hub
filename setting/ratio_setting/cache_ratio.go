@@ -13,11 +13,11 @@ var defaultCacheRatio = map[string]float64{
 	"gemini-3-flash-preview":              0.1,
 	"gemini-3-pro-preview":                0.1,
 	"gemini-3.1-pro-preview":              0.1,
-	"gemini-2.5-pro":                      0.1,
-	"gemini-2.5-pro-preview-03-25":        0.1,
-	"gemini-2.5-flash":                    0.1,
-	"gemini-2.5-flash-lite":               0.1,
-	"gemini-2.5-flash-lite-preview-06-17": 0.1,
+	"gemini-2.5-pro":                      0.1, // -- LLM Hub
+	"gemini-2.5-pro-preview-03-25":        0.1, // -- LLM Hub
+	"gemini-2.5-flash":                    0.1, // -- LLM Hub
+	"gemini-2.5-flash-lite":               0.1, // -- LLM Hub
+	"gemini-2.5-flash-lite-preview-06-17": 0.1, // -- LLM Hub
 	"gpt-4":                               0.5,
 	"o1":                                  0.5,
 	"o1-2024-12-17":                       0.5,
@@ -25,12 +25,12 @@ var defaultCacheRatio = map[string]float64{
 	"o1-preview":                          0.5,
 	"o1-mini-2024-09-12":                  0.5,
 	"o1-mini":                             0.5,
-	"o3":                                  0.25,
-	"o3-2025-04-16":                       0.25,
+	"o3":                                  0.25, // -- LLM Hub
+	"o3-2025-04-16":                       0.25, // -- LLM Hub
 	"o3-mini":                             0.5,
 	"o3-mini-2025-01-31":                  0.5,
-	"o4-mini":                             0.25,
-	"o4-mini-2025-04-16":                  0.25,
+	"o4-mini":                             0.25, // -- LLM Hub
+	"o4-mini-2025-04-16":                  0.25, // -- LLM Hub
 	"gpt-4o-2024-11-20":                   0.5,
 	"gpt-4o-2024-08-06":                   0.5,
 	"gpt-4o":                              0.5,
@@ -50,10 +50,10 @@ var defaultCacheRatio = map[string]float64{
 	"gpt-5-mini-2025-08-07":               0.1,
 	"gpt-5-nano":                          0.1,
 	"gpt-5-nano-2025-08-07":               0.1,
-	"gpt-5.6-sol":                         0.1,
-	"gpt-5.6-terra":                       0.1,
-	"gpt-5.6-luna":                        0.1,
-	"glm-4-plus":                          0.5,
+	"gpt-5.6-sol":                         0.1, // -- LLM Hub
+	"gpt-5.6-terra":                       0.1, // -- LLM Hub
+	"gpt-5.6-luna":                        0.1, // -- LLM Hub
+	"glm-4-plus":                          0.5, // -- LLM Hub
 	"deepseek-chat":                       0.25,
 	"deepseek-reasoner":                   0.25,
 	"deepseek-coder":                      0.25,

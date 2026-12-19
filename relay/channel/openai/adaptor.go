@@ -240,6 +240,14 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, header *http.Header, info *
 		}
 	}
 	if info.ChannelType == constant.ChannelTypeOpenRouter {
+		// [LLM Hub BEGIN: OpenRouter 来源标识按站点区分] -- LLM Hub
+		// 原上游代码:
+		// if header.Get("HTTP-Referer") == "" {
+		// 	header.Set("HTTP-Referer", "https://www.newapi.ai")
+		// }
+		// if header.Get("X-OpenRouter-Title") == "" {
+		// 	header.Set("X-OpenRouter-Title", "New API")
+		// }
 		referer := "https://api.llmhub.com.cn"
 		title := "LLM Hub"
 		if c != nil && strings.Contains(c.Request.Host, "omninodetech.com") {
@@ -252,6 +260,7 @@ func (a *Adaptor) SetupRequestHeader(c *gin.Context, header *http.Header, info *
 		if header.Get("X-OpenRouter-Title") == "" {
 			header.Set("X-OpenRouter-Title", title)
 		}
+		// [LLM Hub END: OpenRouter 来源标识按站点区分] -- LLM Hub
 	}
 	return nil
 }

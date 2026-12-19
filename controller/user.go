@@ -156,8 +156,10 @@ func recordLoginAudit(user *model.User, c *gin.Context) {
 // Only a completed Passkey ceremony may go directly to session issuance. A
 // pending legacy GitHub binding rewrite travels inside the challenge and is
 // written only when the verification completes.
-func setupLogin(user *model.User, pending *service.LoginPendingChanges, c *gin.Context) {
-	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), pending)
+// 原上游代码: func setupLogin(user *model.User, migration *service.LegacyGitHubMigration, c *gin.Context) { -- LLM Hub
+func setupLogin(user *model.User, pending *service.LoginPendingChanges, c *gin.Context) { // -- LLM Hub
+	// 原上游代码: challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), migration) -- LLM Hub
+	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), pending) // -- LLM Hub
 	if err != nil {
 		writeSecurityOperationError(c, err)
 		return
@@ -1499,11 +1501,11 @@ func UpdateUserSetting(c *gin.Context) {
 		if req.ChannelNotifyEnabled != nil {
 			settings.ChannelNotifyEnabled = req.ChannelNotifyEnabled
 		}
-		// [LLM Hub BEGIN: 发票通知]
+		// [LLM Hub BEGIN: 发票通知] -- LLM Hub
 		if req.InvoiceNotifyEnabled != nil {
 			settings.InvoiceNotifyEnabled = req.InvoiceNotifyEnabled
 		}
-		// [LLM Hub END: 发票通知]
+		// [LLM Hub END: 发票通知] -- LLM Hub
 	}
 
 	// 只保留所选通知方式的配置，其他方式的配置清空

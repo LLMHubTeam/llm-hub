@@ -81,7 +81,7 @@ var auditRouteActions = map[string]string{
 	// 模型元数据
 	"POST /api/models/":              "model.create",
 	"PUT /api/models/":               "model.update",
-	"PUT /api/models/reorder":        "model.reorder",
+	"PUT /api/models/reorder":        "model.reorder", // -- LLM Hub
 	"DELETE /api/models/:id":         "model.delete",
 	"POST /api/models/sync_upstream": "model.sync_upstream",
 

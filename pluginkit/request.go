@@ -52,8 +52,8 @@ func ValidateServiceURL(requestURL string, hosts []string) error {
 func hostAllowed(request *url.URL, allowedHosts []string) bool {
 	requestHost := canonicalHost(request)
 	for _, allowed := range allowedHosts {
-		trimmedAllowed := strings.TrimSpace(allowed)
 		// [LLM Hub BEGIN: allowedHosts 支持以 *. 或 *- 开头的通配后缀，端口规则与精确条目一致] -- LLM Hub
+		trimmedAllowed := strings.TrimSpace(allowed)
 		if strings.HasPrefix(trimmedAllowed, "*") {
 			pattern, port := trimmedAllowed, ""
 			if splitHost, splitPort, splitErr := net.SplitHostPort(trimmedAllowed); splitErr == nil {
@@ -77,7 +77,8 @@ func hostAllowed(request *url.URL, allowedHosts []string) bool {
 		// [LLM Hub END: allowedHosts 支持以 *. 或 *- 开头的通配后缀，端口规则与精确条目一致] -- LLM Hub
 		// Parse with the request scheme so "host:443" matches an https request
 		// the same way an explicit default port on the request URL does.
-		allowedURL, parseErr := url.Parse(request.Scheme + "://" + trimmedAllowed)
+		// 原上游代码: allowedURL, parseErr := url.Parse(request.Scheme + "://" + strings.TrimSpace(allowed)) -- LLM Hub
+		allowedURL, parseErr := url.Parse(request.Scheme + "://" + trimmedAllowed) // -- LLM Hub
 		if parseErr == nil && requestHost == canonicalHost(allowedURL) {
 			return true
 		}

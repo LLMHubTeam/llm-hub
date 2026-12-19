@@ -102,10 +102,12 @@ func EmailBind(c *gin.Context) {
 		writeSecurityOperationError(c, model.ErrAuthFlowInvalid)
 		return
 	}
-	// A binding started before Casdoor took over the email cannot finish. -- LLM Hub
+	// [LLM Hub BEGIN: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub
+	// A binding started before Casdoor took over the email cannot finish.
 	if rejectCasdoorManagedEmail(c, identity.UserID) {
 		return
 	}
+	// [LLM Hub END: Casdoor 账号的邮箱只在 Casdoor 中修改] -- LLM Hub
 	state, err := service.FinishEmailBinding(identity, request.FlowToken, request.NewCode, request.OldCode)
 	if err != nil {
 		writeSecurityOperationError(c, err)

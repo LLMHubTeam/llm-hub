@@ -61,7 +61,8 @@ func HandleGroupRatio(ctx *gin.Context, relayInfo *relaycommon.RelayInfo) hostty
 
 func ModelPriceHelper(c *gin.Context, info *relaycommon.RelayInfo, promptTokens int, meta *types.TokenCountMeta) (hosttypes.PriceData, error) {
 	if info != nil {
-		if matched := billing_setting.ResolveBillingModelName(info.GetOriginModelName()); matched != "" && matched != info.OriginModelName {
+		// 原上游代码: if matched := resolveBillingModelName(info.GetOriginModelName()); matched != "" && matched != info.OriginModelName { -- LLM Hub
+		if matched := billing_setting.ResolveBillingModelName(info.GetOriginModelName()); matched != "" && matched != info.OriginModelName { // -- LLM Hub
 			info.BillingModelName = matched
 		}
 	}
@@ -288,6 +289,13 @@ func HasModelBillingConfig(modelName string) bool {
 	expr, ok := billing_setting.GetBillingExpr(modelName)
 	return ok && strings.TrimSpace(expr) != ""
 }
+
+// [LLM Hub BEGIN: 计费模型名解析移到 billing_setting] -- LLM Hub
+// 上游在此定义的 HasPriceOrRatioEntry 和 resolveBillingModelName 已移到
+// setting/billing_setting/billing_model_name.go（HasPriceOrRatioEntry、
+// ResolveBillingModelName），定价页也用它显示推理变体的基础模型价格。
+// 上游改动这两个函数时，要同步到那个文件。
+// [LLM Hub END: 计费模型名解析移到 billing_setting] -- LLM Hub
 
 func modelPriceHelperTiered(c *gin.Context, info *relaycommon.RelayInfo, billingModelName string, promptTokens int, groupRatioInfo hosttypes.GroupRatioInfo) (hosttypes.PriceData, error) {
 	exprStr, ok := billing_setting.GetBillingExpr(billingModelName)

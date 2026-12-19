@@ -1,8 +1,11 @@
 package openai
 
 var ModelList = []string{
+	// [LLM Hub BEGIN: GPT-6 系列模型] -- LLM Hub
+	// 原上游代码: "gpt-6-astra",
 	"gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol",
 	"gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-6.1-sol",
+	// [LLM Hub END: GPT-6 系列模型] -- LLM Hub
 	"gpt-3.5-turbo", "gpt-3.5-turbo-0613", "gpt-3.5-turbo-1106", "gpt-3.5-turbo-0125",
 	"gpt-3.5-turbo-16k", "gpt-3.5-turbo-16k-0613",
 	"gpt-3.5-turbo-instruct", "gpt-3.5-turbo-instruct-0914",

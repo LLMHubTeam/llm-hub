@@ -9,14 +9,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"time"
-
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/setting"
+	"io"
+	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
@@ -115,6 +114,7 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 	referenceId := "ref_" + common.Sha1([]byte(reference))
 
 	// 先创建订单记录，使用产品配置的金额和充值额度
+	// [LLM Hub BEGIN: Creem 订单额度按美元精确存储] -- LLM Hub
 	// top_ups.amount keeps model.TopUpAmountDecimalPlaces decimal places on MySQL
 	// and PostgreSQL, and the webhook credits amount * QuotaPerUnit. A product
 	// quota whose USD amount needs more places would be rounded on insert and
@@ -130,6 +130,7 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 		paymentError(c, common.NewMessage("Top-up quota exceeds the range the system can represent"))
 		return
 	}
+	// [LLM Hub END: Creem 订单额度按美元精确存储] -- LLM Hub
 	topUp := &model.TopUp{
 		UserId: id,
 		// [LLM Hub BEGIN: 订单额度浮点类型转换] -- LLM Hub

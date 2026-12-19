@@ -2,11 +2,12 @@ package gemini
 
 var ModelList = []string{
 	// stable version
-	"gemini-4-carbon", "gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+	"gemini-4-carbon", "gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium", // -- LLM Hub
 	"gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash",
 	"gemini-2.0-flash-001", "gemini-2.0-flash-lite-001", "gemini-2.0-flash-lite",
 	"gemini-2.5-flash-lite",
-	"gemini-3-pro-image", "gemini-3.1-flash-image", "gemini-nano-banana-3",
+	// 原上游代码: "gemini-3-pro-image", "gemini-3.1-flash-image", -- LLM Hub
+	"gemini-3-pro-image", "gemini-3.1-flash-image", "gemini-nano-banana-3", // -- LLM Hub
 	// latest version
 	"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest",
 	"gemini-2.5-flash-native-audio-latest",

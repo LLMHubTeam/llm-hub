@@ -167,8 +167,10 @@ func main() {
 	// Subscription quota reset task (daily/weekly/monthly/custom)
 	service.StartSubscriptionQuotaResetTask()
 
+	// [LLM Hub BEGIN: IndexNow 推送] -- LLM Hub
 	// Push new public URLs to IndexNow search engines when INDEXNOW_KEY is set.
 	service.StartIndexNowPush()
+	// [LLM Hub END: IndexNow 推送] -- LLM Hub
 
 	// Report this process as a system instance so the System Info page can show
 	// all currently alive nodes in multi-instance deployments.

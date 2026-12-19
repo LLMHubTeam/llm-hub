@@ -3,6 +3,7 @@
 // (cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing).
 const OMNI_VIDEO_TOKENS_PER_SECOND = { "360p": 1931, "720p": 5792, "1080p": 8688, "4k": 17376 };
 const RESOLUTIONS = Object.keys(OMNI_VIDEO_TOKENS_PER_SECOND);
+// [LLM Hub BEGIN: Veo 3.1 Lite 按 720p/1080p 分辨率计价且不支持 4k] -- LLM Hub
 // Veo 3.1 Lite renders 720p or 1080p and is priced per second at its resolution.
 const VEO_LITE_MODELS = ["veo-3.1-lite-generate-preview", "veo-3.1-lite-generate-001"];
 const VEO_LITE_USAGE_SCHEMA = {
@@ -23,6 +24,7 @@ function checkVeoLiteResolution(model, value) {
   if (VEO_LITE_MODELS.includes(model) && String(value || "").toLowerCase() === "4k")
     throw new Error("resolution must be one of 720p or 1080p for " + model);
 }
+// [LLM Hub END: Veo 3.1 Lite 按 720p/1080p 分辨率计价且不支持 4k] -- LLM Hub
 const OMNI_USAGE_SCHEMA = {
   // Input tokens (reported on completion).
   input_tokens: {
@@ -57,7 +59,7 @@ export const meta = {
     en: "Google Veo and Gemini Omni Flash video generation on Vertex AI (text-to-video and image-to-video)",
     zh: "Google Veo 与 Gemini Omni Flash 视频生成（文生视频、图生视频），Vertex AI 版本",
   },
-  version: "1.3.2",
+  version: "1.3.2", // -- LLM Hub（原上游: "1.3.1"）
   channelTypes: [41],
   author: { name: "QuantumNous" },
   models: [
@@ -73,12 +75,12 @@ export const meta = {
     "veo-3.1-lite-generate-001",
     // [LLM Hub END: 支持 Google Veo 3.1 系列模型] -- LLM Hub
     "gemini-omni-1.2-flash",
-    "gemini-omni-1.1-flash",
+    "gemini-omni-1.1-flash", // -- LLM Hub
     "gemini-omni-1.1-flash-preview",
     "gemini-omni-flash-preview",
   ],
   fetchMode: "per_task",
-  allowedHosts: ["aiplatform.googleapis.com", "*-aiplatform.googleapis.com"],
+  allowedHosts: ["aiplatform.googleapis.com", "*-aiplatform.googleapis.com"], // -- LLM Hub
   auth: { type: "oauth2_jwt" },
   upstreams: ["vendor", "new_api"],
   usageSchema: {
@@ -107,6 +109,7 @@ export const meta = {
     { label: "8s 4k audio", facts: { seconds: 8, resolution: "4k", generate_audio: true } },
   ],
   usageProfiles: [
+    // [LLM Hub BEGIN: Veo 3.1 Lite 按 720p/1080p 分辨率计价] -- LLM Hub
     {
       models: VEO_LITE_MODELS,
       schema: VEO_LITE_USAGE_SCHEMA,
@@ -116,8 +119,10 @@ export const meta = {
         { label: "4s 720p", facts: { seconds: 4, resolution: "720p" } },
       ],
     },
+    // [LLM Hub END: Veo 3.1 Lite 按 720p/1080p 分辨率计价] -- LLM Hub
     {
-      models: ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash", "gemini-omni-1.1-flash-preview", "gemini-omni-flash-preview"],
+      // 原上游代码: models: ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash-preview", "gemini-omni-flash-preview"], -- LLM Hub
+      models: ["gemini-omni-1.2-flash", "gemini-omni-1.1-flash", "gemini-omni-1.1-flash-preview", "gemini-omni-flash-preview"], // -- LLM Hub
       schema: OMNI_USAGE_SCHEMA,
       examples: [
         { label: "3s 360p", facts: omniUsageFacts(3, "360p") },
@@ -350,7 +355,7 @@ function aspect(size) {
 function duration(req) {
   let n = Number(req.duration);
   if (!Number.isFinite(n) || n <= 0) n = 8;
-  if (n > 3600) n = 3600;
+  if (n > 3600) n = 3600; // -- LLM Hub（时长上限 3600 秒）
   return n;
 }
 // The channel's region field, read as the built-in Vertex AI channel reads it:
@@ -434,7 +439,7 @@ export const native = {
     }
     if (metadata.resolution !== undefined && ["720p", "1080p", "4k"].indexOf(String(metadata.resolution).toLowerCase()) < 0)
       throw new Error("resolution must be one of 720p, 1080p, or 4k");
-    checkVeoLiteResolution(model, metadata.resolution);
+    checkVeoLiteResolution(model, metadata.resolution); // -- LLM Hub
     if (instance.image !== undefined) {
       const image = plainObject(instance.image) || {};
       const mime = trimmed(image.mimeType).toLowerCase();
@@ -478,7 +483,7 @@ export function buildSubmitRequest(ctx) {
   if (!metadata.resolution && req.size) metadata.resolution = resolution(req.size);
   if (!metadata.aspectRatio && req.size) metadata.aspectRatio = aspect(req.size);
   if (metadata.resolution) metadata.resolution = String(metadata.resolution).toLowerCase();
-  checkVeoLiteResolution(model, metadata.resolution);
+  checkVeoLiteResolution(model, metadata.resolution); // -- LLM Hub
   metadata.sampleCount = 1;
   const instance = { prompt: req.prompt };
   const image = (req.images || [])[0];
@@ -751,7 +756,7 @@ protocols.openai_video = {
     if (!omni && providedResolution !== undefined && providedResolution !== "") {
       const value = String(providedResolution).toLowerCase();
       if (value !== "720p" && value !== "1080p" && value !== "4k") throw new Error("resolution must be one of 720p, 1080p, or 4k");
-      checkVeoLiteResolution(ctx.upstreamModel || ctx.model, value);
+      checkVeoLiteResolution(ctx.upstreamModel || ctx.model, value); // -- LLM Hub
     }
     if (hasInputReferenceFile) {
       req.images = [{ __fileRef: "request_file:input_reference", encoding: "base64", maxBytes: 20971520 }];

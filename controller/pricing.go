@@ -8,7 +8,7 @@ import (
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
-	"github.com/QuantumNous/new-api/setting"
+	"github.com/QuantumNous/new-api/setting" // -- LLM Hub
 	"github.com/QuantumNous/new-api/setting/operation_setting"
 	"github.com/QuantumNous/new-api/setting/ratio_setting"
 
@@ -40,6 +40,8 @@ func filterPricingByUsableGroups(pricing []model.Pricing, usableGroup map[string
 	return filtered
 }
 
+// [LLM Hub BEGIN: 定价页显示模型请求限流] -- LLM Hub
+
 type pricingGroupRateLimit struct {
 	// Total counts every request in the window; 0 means unlimited.
 	Total int `json:"total"`
@@ -55,10 +57,13 @@ type pricingRateLimit struct {
 	Groups          map[string]pricingGroupRateLimit `json:"groups"`
 }
 
+// [LLM Hub END: 定价页显示模型请求限流] -- LLM Hub
+
 func GetPricing(c *gin.Context) {
 	userGroup := common.GetContextKeyString(c, constant.ContextKeyUserGroup)
 	usableGroup := service.GetUserUsableGroups(userGroup)
 	pricing := filterPricingByUsableGroups(model.GetPricing(), usableGroup)
+	// [LLM Hub BEGIN: 定价页显示模型请求限流] -- LLM Hub
 	rateLimit := pricingRateLimit{
 		Enabled:         setting.ModelRequestRateLimitEnabled,
 		DurationMinutes: setting.ModelRequestRateLimitDurationMinutes,
@@ -73,6 +78,7 @@ func GetPricing(c *gin.Context) {
 			rateLimit.Groups[group] = limit
 		}
 	}
+	// [LLM Hub END: 定价页显示模型请求限流] -- LLM Hub
 	groupRatio := ratio_setting.GetGroupRatioCopy()
 	for group := range groupRatio {
 		if _, ok := usableGroup[group]; !ok {
@@ -95,7 +101,7 @@ func GetPricing(c *gin.Context) {
 		"supported_endpoint": model.GetSupportedEndpointMap(),
 		"auto_groups":        service.GetUserAutoGroup(userGroup),
 		"model_order":        service.BuildModelSquareOrder(pricing),
-		"rate_limit":         rateLimit,
+		"rate_limit":         rateLimit, // -- LLM Hub
 		"pricing_version":    "a42d372ccf0b5dd13ecf71203521f9d2",
 	})
 }
