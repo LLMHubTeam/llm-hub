@@ -48,10 +48,17 @@ function hasOtherSignInMethod(status: SystemStatus): boolean {
  *
  * Outside OIDC-only mode, `?auto_oidc=true` (and, on the sign-in page, the
  * `auto_oidc_redirect` localStorage flag) still opt in to the redirect.
+ *
+ * The forgot-password page redirects only in OIDC-only mode, where accounts
+ * reset their password at the identity provider's sign-in page. The decision
+ * depends on site settings alone, never on an entered email, so every visitor
+ * sees the same page. `?password_login=true` brings back the reset form for
+ * local accounts, and the server still refuses resets of provider-managed
+ * accounts.
  */
 export function getOidcEntry(
   status: SystemStatus | null,
-  page: 'sign-in' | 'sign-up',
+  page: 'sign-in' | 'sign-up' | 'forgot-password',
   search: string
 ): OidcEntry {
   if (!status || !isOidcConfigured(status)) {
@@ -64,13 +71,17 @@ export function getOidcEntry(
       status.data?.password_register_enabled ??
       true) !== false
   const passwordLoginRequested =
-    page === 'sign-in' && params.get('password_login') === 'true'
+    page !== 'sign-up' && params.get('password_login') === 'true'
   const loginFailed =
     page === 'sign-in' && params.get('login_failed') === 'true'
   const oidcOnly =
     !passwordRegisterEnabled &&
     !hasOtherSignInMethod(status) &&
     !passwordLoginRequested
+
+  if (page === 'forgot-password') {
+    return { oidcOnly, autoStart: oidcOnly, loginFailed: false }
+  }
 
   let autoStart = oidcOnly || params.get('auto_oidc') === 'true'
   if (!autoStart && page === 'sign-in') {
