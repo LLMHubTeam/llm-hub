@@ -145,7 +145,7 @@ it('shows a numeric duration condition as price rows instead of a special expres
   const hailuoModel: PricingModel = {
     ...model,
     billing_expr:
-      'u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : u("seconds") >= 10 ? tier("768p_10s", u("seconds") * 0.05) : tier("768p", u("seconds") * 0.041667)',
+      'u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.4375 / 6) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : u("seconds") >= 10 ? tier("768p_10s", u("seconds") * 0.05) : tier("768p", u("seconds") * 0.25 / 6)',
     billing_usage_schema: {
       seconds: { type: 'number', unit: 'second' },
       resolution: { enum: ['512P', '768P', '1080P'] },
@@ -179,6 +179,9 @@ it('shows a numeric duration condition as price rows instead of a special expres
     screen.getAllByText('resolution: 768P · Billed duration < 10s').length
   ).toBeGreaterThan(0)
   expect(screen.getAllByText('resolution: 1080P').length).toBeGreaterThan(0)
+  // 2.00 RMB / 6s and 3.50 RMB / 6s, written as fractions so no rounded tail shows.
+  expect(screen.getAllByText('$0.041667/s').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('$0.072917/s').length).toBeGreaterThan(0)
   expect(screen.queryByText(/u\("seconds"\)/)).not.toBeInTheDocument()
 })
 // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
