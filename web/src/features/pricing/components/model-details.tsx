@@ -82,11 +82,11 @@ import {
   pricingDisplayFallbackKey,
 } from '../lib/task-price-display'
 import type {
-  EndpointItem,
+  EndpointItem, // -- LLM Hub
   ModelCapability,
   PriceType,
   PricingModel,
-  PricingRateLimit,
+  PricingRateLimit, // -- LLM Hub
   TokenUnit,
 } from '../types'
 import { DynamicPricingBreakdown } from './dynamic-pricing-breakdown'
@@ -626,7 +626,10 @@ function ModelHeader(props: { model: PricingModel }) {
 // Base price card (used in the Overview tab)
 // ----------------------------------------------------------------------------
 
+// [LLM Hub BEGIN: 导出 PriceSection 供其他页面复用] -- LLM Hub
+// 原上游代码: function PriceSection(props: {
 export function PriceSection(props: {
+  // [LLM Hub END: 导出 PriceSection 供其他页面复用] -- LLM Hub
   model: PricingModel
   priceRate: number
   usdExchangeRate: number
@@ -982,7 +985,7 @@ type GroupPricingSectionProps = {
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
-  hideTitle?: boolean
+  hideTitle?: boolean // -- LLM Hub
 }
 
 // Plugin keys cannot start with an underscore, so this tab value is free.
@@ -997,7 +1000,10 @@ function GroupPricingSection(props: GroupPricingSectionProps) {
   const ordinary = props.model.ordinary_pricing
   return (
     <section>
+      {/* [LLM Hub BEGIN: 概览 Tab 可隐藏分组定价标题] -- LLM Hub */}
+      {/* 原上游代码: <SectionTitle>{t('Pricing by Group')}</SectionTitle> */}
       {!props.hideTitle && <SectionTitle>{t('Pricing by Group')}</SectionTitle>}
+      {/* [LLM Hub END: 概览 Tab 可隐藏分组定价标题] -- LLM Hub */}
       <Tabs
         key={props.model.model_name}
         defaultValue={ordinary ? ORDINARY_PRICING_TAB : variants[0].plugin_key}
@@ -1487,13 +1493,14 @@ export interface ModelDetailsContentProps {
   model: PricingModel
   groupRatio: Record<string, number>
   usableGroup: Record<string, { desc: string; ratio: number }>
-  endpointMap: Record<string, EndpointItem>
+  // 原上游代码: endpointMap: Record<string, { path?: string; method?: string }> -- LLM Hub
+  endpointMap: Record<string, EndpointItem> // -- LLM Hub
   autoGroups: string[]
   priceRate: number
   usdExchangeRate: number
   tokenUnit: TokenUnit
   showRechargePrice?: boolean
-  rateLimit?: PricingRateLimit
+  rateLimit?: PricingRateLimit // -- LLM Hub
 }
 
 export function ModelDetailsContent(props: ModelDetailsContentProps) {
@@ -1503,7 +1510,6 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
   // The group pricing tabs list a model-level base price beside the plugin
   // prices.
   // const baseModel = useMemo(() => withBasePricing(props.model), [props.model])
-  // [LLM Hub END: 概览 Tab 隐藏基准单价卡片，基准价模型仅在被注释的原上游代码中使用] -- LLM Hub
 
   // const isDynamic =
   //   baseModel.billing_mode === 'tiered_expr' &&
@@ -1518,6 +1524,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
   //   !baseModel.billing_usage_schema ||
   //   simpleTaskPricing ||
   //   taskTiers.length === 0
+  // [LLM Hub END: 概览 Tab 隐藏基准单价卡片，基准价模型仅在被注释的原上游代码中使用] -- LLM Hub
 
   return (
     <div className='@container/details space-y-4'>
@@ -1578,7 +1585,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               usdExchangeRate={props.usdExchangeRate}
               tokenUnit={props.tokenUnit}
               showRechargePrice={showRechargePrice}
-              hideTitle={true}
+              hideTitle={true} // -- LLM Hub
             />
           </section>
 
@@ -1593,7 +1600,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
           <ModelDetailsApi
             model={props.model}
             endpointMap={props.endpointMap}
-            rateLimit={props.rateLimit}
+            rateLimit={props.rateLimit} // -- LLM Hub
           />
         </TabsContent>
       </Tabs>
@@ -1646,7 +1653,7 @@ export function ModelDetails() {
     usableGroup,
     endpointMap,
     autoGroups,
-    rateLimit,
+    rateLimit, // -- LLM Hub
     isLoading,
     priceRate,
     usdExchangeRate,
@@ -1729,8 +1736,9 @@ export function ModelDetails() {
           usdExchangeRate={usdExchangeRate ?? 1}
           tokenUnit={tokenUnit}
           showRechargePrice={search.rechargePrice ?? false}
-          endpointMap={endpointMap || {}}
-          rateLimit={rateLimit}
+          // 原上游代码: endpointMap={(endpointMap as Record<string, { path?: string; method?: string }>) || {}} -- LLM Hub
+          endpointMap={endpointMap || {}} // -- LLM Hub
+          rateLimit={rateLimit} // -- LLM Hub
         />
       </div>
     </PublicLayout>

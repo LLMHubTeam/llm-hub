@@ -20,6 +20,20 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
+// [LLM Hub BEGIN: API Tab 代码示例迁到 lib/endpoint-samples，参数表随当前端点切换，限流改为分组请求限流] -- LLM Hub
+// 原上游代码:
+// import type { BundledLanguage } from 'shiki/bundle/web'
+// import {
+//   buildRateLimits,
+//   buildSupportedParameters,
+//   formatRateLimit,
+//   type SupportedParameter,
+// } from '../lib/mock-stats'
+// import { replaceModelInPath } from '../lib/model-helpers'
+// import type { PricingModel } from '../types'
+// 原上游在本文件内联的 Lang、LANG_LABELS、LANG_HIGHLIGHT、SampleContext 和
+// buildChatSample / buildAnthropicSample / buildGeminiSample / buildEmbeddingSample /
+// buildImageSample / buildSample 已移到 ../lib/endpoint-samples.ts。
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
 
@@ -37,6 +51,7 @@ import {
 } from '../lib/mock-stats'
 import { buildRateLimitRows } from '../lib/rate-limits'
 import type { EndpointItem, PricingModel, PricingRateLimit } from '../types'
+// [LLM Hub END: API Tab 代码示例迁到 lib/endpoint-samples，参数表随当前端点切换，限流改为分组请求限流] -- LLM Hub
 
 // ---------------------------------------------------------------------------
 // Code samples section
@@ -44,10 +59,11 @@ import type { EndpointItem, PricingModel, PricingRateLimit } from '../types'
 
 function CodeSamplesSection(props: {
   model: PricingModel
-  endpointMap: Record<string, EndpointItem>
-  endpoints: EndpointOption[]
-  selectedEndpointType: string
-  onSelectEndpointType: (type: string) => void
+  // 原上游代码: endpointMap: Record<string, { path?: string; method?: string }> -- LLM Hub
+  endpointMap: Record<string, EndpointItem> // -- LLM Hub
+  endpoints: EndpointOption[] // -- LLM Hub
+  selectedEndpointType: string // -- LLM Hub
+  onSelectEndpointType: (type: string) => void // -- LLM Hub
 }) {
   const { t } = useTranslation()
   const { status } = useStatus()
@@ -70,8 +86,17 @@ function CodeSamplesSection(props: {
     return 'https://api.example.com'
   }, [status])
 
+  // 原上游代码在此计算 endpoints（useMemo）并保存 endpointType（useState）， -- LLM Hub
+  // 本地上移到 ModelDetailsApi，与支持参数表共享当前端点。 -- LLM Hub
   const [lang, setLang] = useState<Lang>('curl')
 
+  // [LLM Hub BEGIN: 当前端点由 ModelDetailsApi 传入] -- LLM Hub
+  // 原上游代码:
+  // const activeEndpoint = useMemo(() => {
+  //   return endpoints.find((e) => e.type === endpointType) ?? endpoints[0]
+  // }, [endpointType, endpoints])
+  //
+  // if (endpoints.length === 0 || !activeEndpoint) {
   const activeEndpoint = useMemo(() => {
     return (
       props.endpoints.find((e) => e.type === props.selectedEndpointType) ??
@@ -80,6 +105,7 @@ function CodeSamplesSection(props: {
   }, [props.selectedEndpointType, props.endpoints])
 
   if (props.endpoints.length === 0 || !activeEndpoint) {
+    // [LLM Hub END: 当前端点由 ModelDetailsApi 传入] -- LLM Hub
     return null
   }
 
@@ -96,6 +122,8 @@ function CodeSamplesSection(props: {
       <SectionTitle icon={ScrollText}>{t('Code samples')}</SectionTitle>
 
       <div className='flex flex-wrap items-center gap-2'>
+        {/* [LLM Hub BEGIN: 当前端点由 ModelDetailsApi 传入] -- LLM Hub */}
+        {/* 原上游代码: {endpoints.length > 1 && ( <Tabs value={endpointType} onValueChange={setEndpointType}> ... {endpoints.map((ep) => ( */}
         {props.endpoints.length > 1 && (
           <Tabs
             value={props.selectedEndpointType}
@@ -114,6 +142,7 @@ function CodeSamplesSection(props: {
             </TabsList>
           </Tabs>
         )}
+        {/* [LLM Hub END: 当前端点由 ModelDetailsApi 传入] -- LLM Hub */}
 
         <Tabs
           value={lang}
@@ -151,6 +180,14 @@ function CodeSamplesSection(props: {
 // Supported parameters table
 // ---------------------------------------------------------------------------
 
+// [LLM Hub BEGIN: 支持参数表随当前端点切换] -- LLM Hub
+// 原上游代码:
+// function SupportedParametersSection(props: { model: PricingModel }) {
+//   const { t } = useTranslation()
+//   const params = useMemo(
+//     () => buildSupportedParameters(props.model),
+//     [props.model]
+//   )
 function SupportedParametersSection(props: {
   model: PricingModel
   activeEndpointType?: string
@@ -166,6 +203,7 @@ function SupportedParametersSection(props: {
       ),
     [props.model, props.activeEndpointType, props.activeEndpointPath]
   )
+  // [LLM Hub END: 支持参数表随当前端点切换] -- LLM Hub
 
   if (params.length === 0) return null
 
@@ -273,6 +311,15 @@ function ParamRangeCell(props: { param: SupportedParameter }) {
 // Rate-limits table
 // ---------------------------------------------------------------------------
 
+// [LLM Hub BEGIN: 限流表改为展示分组请求限流] -- LLM Hub
+// 原上游代码:
+// function RateLimitsSection(props: { model: PricingModel }) {
+//   const { t } = useTranslation()
+//   const limits = useMemo(() => buildRateLimits(props.model), [props.model])
+//
+//   if (limits.length === 0) return null
+// 原上游的表格列为 rpm / tpm / rpd（formatRateLimit），说明文案为
+// 'RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.'
 function RateLimitsSection(props: {
   model: PricingModel
   rateLimit?: PricingRateLimit
@@ -288,6 +335,7 @@ function RateLimitsSection(props: {
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const formatLimit = (value: number) =>
     value > 0 ? formatNumber(value, locale) : t('Unlimited')
+  // [LLM Hub END: 限流表改为展示分组请求限流] -- LLM Hub
 
   return (
     <section>
@@ -306,6 +354,7 @@ function RateLimitsSection(props: {
             cellClassName: 'py-2 font-mono',
             cell: (limit) => limit.group,
           },
+          // [LLM Hub BEGIN: 限流表改为展示分组请求限流] -- LLM Hub
           {
             id: 'total',
             header: t('Max requests per period'),
@@ -313,13 +362,16 @@ function RateLimitsSection(props: {
             cellClassName: tableStyles.topNumericCell,
             cell: (limit) => formatLimit(limit.total),
           },
+          // [LLM Hub END: 限流表改为展示分组请求限流] -- LLM Hub
         ]}
       />
       <p className='text-muted-foreground mt-2 text-[11px] leading-relaxed'>
+        {/* [LLM Hub BEGIN: 限流表改为展示分组请求限流] -- LLM Hub */}
         {t(
           'Limits are counted per user over a {{minutes}}-minute period, including failed requests. A group with its own limit has its own count; other groups share one count.',
           { minutes: props.rateLimit.duration_minutes }
         )}
+        {/* [LLM Hub END: 限流表改为展示分组请求限流] -- LLM Hub */}
       </p>
     </section>
   )
@@ -365,9 +417,13 @@ function AuthSection() {
 
 export function ModelDetailsApi(props: {
   model: PricingModel
+  // [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
+  // 原上游代码: endpointMap: Record<string, { path?: string; method?: string }>
   endpointMap: Record<string, EndpointItem>
   rateLimit?: PricingRateLimit
+  // [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
 }) {
+  // [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
   const endpoints = useMemo(
     () => resolveEndpoints(props.model, props.endpointMap),
     [props.model, props.endpointMap]
@@ -380,9 +436,12 @@ export function ModelDetailsApi(props: {
       endpoints.find((e) => e.type === selectedEndpointType) ?? endpoints[0]
     )
   }, [selectedEndpointType, endpoints])
+  // [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
 
   return (
     <div className='space-y-6'>
+      {/* [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
+      {/* 原上游代码: <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} /> */}
       <CodeSamplesSection
         model={props.model}
         endpointMap={props.endpointMap}
@@ -390,13 +449,19 @@ export function ModelDetailsApi(props: {
         selectedEndpointType={selectedEndpointType}
         onSelectEndpointType={setSelectedEndpointType}
       />
+      {/* [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
       <AuthSection />
+      {/* [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
+      {/* 原上游代码: */}
+      {/* <SupportedParametersSection model={props.model} /> */}
+      {/* <RateLimitsSection model={props.model} /> */}
       <SupportedParametersSection
         model={props.model}
         activeEndpointType={activeEndpoint?.type}
         activeEndpointPath={activeEndpoint?.path}
       />
       <RateLimitsSection model={props.model} rateLimit={props.rateLimit} />
+      {/* [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
     </div>
   )
 }

@@ -17,9 +17,16 @@ export default defineConfig(({ envMode }) => {
 
   const isProd = envMode === 'production'
   const devProxy = Object.fromEntries(
+    // [LLM Hub BEGIN: 开发代理新增 robots.txt 和 sitemap.xml] -- LLM Hub
+    // 原上游代码:
+    // (['/api', '/v1', '/mj', '/pg'] as const).map((key) => [
+    //   key,
+    //   { target: serverUrl, changeOrigin: true },
+    // ])
     (['/api', '/v1', '/mj', '/pg', '/robots.txt', '/sitemap.xml'] as const).map(
       (key) => [key, { target: serverUrl, changeOrigin: true }]
     )
+    // [LLM Hub END: 开发代理新增 robots.txt 和 sitemap.xml] -- LLM Hub
   ) as Record<string, { target: string; changeOrigin: boolean }>
 
   return {

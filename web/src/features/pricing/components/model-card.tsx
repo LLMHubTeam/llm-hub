@@ -387,6 +387,8 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           <Button
             variant='ghost'
             size='sm'
+            // [LLM Hub BEGIN: 详情按钮改为链接，支持新标签页打开] -- LLM Hub
+            // 原上游代码: onClick={() => props.onClick(props.model.model_name || '')}
             role='link'
             render={
               <a
@@ -406,6 +408,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
               event.preventDefault()
               props.onClick(props.model.model_name || '')
             }}
+            // [LLM Hub END: 详情按钮改为链接，支持新标签页打开] -- LLM Hub
           >
             {t('Details')}
             <ChevronRight aria-hidden className='size-3.5' />

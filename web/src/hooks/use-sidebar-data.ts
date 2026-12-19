@@ -26,11 +26,13 @@ import { useTranslation } from 'react-i18next'
 
 import type { SidebarBadges, SidebarData } from '@/components/layout/types'
 import { useStatus } from '@/hooks/use-status' // -- LLM Hub
+// [LLM Hub BEGIN: 发票审核入口权限] -- LLM Hub
 import {
   ADMIN_PERMISSION_ACTIONS,
   ADMIN_PERMISSION_RESOURCES,
   hasPermission,
-} from '@/lib/admin-permissions' // -- LLM Hub
+} from '@/lib/admin-permissions'
+// [LLM Hub END: 发票审核入口权限] -- LLM Hub
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store' // -- LLM Hub
 
@@ -42,7 +44,7 @@ import { useAuthStore } from '@/stores/auth-store' // -- LLM Hub
  */
 export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
-  // [LLM Hub BEGIN: 发票审核入口]
+  // [LLM Hub BEGIN: 发票审核入口] -- LLM Hub
   const { status } = useStatus()
   const user = useAuthStore((state) => state.auth.user)
   // Kept after invoicing is switched off, so pending requests can be handled.
@@ -53,7 +55,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
       ADMIN_PERMISSION_RESOURCES.INVOICE,
       ADMIN_PERMISSION_ACTIONS.READ
     )
-  // [LLM Hub END: 发票审核入口]
+  // [LLM Hub END: 发票审核入口] -- LLM Hub
 
   return {
     navGroups: [
@@ -120,11 +122,11 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
-          // [LLM Hub BEGIN: 发票入口]
+          // [LLM Hub BEGIN: 发票入口] -- LLM Hub
           ...(status?.invoice_enabled === true
             ? [{ title: t('Invoices'), url: '/wallet/invoices', icon: Receipt }]
             : []),
-          // [LLM Hub END: 发票入口]
+          // [LLM Hub END: 发票入口] -- LLM Hub
           {
             title: t('Profile'),
             url: '/profile',
@@ -166,7 +168,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             url: '/subscriptions',
             icon: CreditCard,
           },
-          // [LLM Hub BEGIN: 发票审核入口]
+          // [LLM Hub BEGIN: 发票审核入口] -- LLM Hub
           ...(showInvoiceReview
             ? [
                 {
@@ -176,7 +178,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
                 },
               ]
             : []),
-          // [LLM Hub END: 发票审核入口]
+          // [LLM Hub END: 发票审核入口] -- LLM Hub
           {
             title: t('System Info'),
             url: '/system-info',

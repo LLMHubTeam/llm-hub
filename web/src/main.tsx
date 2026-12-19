@@ -8,7 +8,7 @@ import { applyFaviconToDom } from '@/lib/dom-utils'
 import '@/lib/dayjs'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
 import { createAppQueryClient } from '@/lib/query-client'
-import { applyPageSEO, getSEOSite, setSEOSystemName } from '@/lib/seo'
+import { applyPageSEO, getSEOSite, setSEOSystemName } from '@/lib/seo' // -- LLM Hub
 import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 import { DirectionProvider } from './context/direction-provider'
@@ -38,11 +38,13 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
 })
 
+// [LLM Hub BEGIN: 页面 SEO 元数据随路由更新] -- LLM Hub
 // Keep metadata in sync after client-side navigation, including redirects.
 router.subscribe('onResolved', (event) => {
   applyPageSEO(event.toLocation.pathname)
 })
 applyPageSEO(window.location.pathname)
+// [LLM Hub END: 页面 SEO 元数据随路由更新] -- LLM Hub
 
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {
@@ -60,6 +62,17 @@ if (!rootElement) {
 ;(function initSystemBranding() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
+    // [LLM Hub BEGIN: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
+    // 原上游代码:
+    // const apply = (name: string) => {
+    //   document.title = name
+    //   const metaTitle = document.querySelector(
+    //     'meta[name="title"]'
+    //   ) as HTMLMetaElement | null
+    //   if (metaTitle) metaTitle.setAttribute('content', name)
+    // }
+    // ...
+    // if (cached?.system_name) apply(cached.system_name as string)
     const fallbackName = getSEOSite(window.location.hostname).name
     const apply = setSEOSystemName
     // Cache-first
@@ -69,6 +82,7 @@ if (!rootElement) {
     } else {
       apply(fallbackName)
     }
+    // [LLM Hub END: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
     if (cached?.logo) applyFaviconToDom(cached.logo as string)
 
     // Background refresh through the shared cache. This primes ['status']
@@ -78,11 +92,14 @@ if (!rootElement) {
     queryClient
       .ensureQueryData(statusQueryOptions)
       .then((s) => {
+        // [LLM Hub BEGIN: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
+        // 原上游代码: if (s?.system_name) apply(s.system_name as string)
         if (s?.system_name) {
           apply(s.system_name as string)
         } else {
           apply(fallbackName)
         }
+        // [LLM Hub END: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
         if (s?.logo) applyFaviconToDom(s.logo as string)
       })
       .catch(() => {
@@ -92,6 +109,7 @@ if (!rootElement) {
     /* empty */
   }
 })()
+// 原上游代码: if (!rootElement.innerHTML) { ... } -- LLM Hub（去掉此判断，始终挂载 React 根节点）
 const root = ReactDOM.createRoot(rootElement)
 root.render(
   <StrictMode>

@@ -52,8 +52,10 @@ export function SignUpForm({
   className,
   redirectTo, // -- LLM Hub
   ...props
-}: SignUpFormProps) {
+  // [LLM Hub BEGIN: 注册表单透传登录后跳转地址] -- LLM Hub
   // 原上游代码: }: React.HTMLAttributes<HTMLFormElement>) {
+}: SignUpFormProps) {
+  // [LLM Hub END: 注册表单透传登录后跳转地址] -- LLM Hub
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [verificationCode, setVerificationCode] = useState('')

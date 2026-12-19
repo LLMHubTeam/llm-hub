@@ -42,8 +42,9 @@ const DEFAULT_PRICES: Record<string, number> = {
   'web_search:grok*': 5.0,
   x_search_posts: 5.0,
   x_search_profiles: 10.0,
-  deepseek_search: 0.625,
-  deepseek_fetch: 0.625,
+  // 原上游代码: deepseek_search: 0.75, deepseek_fetch: 0.75 -- LLM Hub
+  deepseek_search: 0.625, // -- LLM Hub
+  deepseek_fetch: 0.625, // -- LLM Hub
 }
 
 type ToolPriceRow = {

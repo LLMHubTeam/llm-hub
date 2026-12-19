@@ -47,7 +47,7 @@ interface NotificationTabProps {
   /** The site default reminder threshold, in quota units */
   quotaRemindThreshold: number
   /** Whether invoices are on and this administrator may handle them -- LLM Hub */
-  invoiceNotifyAvailable?: boolean
+  invoiceNotifyAvailable?: boolean // -- LLM Hub
 }
 
 export function NotificationTab({
@@ -113,7 +113,7 @@ export function NotificationTab({
   const quotaWarningEnabled = settings.quota_warning_enabled ?? true
   const channelNotifyEnabled =
     settings.channel_notify_enabled ?? role >= ROLE.SUPER_ADMIN
-  const invoiceNotifyEnabled =
+  const invoiceNotifyEnabled = // -- LLM Hub
     settings.invoice_notify_enabled ?? role >= ROLE.SUPER_ADMIN // -- LLM Hub
   const tokensOnly = getCurrencyDisplay().meta.kind === 'tokens'
 
@@ -371,7 +371,7 @@ export function NotificationTab({
                       updateField('channel_notify_enabled', checked)
                     }
                   />
-                  {/* [LLM Hub BEGIN: 发票通知] */}
+                  {/* [LLM Hub BEGIN: 发票通知] -- LLM Hub */}
                   {invoiceNotifyAvailable && (
                     <SettingsSwitchField
                       controlId='invoiceNotify'
@@ -383,7 +383,7 @@ export function NotificationTab({
                       }
                     />
                   )}
-                  {/* [LLM Hub END: 发票通知] */}
+                  {/* [LLM Hub END: 发票通知] -- LLM Hub */}
                   <SettingsSwitchField
                     controlId='upstreamModelUpdateNotify'
                     label={t('Upstream Model Updates')}

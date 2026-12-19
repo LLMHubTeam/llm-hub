@@ -16,11 +16,13 @@ import { SignUpForm } from './components/sign-up-form'
 export function SignUp() {
   const { t } = useTranslation()
   const { status } = useStatus()
+  // [LLM Hub BEGIN: 注册页保留登录后跳转地址] -- LLM Hub
   const search =
     typeof window !== 'undefined'
       ? new URLSearchParams(window.location.search)
       : null
   const redirect = search?.get('redirect') ?? undefined
+  // [LLM Hub END: 注册页保留登录后跳转地址] -- LLM Hub
   // [LLM Hub BEGIN: 仅 OIDC 注册与登录] -- LLM Hub
   // When OIDC is the only method, the page goes straight to the provider's
   // registration page, which also shows its terms.

@@ -3,7 +3,7 @@ import { GitBranch, Sparkles, KeyRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-// import { GroupBadge } from '@/components/group-badge'
+// 原上游代码: import { GroupBadge } from '@/components/group-badge' -- LLM Hub
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -191,11 +191,12 @@ function buildTypeDetailSegments(
         const definition = usageSchema?.[field]
         const unitKey = getTaskUsagePriceUnitLabelKey(definition?.unit)
         const unitLabel = taskUsageUnitLabel(definition, language, t(unitKey))
-        return `${field} ${formatTaskUsageUnitPrice(price * ratioMultiplier, { tokenUnit: 'M' })}/${unitLabel}`
+        // 原上游代码: return `${field} ${formatTaskUsageUnitPrice(price, { tokenUnit: 'M' })}/${unitLabel}` -- LLM Hub
+        return `${field} ${formatTaskUsageUnitPrice(price * ratioMultiplier, { tokenUnit: 'M' })}/${unitLabel}` // -- LLM Hub
       })
       if (tier.constant > 0) {
         prices.push(
-          // 原上游代码: `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant, { tokenUnit: 'M' })}/${t('request')}`
+          // 原上游代码: `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant, { tokenUnit: 'M' })}/${t('request')}` -- LLM Hub
           `${t('Additional charge')} ${formatTaskUsageUnitPrice(tier.constant * ratioMultiplier, { tokenUnit: 'M' })}/${t('request')}` // -- LLM Hub
         )
       }

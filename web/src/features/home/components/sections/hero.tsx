@@ -175,7 +175,7 @@ export function Hero(props: HeroProps) {
             )}
           </div>
 
-          {/* Supported Apps */}
+          {/* Supported Apps -- LLM Hub（原上游注释: Supported Apps (参考图二样式，进行卡片化和信息扩充设计，增加视觉高度)） */}
           <div
             className='landing-animate-fade-up mt-10 w-full max-w-xl opacity-0'
             style={{ animationDelay: '240ms' }}
@@ -233,15 +233,16 @@ export function Hero(props: HeroProps) {
           </div>
         </div>
 
-        {/* Right Column: API key showcase card */}
         {/* [LLM Hub BEGIN: 官网首页改版 ApiKeyCard 挂载] -- LLM Hub */}
         {/* 原上游代码: */}
+        {/* Right Column: Hero Terminal API Demo */}
         {/* <div */}
         {/*   className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6' */}
         {/*   style={{ animationDelay: '320ms' }} */}
         {/* > */}
         {/*   <HeroTerminalDemo className='mt-8 lg:mt-0' /> */}
         {/* </div> */}
+        {/* Right Column: API key showcase card */}
         <div
           className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6 lg:justify-end'
           style={{ animationDelay: '320ms' }}

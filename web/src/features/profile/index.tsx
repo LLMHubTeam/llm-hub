@@ -4,13 +4,13 @@ import {
   CardStaggerItem,
 } from '@/components/page-transition'
 import { useStatus } from '@/hooks/use-status'
-// [LLM Hub BEGIN: 发票通知]
+// [LLM Hub BEGIN: 发票通知] -- LLM Hub
 import {
   ADMIN_PERMISSION_ACTIONS,
   ADMIN_PERMISSION_RESOURCES,
   hasPermission,
 } from '@/lib/admin-permissions'
-// [LLM Hub END: 发票通知]
+// [LLM Hub END: 发票通知] -- LLM Hub
 import { useAuthStore } from '@/stores/auth-store'
 
 import { CheckinCalendarCard } from './components/checkin-calendar-card'
@@ -35,7 +35,7 @@ export function Profile() {
   // Older cached status payloads lack these fields; the site default is on.
   const quotaRemindEnabled = status?.quota_remind_enabled !== false
   const quotaRemindThreshold = status?.quota_remind_threshold ?? 0
-  // [LLM Hub BEGIN: 发票通知]
+  // [LLM Hub BEGIN: 发票通知] -- LLM Hub
   const invoiceNotifyAvailable =
     status?.invoice_review_enabled === true &&
     hasPermission(
@@ -43,7 +43,7 @@ export function Profile() {
       ADMIN_PERMISSION_RESOURCES.INVOICE,
       ADMIN_PERMISSION_ACTIONS.MANAGE
     )
-  // [LLM Hub END: 发票通知]
+  // [LLM Hub END: 发票通知] -- LLM Hub
 
   return (
     <Main>

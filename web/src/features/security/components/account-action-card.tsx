@@ -92,6 +92,8 @@ export function AccountActionCard(props: AccountActionCardProps) {
           {/* [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub */}
         </div>
       </Card>
+      {/* [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub */}
+      {/* 原上游代码: {props.action === 'password' && ( */}
       {props.action === 'password' && !casdoorPassword && (
         <ChangePasswordDialog
           open={open}
@@ -101,6 +103,7 @@ export function AccountActionCard(props: AccountActionCardProps) {
           onSuccess={props.onUpdate}
         />
       )}
+      {/* [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub */}
       {props.action === 'delete' && (
         <DeleteAccountDialog
           open={open}

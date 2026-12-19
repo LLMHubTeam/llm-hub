@@ -87,12 +87,13 @@ function useLegalLinkVisibility(footerHtml?: string) {
 }
 // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
 
+// [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+// 原上游代码: function LegalLinks(props: { leadingSeparator?: boolean }) {
 function LegalLinks(props: {
   leadingSeparator?: boolean
-  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
   footerHtml?: string
-  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
 }) {
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
   const { t } = useTranslation()
   // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
   /* 原上游代码:

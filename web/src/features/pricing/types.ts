@@ -37,10 +37,12 @@ export type BillingPluginVariant = {
   billing_usage_examples?: BillingUsageExample[]
 }
 
+// [LLM Hub BEGIN: 端点信息含路径和方法] -- LLM Hub
 export type EndpointItem = {
   path?: string
   method?: string
 }
+// [LLM Hub END: 端点信息含路径和方法] -- LLM Hub
 
 export type PricingModel = {
   billing_plugin_variants?: BillingPluginVariant[]
@@ -66,7 +68,7 @@ export type PricingModel = {
   enable_groups: string[]
   tags?: string
   supported_endpoint_types?: string[]
-  custom_endpoints?: Record<string, EndpointItem>
+  custom_endpoints?: Record<string, EndpointItem> // -- LLM Hub
   key?: string
   group_ratio?: Record<string, number>
   /** Billing mode (e.g. "tiered_expr") used to flag dynamic pricing */
@@ -125,12 +127,14 @@ export type PricingData = {
   vendors: PricingVendor[]
   group_ratio: Record<string, number>
   usable_group: Record<string, { desc: string; ratio: number }>
-  supported_endpoint: Record<string, EndpointItem>
+  // 原上游代码: supported_endpoint: Record<string, string> -- LLM Hub
+  supported_endpoint: Record<string, EndpointItem> // -- LLM Hub
   auto_groups: string[]
   model_order?: ModelOrder
-  rate_limit?: PricingRateLimit
+  rate_limit?: PricingRateLimit // -- LLM Hub
 }
 
+// [LLM Hub BEGIN: 定价页展示分组请求限流] -- LLM Hub
 /** Per-group request caps over one window; total 0 means unlimited. */
 export type GroupRateLimit = { total: number; success: number }
 
@@ -140,6 +144,7 @@ export type PricingRateLimit = {
   duration_minutes: number
   groups: Record<string, GroupRateLimit>
 }
+// [LLM Hub END: 定价页展示分组请求限流] -- LLM Hub
 
 export type TokenUnit = 'M' | 'K'
 export type PriceType =

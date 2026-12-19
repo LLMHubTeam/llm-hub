@@ -3,9 +3,10 @@ import type { NotifyType, UpdateUserSettingsRequest } from '../types'
 import { parseUserSettings } from './format'
 
 /** Switches whose absence means "never chosen", which the server resolves */
-type DefaultedSwitch =
-  | 'quota_warning_enabled'
-  | 'channel_notify_enabled'
+// 原上游代码: type DefaultedSwitch = 'quota_warning_enabled' | 'channel_notify_enabled' -- LLM Hub
+type DefaultedSwitch = // -- LLM Hub
+  | 'quota_warning_enabled' // -- LLM Hub
+  | 'channel_notify_enabled' // -- LLM Hub
   | 'invoice_notify_enabled' // -- LLM Hub
 
 type NormalizedUserSettings = Required<

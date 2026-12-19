@@ -32,7 +32,7 @@ export function Pricing() {
     endpointMap,
     autoGroups,
     modelOrder,
-    rateLimit,
+    rateLimit, // -- LLM Hub
     isLoading,
     priceRate,
     usdExchangeRate,
@@ -253,13 +253,14 @@ export function Pricing() {
               model={selectedModel}
               groupRatio={groupRatio || {}}
               usableGroup={usableGroup || {}}
-              endpointMap={endpointMap || {}}
+              // 原上游代码: endpointMap={(endpointMap as Record<string, { path?: string; method?: string }>) || {}} -- LLM Hub
+              endpointMap={endpointMap || {}} // -- LLM Hub
               autoGroups={autoGroups || []}
               priceRate={priceRate ?? 1}
               usdExchangeRate={usdExchangeRate ?? 1}
               tokenUnit={tokenUnit}
               showRechargePrice={showRechargePrice}
-              rateLimit={rateLimit}
+              rateLimit={rateLimit} // -- LLM Hub
             />
           )}
         </PageTransition>

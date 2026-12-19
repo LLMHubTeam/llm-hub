@@ -13,7 +13,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
 import { useProfile } from '@/features/profile/hooks/use-profile'
-import { useStatus } from '@/hooks/use-status'
+import { useStatus } from '@/hooks/use-status' // -- LLM Hub
 
 import { AccessTokensCard } from './components/access-tokens-card'
 import { AccountActionCard } from './components/account-action-card'
@@ -26,7 +26,7 @@ import { TwoFACard } from './components/two-fa-card'
 export function Security() {
   const { t } = useTranslation()
   const { profile, loading, refreshProfile, fetchProfile } = useProfile()
-  const { status } = useStatus()
+  const { status } = useStatus() // -- LLM Hub
 
   let content: ReactNode
   if (loading) {
@@ -70,11 +70,13 @@ export function Security() {
               action='password'
               username={profile.username}
               hasPassword={profile.has_password}
+              // [LLM Hub BEGIN: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
               casdoorAccountUrl={
                 profile.oidc_id
                   ? status?.oidc_casdoor_account_url || undefined
                   : undefined
               }
+              // [LLM Hub END: Casdoor 账号在 Casdoor 中修改密码] -- LLM Hub
               onUpdate={refreshProfile}
             />
             <TitledCard

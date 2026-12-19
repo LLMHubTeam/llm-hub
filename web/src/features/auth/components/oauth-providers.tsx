@@ -17,7 +17,7 @@ import type { SystemStatus } from '../types'
 type OAuthProvidersProps = {
   status: SystemStatus | null
   disabled?: boolean
-  showDivider?: boolean
+  showDivider?: boolean // -- LLM Hub
   className?: string
   onWeChatLogin?: () => void
   isWeChatLoading?: boolean
@@ -35,7 +35,7 @@ type ProviderButton = {
 export function OAuthProviders({
   status,
   disabled = false,
-  showDivider = true,
+  showDivider = true, // -- LLM Hub
   className,
   onWeChatLogin,
   isWeChatLoading = false,
@@ -130,6 +130,7 @@ export function OAuthProviders({
 
   return (
     <div className={cn('space-y-3', className)}>
+      {/* [LLM Hub BEGIN: 可隐藏第三方登录分隔线] -- LLM Hub */}
       {showDivider && (
         <div className='relative'>
           <div className='absolute inset-0 flex items-center'>
@@ -142,6 +143,7 @@ export function OAuthProviders({
           </div>
         </div>
       )}
+      {/* [LLM Hub END: 可隐藏第三方登录分隔线] -- LLM Hub */}
 
       <div className='flex flex-col gap-2'>
         {providerButtons.map(

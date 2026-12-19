@@ -1,3 +1,4 @@
+// [LLM Hub BEGIN: 官网首页改版 Features 图标更新] -- LLM Hub
 import {
   Wallet,
   Route,
@@ -8,7 +9,6 @@ import {
   Unlock,
   Layers,
 } from 'lucide-react'
-// [LLM Hub BEGIN: 官网首页改版 Features 图标更新] -- LLM Hub
 // 原上游代码:
 // import {
 //   Zap,

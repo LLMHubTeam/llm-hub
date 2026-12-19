@@ -107,7 +107,7 @@ export interface UserSettings {
   /** Receive channel notifications (admin only); absent means on for root only */
   channel_notify_enabled?: boolean
   /** Receive invoice review notices (invoice handlers only); absent means on for root only -- LLM Hub */
-  invoice_notify_enabled?: boolean
+  invoice_notify_enabled?: boolean // -- LLM Hub
   /** Preferred interface/API response language */
   language?: string
 }

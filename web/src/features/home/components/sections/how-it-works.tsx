@@ -1,5 +1,5 @@
-import { Wallet, KeyRound, Zap } from 'lucide-react'
 // [LLM Hub BEGIN: 官网首页改版 HowItWorks 图标更新] -- LLM Hub
+import { Wallet, KeyRound, Zap } from 'lucide-react'
 // 原上游代码:
 // import { Settings, Zap, BarChart3 } from 'lucide-react'
 // [LLM Hub END: 官网首页改版 HowItWorks 图标更新] -- LLM Hub

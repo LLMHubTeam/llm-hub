@@ -109,6 +109,7 @@ const PRESET_GROUPS: PresetGroup[] = [
     group: 'Fixed price',
     presets: [
       { key: 'flat', label: 'Flat', expr: 'tier("base", p * 2 + c * 4)' },
+      // [LLM Hub BEGIN: 新增分档计费预设模板] -- LLM Hub
       {
         key: 'claude-opus-5-5',
         label: 'Claude Opus 5.5',
@@ -124,6 +125,7 @@ const PRESET_GROUPS: PresetGroup[] = [
         label: 'Gemini 4 Argon',
         expr: 'tier("base", p * 2 + c * 10 + cr * 0.1)',
       },
+      // [LLM Hub END: 新增分档计费预设模板] -- LLM Hub
       {
         key: 'claude-opus',
         label: 'Claude Opus 4.6',
@@ -139,6 +141,7 @@ const PRESET_GROUPS: PresetGroup[] = [
   {
     group: 'Tiered',
     presets: [
+      // [LLM Hub BEGIN: 新增分档计费预设模板] -- LLM Hub
       {
         key: 'gpt-6.1-sol',
         label: 'GPT-6.1 Sol',
@@ -159,6 +162,7 @@ const PRESET_GROUPS: PresetGroup[] = [
         label: 'Claude Haiku 5.5',
         expr: 'len <= 100000 ? tier("standard", p * 0.1 + c * 0.5 + cr * 0.01 + cc * 0.125 + cc1h * 0.2) : tier("long_context", p * 0.5 + c * 2.5 + cr * 0.05 + cc * 0.625 + cc1h * 1)',
       },
+      // [LLM Hub END: 新增分档计费预设模板] -- LLM Hub
       {
         key: 'claude-sonnet',
         label: 'Claude Sonnet 4.5',
@@ -169,11 +173,13 @@ const PRESET_GROUPS: PresetGroup[] = [
         label: 'Qwen3 Max',
         expr: 'len <= 32000 ? tier("short", p * 1.2 + c * 6 + cr * 0.24 + cc * 1.5) : len <= 128000 ? tier("mid", p * 2.4 + c * 12 + cr * 0.48 + cc * 3) : tier("long", p * 3 + c * 15 + cr * 0.6 + cc * 3.75)',
       },
+      // [LLM Hub BEGIN: 新增分档计费预设模板] -- LLM Hub
       {
         key: 'grok-4.7',
         label: 'Grok 4.7',
         expr: 'len < 200000 ? tier("standard", p * 2 + c * 6 + cr * 0.5) : tier("long_context", p * 4 + c * 12 + cr * 1)',
       },
+      // [LLM Hub END: 新增分档计费预设模板] -- LLM Hub
       {
         key: 'glm-4.5-air',
         label: 'GLM-4.5 Air',

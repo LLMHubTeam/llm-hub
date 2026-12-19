@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-// const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues'
+// 原上游代码: const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues' -- LLM Hub（隐藏反馈入口）
 
 type GeneralErrorProps = React.HTMLAttributes<HTMLDivElement> & {
   minimal?: boolean
@@ -71,7 +71,10 @@ export function GeneralError({
         </p>
         {!minimal && (
           <p className='text-muted-foreground text-center text-sm'>
+            {/* [LLM Hub BEGIN: 错误页改为联系管理员] -- LLM Hub */}
+            {/* 原上游代码: {t('If this keeps happening, please report it on GitHub Issues.')} */}
             {t('If this keeps happening, please contact administrator.')}
+            {/* [LLM Hub END: 错误页改为联系管理员] -- LLM Hub */}
           </p>
         )}
         {!minimal && (
@@ -79,7 +82,7 @@ export function GeneralError({
             <Button variant='outline' onClick={() => history.go(-1)}>
               {t('Go Back')}
             </Button>
-            {/* 隐藏反馈按钮
+            {/* [LLM Hub BEGIN: 隐藏反馈按钮] -- LLM Hub
             <Button
               variant='outline'
               render={
@@ -92,7 +95,7 @@ export function GeneralError({
             >
               {t('Report an issue')}
             </Button>
-            */}
+            [LLM Hub END: 隐藏反馈按钮] -- LLM Hub */}
             <Button onClick={() => navigate({ to: '/' })}>
               {t('Back to Home')}
             </Button>

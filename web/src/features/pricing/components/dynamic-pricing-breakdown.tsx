@@ -191,8 +191,9 @@ function formatBreakdownPrice(
   rate: number,
   t: (key: string) => string,
   taskPriceOptions: DynamicPricingBreakdownProps['taskPriceOptions'],
-  language: string,
-  groupRatioMultiplier = 1
+  // 原上游代码: language: string -- LLM Hub
+  language: string, // -- LLM Hub
+  groupRatioMultiplier = 1 // -- LLM Hub
 ): string {
   // [LLM Hub BEGIN: 动态分档价格按生效分组倍率缩放] -- LLM Hub
   const amount =
@@ -286,7 +287,7 @@ export function DynamicPricingBreakdown({
   hideCacheColumns = false,
   compact = false,
   usageSchema,
-  groupRatioMultiplier = 1,
+  groupRatioMultiplier = 1, // -- LLM Hub
   taskPriceOptions,
   usageFacts,
   onlyRules = false, // -- LLM Hub
@@ -631,8 +632,8 @@ export function DynamicPricingBreakdown({
                                   rate,
                                   t,
                                   taskPriceOptions,
-                                  i18n.language,
-                                  groupRatioMultiplier
+                                  i18n.language, // -- LLM Hub
+                                  groupRatioMultiplier // -- LLM Hub
                                 )
                               : '-'}
                           </div>
@@ -751,8 +752,8 @@ export function DynamicPricingBreakdown({
                         rate,
                         t,
                         taskPriceOptions,
-                        i18n.language,
-                        groupRatioMultiplier
+                        i18n.language, // -- LLM Hub
+                        groupRatioMultiplier // -- LLM Hub
                       )}
                     </span>
                   ) : (

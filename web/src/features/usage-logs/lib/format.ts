@@ -548,13 +548,13 @@ const AUDIT_TEMPLATES: Record<string, string> = {
   'subscription.bind': 'Bound a subscription',
   'subscription.user_quota_reset':
     'Administrator reset the quota of subscription plan {{plan_title}} (ID: {{plan_id}})',
-  // [LLM Hub BEGIN: 发票审计]
+  // [LLM Hub BEGIN: 发票审计] -- LLM Hub
   'invoice.issue':
     'Marked invoice request {{request_no}} as issued with invoice number {{invoice_number}}',
   'invoice.reject': 'Rejected invoice request {{request_no}}: {{reason}}',
   'invoice.void':
     'Voided invoice {{invoice_number}} of request {{request_no}}: {{reason}}',
-  // [LLM Hub END: 发票审计]
+  // [LLM Hub END: 发票审计] -- LLM Hub
   // Logs
   'log.clear': 'Cleared historical logs',
   'log.cleanup_start': 'Log cleanup task started.',

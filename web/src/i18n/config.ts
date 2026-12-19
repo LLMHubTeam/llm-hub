@@ -2,9 +2,10 @@ import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next } from 'react-i18next'
 
-import { getSEOSite } from '@/lib/seo'
+import { getSEOSite } from '@/lib/seo' // -- LLM Hub
 
-import { convertDetectedLanguage, toIntlLocale } from './languages'
+// 原上游代码: import { convertDetectedLanguage } from './languages' -- LLM Hub
+import { convertDetectedLanguage, toIntlLocale } from './languages' // -- LLM Hub
 import en from './locales/en.json'
 import fr from './locales/fr.json'
 import ja from './locales/ja.json'
@@ -23,6 +24,7 @@ export const resources = {
   zhTW,
 } as const
 
+// [LLM Hub BEGIN: 按站点域名选择界面语言并同步 html lang] -- LLM Hub
 const languageDetector = new LanguageDetector()
 languageDetector.addDetector({
   name: 'site',
@@ -36,9 +38,11 @@ i18n.on('languageChanged', (language) => {
   document.documentElement.lang =
     toIntlLocale(language) ?? getSEOSite(window.location.hostname).language
 })
+// [LLM Hub END: 按站点域名选择界面语言并同步 html lang] -- LLM Hub
 
 i18n
-  .use(languageDetector)
+  // 原上游代码: .use(LanguageDetector) -- LLM Hub
+  .use(languageDetector) // -- LLM Hub
   .use(initReactI18next)
   .init({
     resources,
@@ -51,7 +55,8 @@ i18n
       escapeValue: false, // not needed for react as it escapes by default
     },
     detection: {
-      order: ['localStorage', 'site', 'navigator'],
+      // 原上游代码: order: ['localStorage', 'navigator'], -- LLM Hub
+      order: ['localStorage', 'site', 'navigator'], // -- LLM Hub
       caches: ['localStorage'],
       // Browsers report `zh-CN`/`zh-TW`/`zh`; map them onto our `zhCN`/`zhTW`
       // codes (non-Chinese codes pass through for normal supportedLngs matching).

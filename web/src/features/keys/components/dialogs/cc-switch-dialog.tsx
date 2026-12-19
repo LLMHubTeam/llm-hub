@@ -23,6 +23,7 @@ const APP_CONFIGS = {
       { key: 'opusModel', labelKey: 'Opus Model', required: false },
     ],
   },
+  // [LLM Hub BEGIN: CC Switch 支持 Claude Desktop] -- LLM Hub
   'claude-desktop': {
     label: 'Claude Desktop',
     defaultName: 'My Claude Desktop',
@@ -33,6 +34,7 @@ const APP_CONFIGS = {
       { key: 'opusModel', labelKey: 'Opus Model', required: false },
     ],
   },
+  // [LLM Hub END: CC Switch 支持 Claude Desktop] -- LLM Hub
   codex: {
     label: 'Codex',
     defaultName: 'My Codex',
@@ -165,7 +167,8 @@ export function CCSwitchDialog(props: Props) {
           <RadioGroup
             value={app}
             onValueChange={handleAppChange}
-            className='flex flex-wrap gap-x-4 gap-y-2'
+            // 原上游代码: className='flex gap-4' -- LLM Hub
+            className='flex flex-wrap gap-x-4 gap-y-2' // -- LLM Hub
           >
             {(
               Object.entries(APP_CONFIGS) as [

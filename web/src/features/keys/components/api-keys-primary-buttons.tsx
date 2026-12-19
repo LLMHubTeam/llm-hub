@@ -18,18 +18,32 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '@/components/ui/popover'
+// [LLM Hub BEGIN: 接口地址改用统一的服务器地址] -- LLM Hub
+// 原上游代码:
+// import { useApiInfo } from '@/features/dashboard/hooks/use-status-data'
+// import { useStatus } from '@/hooks/use-status'
 import {
   useApiInfo,
   useServerAddress,
 } from '@/features/dashboard/hooks/use-status-data'
+// [LLM Hub END: 接口地址改用统一的服务器地址] -- LLM Hub
 
 import { useApiKeys } from './api-keys-provider'
 
 export function ApiKeysPrimaryButtons() {
   const { t } = useTranslation()
   const { setOpen } = useApiKeys()
+  // [LLM Hub BEGIN: 接口地址改用统一的服务器地址] -- LLM Hub
+  // 原上游代码:
+  // const { status, loading } = useStatus()
+  // const { items } = useApiInfo()
+  // const serverAddress =
+  //   (typeof status?.server_address === 'string' &&
+  //     status.server_address.trim()) ||
+  //   ''
   const { items, loading } = useApiInfo()
   const serverAddress = useServerAddress()?.replace(/\/$/, '') ?? ''
+  // [LLM Hub END: 接口地址改用统一的服务器地址] -- LLM Hub
   const addresses = items.length
     ? items
     : [

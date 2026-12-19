@@ -181,7 +181,7 @@ function OAuthCallback() {
 
     if (!code && !search.error) {
       toast.error(i18next.t('Missing code'))
-      // 原上游代码: safeNavigate('/sign-in', '/sign-in')
+      // 原上游代码: safeNavigate('/sign-in', '/sign-in') -- LLM Hub
       safeNavigate('/sign-in?login_failed=true', '/sign-in') // -- LLM Hub：失败后不再自动跳转 OIDC
       return
     }
@@ -234,7 +234,7 @@ function OAuthCallback() {
           AuthOperationError.from(error, i18next.t('OAuth failed'))
         )
       }
-      // 原上游代码: safeNavigate('/sign-in', '/sign-in')
+      // 原上游代码: safeNavigate('/sign-in', '/sign-in') -- LLM Hub
       safeNavigate('/sign-in?login_failed=true', '/sign-in') // -- LLM Hub：失败后不再自动跳转 OIDC
     })()
     return () => {

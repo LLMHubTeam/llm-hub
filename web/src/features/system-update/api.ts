@@ -27,10 +27,13 @@ export async function fetchLatestSystemRelease(
       'https://api.github.com/repos/LLMHubTeam/llm-hub/releases?per_page=100',
       {
         credentials: 'omit',
+        // [LLM Hub BEGIN: 版本检查请求附带 User-Agent] -- LLM Hub
+        // 原上游代码: headers: { Accept: 'application/vnd.github+json' },
         headers: {
           Accept: 'application/vnd.github+json',
           'User-Agent': 'llm-hub-dashboard',
         },
+        // [LLM Hub END: 版本检查请求附带 User-Agent] -- LLM Hub
         signal: controller.signal,
       }
     )
