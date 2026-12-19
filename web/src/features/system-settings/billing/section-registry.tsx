@@ -7,6 +7,9 @@ import { PaymentSettingsSection } from '../integrations/payment-settings-section
 import { RatioSettingsCard } from '../models/ratio-settings-card'
 import type { BillingSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+// [LLM Hub BEGIN: 发票] -- LLM Hub
+import { InvoiceSettingsSection } from './invoice-settings-section'
+// [LLM Hub END: 发票] -- LLM Hub
 
 const getModelDefaults = (settings: BillingSettings) => ({
   ModelPrice: settings.ModelPrice,
@@ -20,6 +23,7 @@ const getModelDefaults = (settings: BillingSettings) => ({
   ExposeRatioEnabled: settings.ExposeRatioEnabled,
   BillingMode: settings['billing_setting.billing_mode'],
   BillingExpr: settings['billing_setting.billing_expr'],
+  PluginBillingExpr: settings['billing_setting.plugin_billing_expr'],
 })
 
 const getGroupDefaults = (settings: BillingSettings) => ({
@@ -42,14 +46,13 @@ const BILLING_SECTIONS = [
       <QuotaSettingsSection
         defaultValues={{
           QuotaForNewUser: settings.QuotaForNewUser,
-          PreConsumedQuota: settings.PreConsumedQuota,
           QuotaForInviter: settings.QuotaForInviter,
           QuotaForInvitee: settings.QuotaForInvitee,
           TopUpLink: settings.TopUpLink,
-          general_setting: {
-            docs_link: settings['general_setting.docs_link'],
-          },
           quota_setting: {
+            trust_quota_usd: settings['quota_setting.trust_quota_usd'],
+            pre_consume_multiplier:
+              settings['quota_setting.pre_consume_multiplier'],
             enable_free_model_pre_consume:
               settings['quota_setting.enable_free_model_pre_consume'],
           },
@@ -119,6 +122,11 @@ const BILLING_SECTIONS = [
           PayAddress: settings.PayAddress,
           EpayId: settings.EpayId,
           EpayKey: settings.EpayKey,
+          EpaySignType: settings['payment_setting.epay_sign_type'],
+          EpayMerchantPrivateKey:
+            settings['payment_setting.epay_merchant_private_key'],
+          EpayPlatformPublicKey:
+            settings['payment_setting.epay_platform_public_key'],
           Price: settings.Price,
           MinTopUp: settings.MinTopUp,
           CustomCallbackAddress: settings.CustomCallbackAddress,
@@ -183,6 +191,24 @@ const BILLING_SECTIONS = [
       />
     ),
   },
+  // [LLM Hub BEGIN: 发票] -- LLM Hub
+  {
+    id: 'invoice',
+    titleKey: 'Invoices',
+    build: (settings: BillingSettings) => (
+      <InvoiceSettingsSection
+        defaultValues={{
+          enabled: settings['invoice_setting.enabled'],
+          specialInvoiceEnabled:
+            settings['invoice_setting.special_invoice_enabled'],
+          graceDays: settings['invoice_setting.grace_days'],
+          itemName: settings['invoice_setting.item_name'],
+        }}
+        enabledAt={settings['invoice_setting.enabled_at']}
+      />
+    ),
+  },
+  // [LLM Hub END: 发票] -- LLM Hub
 ] as const
 
 export type BillingSectionId = (typeof BILLING_SECTIONS)[number]['id']

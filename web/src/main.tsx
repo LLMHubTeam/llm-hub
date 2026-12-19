@@ -1,21 +1,15 @@
-import {
-  QueryCache,
-  QueryClient,
-  QueryClientProvider,
-} from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
-import { AxiosError } from 'axios'
-import i18next from 'i18next'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
-import { toast } from 'sonner'
 
-import { getStatus } from '@/lib/api'
 import { installBuildMetadata } from '@/lib/build-metadata'
 import { applyFaviconToDom } from '@/lib/dom-utils'
 import '@/lib/dayjs'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
-import { handleServerError } from '@/lib/handle-server-error'
+import { createAppQueryClient } from '@/lib/query-client'
+import { applyPageSEO, getSEOSite, setSEOSystemName } from '@/lib/seo' // -- LLM Hub
+import { readCachedStatus, statusQueryOptions } from '@/lib/status-query'
 
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
@@ -32,47 +26,8 @@ import './styles/index.css'
 initializeFrontendCache()
 installBuildMetadata()
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: (failureCount, error) => {
-        // eslint-disable-next-line no-console
-        if (import.meta.env.DEV) console.log({ failureCount, error })
-
-        if (failureCount >= 0 && import.meta.env.DEV) return false
-        if (failureCount > 3 && import.meta.env.PROD) return false
-
-        return !(
-          error instanceof AxiosError &&
-          [401, 403].includes(error.response?.status ?? 0)
-        )
-      },
-      // Keep focused tabs from silently re-running heavy pages like logs.
-      refetchOnWindowFocus: false,
-      staleTime: 10 * 1000, // 10s
-    },
-    mutations: {
-      onError: (error) => {
-        handleServerError(error)
-
-        if (error instanceof AxiosError) {
-          if (error.response?.status === 304) {
-            toast.error(i18next.t('Content not modified!'))
-          }
-        }
-      },
-    },
-  },
-  queryCache: new QueryCache({
-    onError: (error) => {
-      if (error instanceof AxiosError) {
-        if (error.response?.status === 500) {
-          toast.error(i18next.t('Internal Server Error!'))
-          router.navigate({ to: '/500' })
-        }
-      }
-    },
-  }),
+const queryClient = createAppQueryClient(() => {
+  void router.navigate({ to: '/500' })
 })
 
 // Create a new router instance
@@ -82,6 +37,14 @@ const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
 })
+
+// [LLM Hub BEGIN: 页面 SEO 元数据随路由更新] -- LLM Hub
+// Keep metadata in sync after client-side navigation, including redirects.
+router.subscribe('onResolved', (event) => {
+  applyPageSEO(event.toLocation.pathname)
+})
+applyPageSEO(window.location.pathname)
+// [LLM Hub END: 页面 SEO 元数据随路由更新] -- LLM Hub
 
 // Register the router instance for type safety
 declare module '@tanstack/react-router' {
@@ -99,35 +62,44 @@ if (!rootElement) {
 ;(function initSystemBranding() {
   try {
     if (typeof window === 'undefined' || typeof document === 'undefined') return
-    const apply = (name: string) => {
-      document.title = name
-      const metaTitle = document.querySelector(
-        'meta[name="title"]'
-      ) as HTMLMetaElement | null
-      if (metaTitle) metaTitle.setAttribute('content', name)
-    }
+    // [LLM Hub BEGIN: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
+    // 原上游代码:
+    // const apply = (name: string) => {
+    //   document.title = name
+    //   const metaTitle = document.querySelector(
+    //     'meta[name="title"]'
+    //   ) as HTMLMetaElement | null
+    //   if (metaTitle) metaTitle.setAttribute('content', name)
+    // }
+    // ...
+    // if (cached?.system_name) apply(cached.system_name as string)
+    const fallbackName = getSEOSite(window.location.hostname).name
+    const apply = setSEOSystemName
     // Cache-first
-    try {
-      const saved = localStorage.getItem('status')
-      if (saved) {
-        const s = JSON.parse(saved)
-        if (s?.system_name) apply(s.system_name)
-        if (s?.logo) applyFaviconToDom(s.logo)
-      }
-    } catch {
-      /* empty */
+    const cached = readCachedStatus()
+    if (cached?.system_name) {
+      apply(cached.system_name as string)
+    } else {
+      apply(fallbackName)
     }
-    // Background refresh
-    getStatus()
+    // [LLM Hub END: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
+    if (cached?.logo) applyFaviconToDom(cached.logo as string)
+
+    // Background refresh through the shared cache. This primes ['status']
+    // before React mounts, so the root guard and every status consumer reuse
+    // this one request instead of firing their own. `fetchStatus` owns the
+    // localStorage write and the system-config store sync.
+    queryClient
+      .ensureQueryData(statusQueryOptions)
       .then((s) => {
+        // [LLM Hub BEGIN: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
+        // 原上游代码: if (s?.system_name) apply(s.system_name as string)
         if (s?.system_name) {
           apply(s.system_name as string)
-          try {
-            localStorage.setItem('status', JSON.stringify(s))
-          } catch {
-            /* empty */
-          }
+        } else {
+          apply(fallbackName)
         }
+        // [LLM Hub END: 站点名称按域名兜底并写入 SEO 元数据] -- LLM Hub
         if (s?.logo) applyFaviconToDom(s.logo as string)
       })
       .catch(() => {
@@ -137,19 +109,18 @@ if (!rootElement) {
     /* empty */
   }
 })()
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement)
-  root.render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <FontProvider>
-            <DirectionProvider>
-              <RouterProvider router={router} />
-            </DirectionProvider>
-          </FontProvider>
-        </ThemeProvider>
-      </QueryClientProvider>
-    </StrictMode>
-  )
-}
+// 原上游代码: if (!rootElement.innerHTML) { ... } -- LLM Hub（去掉此判断，始终挂载 React 根节点）
+const root = ReactDOM.createRoot(rootElement)
+root.render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <FontProvider>
+          <DirectionProvider>
+            <RouterProvider router={router} />
+          </DirectionProvider>
+        </FontProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  </StrictMode>
+)

@@ -20,6 +20,16 @@ var awsModelIDMap = map[string]string{
 	"claude-opus-4-6":            "anthropic.claude-opus-4-6-v1",
 	"claude-opus-4-7":            "anthropic.claude-opus-4-7",
 	"claude-opus-4-8":            "anthropic.claude-opus-4-8",
+	// [LLM Hub BEGIN: Claude 5 与 5.1 AWS 模型映射] -- LLM Hub
+	"claude-fable-5":    "anthropic.claude-fable-5",
+	"claude-fable-5-1":  "anthropic.claude-fable-5-1",
+	"claude-fable-5-2":  "anthropic.claude-fable-5-2",
+	"claude-opus-5":     "anthropic.claude-opus-5",
+	"claude-opus-5-5":   "anthropic.claude-opus-5-5",
+	"claude-sonnet-5":   "anthropic.claude-sonnet-5",
+	"claude-sonnet-5-5": "anthropic.claude-sonnet-5-5",
+	"claude-haiku-5-5":  "anthropic.claude-haiku-5-5",
+	// [LLM Hub END: Claude 5 与 5.1 AWS 模型映射] -- LLM Hub
 	// Nova models
 	"nova-micro-v1:0":   "amazon.nova-micro-v1:0",
 	"nova-lite-v1:0":    "amazon.nova-lite-v1:0",
@@ -103,6 +113,48 @@ var awsModelCanCrossRegionMap = map[string]map[string]bool{
 		"ap": true,
 		"eu": true,
 	},
+	// [LLM Hub BEGIN: Claude 5 与 5.1 跨区域映射] -- LLM Hub
+	"anthropic.claude-fable-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-fable-5-1": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-fable-5-2": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-opus-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-opus-5-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-sonnet-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-sonnet-5-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	"anthropic.claude-haiku-5-5": {
+		"us": true,
+		"ap": true,
+		"eu": true,
+	},
+	// [LLM Hub END: Claude 5 与 5.1 跨区域映射] -- LLM Hub
 	"anthropic.claude-haiku-4-5-20251001-v1:0": {
 		"us": true,
 		"ap": true,

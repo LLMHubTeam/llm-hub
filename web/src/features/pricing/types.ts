@@ -9,7 +9,45 @@ export type PricingVendor = {
   description?: string
 }
 
+export type BillingUsageUnit = 'second' | 'count' | 'token' | 'credit'
+
+export type BillingUsageFieldSchema = {
+  type?: 'number' | 'boolean'
+  unit?: BillingUsageUnit
+  unitLabel?: string | Record<string, string>
+  enum?: string[]
+  enumLabels?: Record<string, string | Record<string, string>>
+  description?: string | Record<string, string>
+}
+
+export type BillingUsageSchema = Record<string, BillingUsageFieldSchema>
+
+export type BillingUsageExample = {
+  label: string
+  facts: Record<string, string | number>
+}
+
+export type BillingPluginVariant = {
+  plugin_key: string
+  plugin_name: string
+  icon?: string
+  billing_expr: string
+  billing_mode?: 'ratio' | 'tiered_expr'
+  billing_usage_schema: BillingUsageSchema
+  billing_usage_examples?: BillingUsageExample[]
+}
+
+// [LLM Hub BEGIN: 端点信息含路径和方法] -- LLM Hub
+export type EndpointItem = {
+  path?: string
+  method?: string
+}
+// [LLM Hub END: 端点信息含路径和方法] -- LLM Hub
+
 export type PricingModel = {
+  billing_plugin_variants?: BillingPluginVariant[]
+  // Requests outside the plugin variants still pay the model-level price.
+  ordinary_pricing?: boolean
   id: number
   model_name: string
   description?: string
@@ -30,14 +68,23 @@ export type PricingModel = {
   enable_groups: string[]
   tags?: string
   supported_endpoint_types?: string[]
+  custom_endpoints?: Record<string, EndpointItem> // -- LLM Hub
   key?: string
   group_ratio?: Record<string, number>
   /** Billing mode (e.g. "tiered_expr") used to flag dynamic pricing */
   billing_mode?: string
   /** Raw expression describing dynamic / tiered billing */
   billing_expr?: string
+  /** Task-plugin usage facts and their billing units. */
+  billing_usage_schema?: BillingUsageSchema
+  /** Display-only labeled usage vectors for pricing examples. */
+  billing_usage_examples?: BillingUsageExample[]
   /** Pricing version returned by backend, useful for cache busting */
   pricing_version?: string
+  // [LLM Hub BEGIN: 模型排序权重字段] -- LLM Hub
+  /** Admin-configured display order (0 = unset, floats to end) */
+  sort_order?: number // -- LLM Hub
+  // [LLM Hub END: 模型排序权重字段] -- LLM Hub
   /**
    * Optional model metadata fields reserved for backend-provided catalog data.
    * Keep them data-driven; do not synthesize display values on the client.
@@ -70,6 +117,9 @@ export type ModelCapability =
   | 'caching'
   | 'embeddings'
 
+/** Model names in each server-ordered sort; unlisted models follow by name. */
+export type ModelOrder = Record<'recommended' | 'requests' | 'tokens', string[]>
+
 export type PricingData = {
   success: boolean
   message?: string
@@ -77,9 +127,24 @@ export type PricingData = {
   vendors: PricingVendor[]
   group_ratio: Record<string, number>
   usable_group: Record<string, { desc: string; ratio: number }>
-  supported_endpoint: Record<string, string>
+  // 原上游代码: supported_endpoint: Record<string, string> -- LLM Hub
+  supported_endpoint: Record<string, EndpointItem> // -- LLM Hub
   auto_groups: string[]
+  model_order?: ModelOrder
+  rate_limit?: PricingRateLimit // -- LLM Hub
 }
+
+// [LLM Hub BEGIN: 定价页展示分组请求限流] -- LLM Hub
+/** Per-group request caps over one window; total 0 means unlimited. */
+export type GroupRateLimit = { total: number; success: number }
+
+/** Model request rate limits the viewer's token groups get. */
+export type PricingRateLimit = {
+  enabled: boolean
+  duration_minutes: number
+  groups: Record<string, GroupRateLimit>
+}
+// [LLM Hub END: 定价页展示分组请求限流] -- LLM Hub
 
 export type TokenUnit = 'M' | 'K'
 export type PriceType =

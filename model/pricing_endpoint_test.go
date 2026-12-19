@@ -7,6 +7,8 @@ import (
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/QuantumNous/new-api/setting/billing_setting"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -179,15 +181,24 @@ func TestPricingNativeChannelEndpointTypesUnchanged(t *testing.T) {
 	insertPricingEndpointChannel(t, 201, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
 	insertPricingEndpointChannel(t, 202, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
 	insertPricingEndpointChannel(t, 203, constant.ChannelTypeAnthropic, dto.ChannelOtherSettings{})
+	// [LLM Hub BEGIN: Vertex AI Claude 端点识别测试] -- LLM Hub
+	insertPricingEndpointChannel(t, 204, constant.ChannelTypeVertexAi, dto.ChannelOtherSettings{})
+	// [LLM Hub END: Vertex AI Claude 端点识别测试] -- LLM Hub
 	insertPricingEndpointAbility(t, 201, "gpt-4o")
 	insertPricingEndpointAbility(t, 202, "gemini-2.5-flash")
 	insertPricingEndpointAbility(t, 203, "claude-3-5-sonnet")
+	// [LLM Hub BEGIN: Vertex AI Claude 能力项与端点断言] -- LLM Hub
+	insertPricingEndpointAbility(t, 204, "claude-opus-5")
+	// [LLM Hub END: Vertex AI Claude 能力项与端点断言] -- LLM Hub
 
 	byModel := pricingEndpointTypesByModel(t)
 
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gpt-4o"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeGemini, constant.EndpointTypeOpenAI}, byModel["gemini-2.5-flash"])
 	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}, byModel["claude-3-5-sonnet"])
+	// [LLM Hub BEGIN: Vertex AI Claude 端点类型验证断言] -- LLM Hub
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeAnthropic, constant.EndpointTypeOpenAI}, byModel["claude-opus-5"])
+	// [LLM Hub END: Vertex AI Claude 端点类型验证断言] -- LLM Hub
 }
 
 func TestInitChannelCacheInvalidatesPricingCache(t *testing.T) {
@@ -291,4 +302,99 @@ func TestCacheUpdateChannelSyncsAdvancedCustomConfig(t *testing.T) {
 	CacheUpdateChannel(channel)
 
 	assert.Nil(t, channel2advancedCustomConfig[401])
+}
+
+func TestPricingCustomEndpointsAndGlobalProtection(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 501, constant.ChannelTypeGemini, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 501, "gemini-2.5-flash")
+	insertPricingEndpointAbility(t, 501, "veo-3.1-generate-001")
+
+	require.NoError(t, DB.Create(&Model{
+		ModelName: "veo-3.1-generate-001",
+		Endpoints: `{
+			"gemini": "/v1beta/models/veo-3.1-generate-001:predictLongRunning",
+			"custom-task": {
+				"path": "/v1/tasks/veo",
+				"method": "POST"
+			}
+		}`,
+		Status:   1,
+		NameRule: NameRuleExact,
+	}).Error)
+
+	InitChannelCache()
+	pricings := GetPricing()
+	supportedMap := GetSupportedEndpointMap()
+
+	// 1. 验证方案 B：全局 supportedEndpointMap["gemini"] 未被 :predictLongRunning 污染，依然为标准生成端点
+	geminiEp, exists := supportedMap["gemini"]
+	require.True(t, exists)
+	assert.Equal(t, "/v1beta/models/{model}:generateContent", geminiEp.Path)
+	assert.Equal(t, "POST", geminiEp.Method)
+
+	// 2. 验证非标准协议 key 仍可写入全局 supportedEndpointMap
+	customEp, exists := supportedMap["custom-task"]
+	require.True(t, exists)
+	assert.Equal(t, "/v1/tasks/veo", customEp.Path)
+	assert.Equal(t, "POST", customEp.Method)
+
+	// 3. 验证方案 A：模型级 CustomEndpoints 包含该模型专属的端点配置
+	var veoPricing *Pricing
+	for i := range pricings {
+		if pricings[i].ModelName == "veo-3.1-generate-001" {
+			veoPricing = &pricings[i]
+			break
+		}
+	}
+	require.NotNil(t, veoPricing)
+	require.NotNil(t, veoPricing.CustomEndpoints)
+	assert.Equal(t, "/v1beta/models/veo-3.1-generate-001:predictLongRunning", veoPricing.CustomEndpoints["gemini"].Path)
+	assert.Equal(t, "/v1/tasks/veo", veoPricing.CustomEndpoints["custom-task"].Path)
+
+	// 4. 验证其他 Gemini 模型（如 gemini-2.5-flash）没有 CustomEndpoints 污染
+	var flashPricing *Pricing
+	for i := range pricings {
+		if pricings[i].ModelName == "gemini-2.5-flash" {
+			flashPricing = &pricings[i]
+			break
+		}
+	}
+	require.NotNil(t, flashPricing)
+	assert.Nil(t, flashPricing.CustomEndpoints)
+}
+
+// Reasoning variants such as claude-opus-5-high bill at their base model's
+// price, so the pricing page shows that price instead of the unconfigured
+// fallback ratio; a variant with a price of its own keeps it.
+func TestPricingReasoningVariantsShowTheBaseModelPrice(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+	savedPrices := ratio_setting.ModelPrice2JSONString()
+	t.Cleanup(func() {
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+		InvalidatePricingCache()
+	})
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{"claude-opus-5-max": 0.5}`))
+
+	insertPricingEndpointChannel(t, 301, constant.ChannelTypeAnthropic, dto.ChannelOtherSettings{})
+	for _, name := range []string{"claude-opus-5", "claude-opus-5-high", "claude-opus-5-thinking", "claude-opus-5-max"} {
+		insertPricingEndpointAbility(t, 301, name)
+	}
+	InvalidatePricingCache()
+
+	byModel := map[string]Pricing{}
+	for _, item := range GetPricing() {
+		byModel[item.ModelName] = item
+	}
+	base := byModel["claude-opus-5"]
+	require.Equal(t, billing_setting.BillingModeTieredExpr, base.BillingMode)
+	require.NotEmpty(t, base.BillingExpr)
+	for _, variant := range []string{"claude-opus-5-high", "claude-opus-5-thinking"} {
+		assert.Equal(t, base.BillingMode, byModel[variant].BillingMode, variant)
+		assert.Equal(t, base.BillingExpr, byModel[variant].BillingExpr, variant)
+	}
+	assert.Equal(t, 1, byModel["claude-opus-5-max"].QuotaType, "a variant's own fixed price wins")
+	assert.Equal(t, 0.5, byModel["claude-opus-5-max"].ModelPrice)
+	assert.Empty(t, byModel["claude-opus-5-max"].BillingExpr)
 }

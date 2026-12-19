@@ -29,7 +29,10 @@ const defaultAuthSettings: AuthSettings = {
   'oidc.authorization_endpoint': '',
   'oidc.token_endpoint': '',
   'oidc.user_info_endpoint': '',
+  'oidc.casdoor_url': '', // -- LLM Hub
   TelegramOAuthEnabled: false,
+  'telegram.client_id': '',
+  'telegram.client_secret': '',
   TelegramBotToken: '',
   TelegramBotName: '',
   LinuxDOOAuthEnabled: false,
@@ -46,6 +49,7 @@ const defaultAuthSettings: AuthSettings = {
   'passkey.enabled': false,
   'passkey.rp_display_name': '',
   'passkey.rp_id': '',
+  'passkey.legacy_rp_ids': '',
   'passkey.origins': '',
   'passkey.allow_insecure_origin': false,
   'passkey.user_verification': 'preferred',

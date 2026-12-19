@@ -1,24 +1,58 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google" content="notranslate" />
+    <meta name="applicable-device" content="pc,mobile" />
+    <!-- The Go web handler supplies per-domain and per-page SEO metadata.
+         The frontend applies the same configuration during SPA navigation. -->
+    <title>LLM Hub</title>
+    <meta name="theme-color" content="#fff" />
+    <!-- 百度站长验证 -->
+    <meta name="baidu-site-verification" content="codeva-HR6d1zF63c" />
 
-    <!-- Primary Meta Tags -->
-    <title>New API</title>
-    <meta name="title" content="New API" />
+    <!-- 搜狗站长验证 -->
+    <meta name="sogou_site_verification" content="4WQ0suwTfi" />
+
+    <!-- 360站长验证 -->
     <meta
-      name="description"
-      content="Unified AI API gateway and admin dashboard."
+      name="360-site-verification"
+      content="45e4769417bae32d5d4b6e969446c37d"
     />
 
-    <meta name="theme-color" content="#fff" />
+    <!-- 必应站长验证 -->
+    <meta name="msvalidate.01" content="4FF425687A09ABC4DA4874F4F49AE6A1" />
+
+    <!-- Google站长验证 -->
+    <meta
+      name="google-site-verification"
+      content="o5JuLY4CXEntuNEL598-3BAiOYDN7Om_PJuW56wAdrE"
+    />
+
+    <!-- Yandex站长验证 (针对俄罗斯及俄语区搜索引擎) -->
+    <meta name="yandex-verification" content="40facbefb03021f0" />
+
+    <!-- Resolve the theme before first paint so the page never flashes light
+         and one-shot detectors (e.g. Dark Reader) see the real theme.
+         Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
+    <script>
+      ;(function () {
+        var theme = 'system'
+        try {
+          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
+        } catch (e) {}
+        if (theme !== 'dark' && theme !== 'light') {
+          theme = window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+        }
+        document.documentElement.classList.add(theme)
+      })()
+    </script>
     <!--umami-->
     <!--Google Analytics-->
   </head>
-
   <body>
     <div id="root" translate="no" class="notranslate"></div>
   </body>

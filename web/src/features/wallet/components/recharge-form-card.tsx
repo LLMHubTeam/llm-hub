@@ -1,6 +1,11 @@
 import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
-import { useState, useEffect } from 'react'
-import { useTranslation } from 'react-i18next'
+// [LLM Hub BEGIN: 充值表单导入 useCallback 钩子] -- LLM Hub
+// 原上游代码:
+// import { useState, useEffect } from 'react'
+import { useState, useCallback } from 'react'
+// [LLM Hub END: 充值表单导入 useCallback 钩子] -- LLM Hub
+// 原上游代码: import { Trans, useTranslation } from 'react-i18next' -- LLM Hub
+import { useTranslation } from 'react-i18next' // -- LLM Hub
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -19,13 +24,22 @@ import {
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+// [LLM Hub BEGIN: 充值表单按需导入工具函数] -- LLM Hub
+// 原上游代码:
+// import {
+//   formatCurrency,
+//   getDiscountLabel,
+//   getPaymentIcon,
+//   getMinTopupAmount,
+//   calculatePresetPricing,
+// } from '../lib'
 import {
-  formatCurrency,
   getDiscountLabel,
   getPaymentIcon,
   getMinTopupAmount,
   calculatePresetPricing,
 } from '../lib'
+// [LLM Hub END: 充值表单按需导入工具函数] -- LLM Hub
 import type {
   PaymentMethod,
   PresetAmount,
@@ -72,8 +86,13 @@ export function RechargeFormCard({
   onSelectPreset,
   topupAmount,
   onTopupAmountChange,
-  paymentAmount,
-  calculating,
+  // [LLM Hub BEGIN: 充值表单隐藏待支付金额相关入参] -- LLM Hub
+  // 原上游代码:
+  // paymentAmount,
+  // calculating,
+  paymentAmount: _paymentAmount,
+  calculating: _calculating,
+  // [LLM Hub END: 充值表单隐藏待支付金额相关入参] -- LLM Hub
   onPaymentMethodSelect,
   paymentLoading,
   redemptionCode,
@@ -95,22 +114,72 @@ export function RechargeFormCard({
   enableWaffoPancakeTopup,
 }: RechargeFormCardProps) {
   const { t } = useTranslation()
-  const [localAmount, setLocalAmount] = useState(topupAmount.toString())
+  // [LLM Hub BEGIN: 充值金额输入解析浮点数适配] -- LLM Hub
+  // 原上游代码:
+  // const [localAmount, setLocalAmount] = useState(topupAmount.toString())
+  //
+  // useEffect(() => {
+  //   // Empty string must survive, otherwise the field can never be cleared
+  //   setLocalAmount((prev) =>
+  //     prev === '' && topupAmount === 0 ? prev : topupAmount.toString()
+  //   )
+  // }, [topupAmount])
+  //
+  // const handleAmountChange = (value: string) => {
+  //   setLocalAmount(value)
+  //   const numValue = Number.parseInt(value) || 0
+  //   if (numValue >= 0) {
+  //     onTopupAmountChange(numValue)
+  //   }
+  // }
+  const toDisplayAmount = useCallback(
+    (usdVal: number): number => {
+      if (!usdExchangeRate || usdExchangeRate === 1) return usdVal
+      return Number.parseFloat((usdVal * usdExchangeRate).toFixed(4))
+    },
+    [usdExchangeRate]
+  )
 
-  useEffect(() => {
+  const toUsdAmount = useCallback(
+    (displayVal: number): number => {
+      if (!usdExchangeRate || usdExchangeRate === 1) return displayVal
+      return Number.parseFloat((displayVal / usdExchangeRate).toFixed(4))
+    },
+    [usdExchangeRate]
+  )
+
+  const [localAmount, setLocalAmount] = useState(() =>
+    toDisplayAmount(topupAmount).toString()
+  )
+
+  // Follow amount or rate changes made outside the field during render
+  // instead of in an effect, which would render the stale text first.
+  const [syncedAmount, setSyncedAmount] = useState({
+    topupAmount,
+    toDisplayAmount,
+  })
+  if (
+    syncedAmount.topupAmount !== topupAmount ||
+    syncedAmount.toDisplayAmount !== toDisplayAmount
+  ) {
+    setSyncedAmount({ topupAmount, toDisplayAmount })
     // Empty string must survive, otherwise the field can never be cleared
-    setLocalAmount((prev) =>
-      prev === '' && topupAmount === 0 ? prev : topupAmount.toString()
-    )
-  }, [topupAmount])
+    const currentDisplay = toDisplayAmount(topupAmount)
+    const typedNum = Number.parseFloat(localAmount)
+    const keepTyped =
+      (localAmount === '' && topupAmount === 0) ||
+      (!Number.isNaN(typedNum) && Math.abs(typedNum - currentDisplay) < 1e-4)
+    if (!keepTyped) setLocalAmount(currentDisplay.toString())
+  }
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)
-    const numValue = Number.parseInt(value) || 0
+    const numValue = Number.parseFloat(value) || 0
     if (numValue >= 0) {
-      onTopupAmountChange(numValue)
+      onTopupAmountChange(toUsdAmount(numValue))
     }
   }
+  // [LLM Hub END: 充值金额输入解析浮点数适配] -- LLM Hub
 
   const hasConfigurableTopup =
     topupInfo?.enable_online_topup ||
@@ -214,17 +283,22 @@ export function RechargeFormCard({
                         preset.discount ||
                         topupInfo?.discount?.[preset.value] ||
                         1.0
-                      const {
-                        displayValue,
-                        actualPrice,
-                        savedAmount,
-                        hasDiscount,
-                      } = calculatePresetPricing(
-                        preset.value,
-                        priceRatio,
-                        discount,
-                        usdExchangeRate
-                      )
+                      // [LLM Hub BEGIN: 预设卡片解构仅保留展示值与折扣状态] -- LLM Hub
+                      // 原上游代码:
+                      // const {
+                      //   displayValue,
+                      //   actualPrice,
+                      //   savedAmount,
+                      //   hasDiscount,
+                      // } = calculatePresetPricing(
+                      const { displayValue, hasDiscount } =
+                        calculatePresetPricing(
+                          // [LLM Hub END: 预设卡片解构仅保留展示值与折扣状态] -- LLM Hub
+                          preset.value,
+                          priceRatio,
+                          discount,
+                          usdExchangeRate
+                        )
                       return (
                         <Button
                           key={preset.value}
@@ -236,6 +310,7 @@ export function RechargeFormCard({
                               : 'border-muted'
                           )}
                           onClick={() => onSelectPreset(preset)}
+                          aria-pressed={selectedPreset === preset.value} // -- LLM Hub
                         >
                           <div className='flex w-full items-center justify-between'>
                             <div className='text-base font-semibold sm:text-lg'>
@@ -243,19 +318,33 @@ export function RechargeFormCard({
                             </div>
                             {hasDiscount && (
                               <div className='text-xs font-medium text-green-600'>
-                                {getDiscountLabel(discount)}
+                                {getDiscountLabel(discount, t)}
                               </div>
                             )}
                           </div>
+                          {/* [LLM Hub BEGIN: 隐藏预设卡片实际支付与立省文案] -- LLM Hub */}
+                          {/* 原上游代码:
                           <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
-                            Pay {formatCurrency(actualPrice)}
-                            {hasDiscount && savedAmount > 0 && (
-                              <span className='text-green-600'>
-                                {' '}
-                                • Save {formatCurrency(savedAmount)}
-                              </span>
+                            {hasDiscount && savedAmount > 0 ? (
+                              <Trans
+                                t={t}
+                                i18nKey='Pay {{amount}} <savings>• Save {{saved}}</savings>'
+                                values={{
+                                  amount: formatCurrency(actualPrice),
+                                  saved: formatCurrency(savedAmount),
+                                }}
+                                components={{
+                                  savings: <span className='text-green-600' />,
+                                }}
+                              />
+                            ) : (
+                              t('Pay {{amount}}', {
+                                amount: formatCurrency(actualPrice),
+                              })
                             )}
                           </div>
+                          */}
+                          {/* [LLM Hub END: 隐藏预设卡片实际支付与立省文案] -- LLM Hub */}
                         </Button>
                       )
                     })}
@@ -271,15 +360,34 @@ export function RechargeFormCard({
                   {t('Custom Amount')}
                 </Label>
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
+                  {/* [LLM Hub BEGIN: 自定义充值金额输入步进支持小数] -- LLM Hub */}
+                  {/* 原上游代码:
                   <Input
                     id='topup-amount'
                     type='number'
                     value={localAmount}
                     onChange={(e) => handleAmountChange(e.target.value)}
                     min={minTopup}
-                    placeholder={`Minimum ${minTopup}`}
+                    placeholder={t('Minimum {{amount}}', { amount: minTopup })}
                     className='h-9 text-base sm:h-10 sm:text-lg'
                   />
+                  */}
+                  <Input
+                    id='topup-amount'
+                    type='number'
+                    step='0.01'
+                    value={localAmount}
+                    onChange={(e) => handleAmountChange(e.target.value)}
+                    min={toDisplayAmount(minTopup)}
+                    placeholder={t('Minimum {{amount}}', {
+                      amount: toDisplayAmount(minTopup),
+                    })}
+                    className='h-9 text-base sm:h-10 sm:text-lg'
+                  />
+
+                  {/* [LLM Hub END: 自定义充值金额输入步进支持小数] -- LLM Hub */}
+                  {/* [LLM Hub BEGIN: 隐藏自定义金额待支付金额栏] -- LLM Hub */}
+                  {/* 原上游代码:
                   <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
                     <span className='text-muted-foreground truncate text-xs'>
                       {t('Amount to pay:')}
@@ -292,6 +400,8 @@ export function RechargeFormCard({
                       </span>
                     )}
                   </div>
+                  */}
+                  {/* [LLM Hub END: 隐藏自定义金额待支付金额栏] -- LLM Hub */}
                 </div>
               </div>
 

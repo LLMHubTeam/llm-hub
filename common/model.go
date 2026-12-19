@@ -12,18 +12,58 @@ var (
 	ImageGenerationModels = []string{
 		"dall-e-3",
 		"dall-e-2",
-		"gpt-image-1",
+		"prefix:dall-e", // Deprecated upstream models; retained for compatible routes.
+		"gpt-image-",
+		"qwen-image",
+		"z-image",
+		"wan2.7-image-pro",
+		"wan2.7-image",
+		"wan2.6-image",
+		"wan2.6-t2i",
+		"wan2.5-t2i-preview",
+		"wan2.2-t2i-flash",
+		"wan2.2-t2i-plus",
+		"wanx2.1-t2i-turbo",
+		"wanx2.1-t2i-plus",
+		"wanx2.0-t2i-turbo",
 		"prefix:imagen-",
 		"flux-",
 		"flux.1-",
+		// [LLM Hub BEGIN: 生图、视频、向量模型按名称识别] -- LLM Hub
+		"prefix:doubao-seedream-",
+		"prefix:seedream-",
+		"prefix:grok-imagine-image",
+		"prefix:grok-2-image",
+		// [LLM Hub END: 生图、视频、向量模型按名称识别] -- LLM Hub
 	}
-	OpenAITextModels = []string{
-		"gpt-",
-		"o1",
-		"o3",
-		"o4",
-		"chatgpt",
+	// [LLM Hub BEGIN: 生图、视频、向量模型按名称识别] -- LLM Hub
+	VideoGenerationModels = []string{
+		"prefix:wan3.0-video",
+		"prefix:wan3.1-video",
+		"prefix:wan-video",
+		"prefix:veo-",
+		"prefix:doubao-seedance-",
+		"prefix:seedance-",
+		"prefix:sora-",
+		"prefix:kling-",
+		"prefix:jimeng_",
+		"prefix:jimeng-",
+		"prefix:minimax-hailuo",
+		"prefix:minimax-h3",
+		"prefix:hailuo",
+		"prefix:t2v-01",
+		"prefix:i2v-01",
+		"prefix:s2v-01",
+		"prefix:vidu",
+		"prefix:grok-imagine-video",
 	}
+	EmbeddingModels = []string{
+		"prefix:text-embedding-",
+		"prefix:gemini-embedding-",
+		"prefix:doubao-embedding-",
+		"prefix:bge-",
+	}
+	// [LLM Hub END: 生图、视频、向量模型按名称识别] -- LLM Hub
 )
 
 func IsOpenAIResponseOnlyModel(modelName string) bool {
@@ -38,22 +78,62 @@ func IsOpenAIResponseOnlyModel(modelName string) bool {
 func IsImageGenerationModel(modelName string) bool {
 	modelName = strings.ToLower(modelName)
 	for _, m := range ImageGenerationModels {
-		if strings.Contains(modelName, m) {
-			return true
+		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
+			if strings.HasPrefix(modelName, prefix) {
+				return true
+			}
+			continue
 		}
-		if strings.HasPrefix(m, "prefix:") && strings.HasPrefix(modelName, strings.TrimPrefix(m, "prefix:")) {
+		if strings.Contains(modelName, m) {
 			return true
 		}
 	}
 	return false
 }
 
-func IsOpenAITextModel(modelName string) bool {
+// [LLM Hub BEGIN: 生图、视频、向量模型按名称识别] -- LLM Hub
+
+func IsVideoGenerationModel(modelName string) bool {
 	modelName = strings.ToLower(modelName)
-	for _, m := range OpenAITextModels {
+	for _, m := range VideoGenerationModels {
+		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
+			if strings.HasPrefix(modelName, prefix) {
+				return true
+			}
+			continue
+		}
+		if strings.Contains(modelName, m) {
+			return true
+		}
+	}
+	// wan* 的视频特征匹配：排除逻辑仅限 wan* 前缀，杜绝误伤 wan 生图模型
+	if strings.HasPrefix(modelName, "wan") {
+		if strings.Contains(modelName, "image") || strings.Contains(modelName, "t2i") {
+			return false
+		}
+		for _, tag := range []string{"-video", "-t2v", "-i2v", "-s2v", "-kf2v"} {
+			if strings.Contains(modelName, tag) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func IsEmbeddingModel(modelName string) bool {
+	modelName = strings.ToLower(modelName)
+	for _, m := range EmbeddingModels {
+		if prefix, ok := strings.CutPrefix(m, "prefix:"); ok {
+			if strings.HasPrefix(modelName, prefix) {
+				return true
+			}
+			continue
+		}
 		if strings.Contains(modelName, m) {
 			return true
 		}
 	}
 	return false
 }
+
+// [LLM Hub END: 生图、视频、向量模型按名称识别] -- LLM Hub

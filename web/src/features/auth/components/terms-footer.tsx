@@ -16,10 +16,17 @@ export function TermsFooter({
   status,
 }: TermsFooterProps) {
   const { t } = useTranslation()
+  // [LLM Hub BEGIN: 条款文案走 i18n] -- LLM Hub
+  // 原上游代码:
+  // const text =
+  //   variant === 'sign-in'
+  //     ? 'By clicking sign in, you agree to our'
+  //     : 'By creating an account, you agree to our'
   const text =
     variant === 'sign-in'
-      ? 'By clicking sign in, you agree to our'
-      : 'By creating an account, you agree to our'
+      ? t('By clicking sign in, you agree to our')
+      : t('By creating an account, you agree to our')
+  // [LLM Hub END: 条款文案走 i18n] -- LLM Hub
 
   const hasUserAgreement = Boolean(status?.user_agreement_enabled)
   const hasPrivacyPolicy = Boolean(status?.privacy_policy_enabled)
@@ -29,11 +36,13 @@ export function TermsFooter({
   }
 
   const agreementLink = {
-    label: 'User Agreement',
+    // 原上游代码: label: 'User Agreement', -- LLM Hub
+    label: t('User Agreement'), // -- LLM Hub
     href: '/user-agreement',
   }
   const privacyLink = {
-    label: 'Privacy Policy',
+    // 原上游代码: label: 'Privacy Policy', -- LLM Hub
+    label: t('Privacy Policy'), // -- LLM Hub
     href: '/privacy-policy',
   }
 
@@ -49,13 +58,13 @@ export function TermsFooter({
 
   return (
     <p className={cn('text-muted-foreground text-center text-xs', className)}>
-      {text}{' '}
+      {t(text)}{' '}
       {firstLink && (
         <a
           href={firstLink.href}
           className='hover:text-primary underline underline-offset-4'
         >
-          {firstLink.label}
+          {t(firstLink.label)}
         </a>
       )}
       {secondLink && (
@@ -66,7 +75,7 @@ export function TermsFooter({
             href={secondLink.href}
             className='hover:text-primary underline underline-offset-4'
           >
-            {secondLink.label}
+            {t(secondLink.label)}
           </a>
         </>
       )}

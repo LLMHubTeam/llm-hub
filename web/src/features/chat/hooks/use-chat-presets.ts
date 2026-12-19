@@ -23,8 +23,14 @@ function getStoredStatusChats(): RawChatConfig {
 
 function extractServerAddress(status: SystemStatus | null) {
   const fromStatus =
+    // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+    (status?.api_server_address as string | undefined) ??
+    // [LLM Hub END: API 网关域名解耦] -- LLM Hub
     (status?.server_address as string | undefined) ??
     (status?.serverAddress as string | undefined) ??
+    // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+    status?.data?.api_server_address ??
+    // [LLM Hub END: API 网关域名解耦] -- LLM Hub
     status?.data?.server_address ??
     (status?.data as Record<string, unknown> | undefined)?.serverAddress
 

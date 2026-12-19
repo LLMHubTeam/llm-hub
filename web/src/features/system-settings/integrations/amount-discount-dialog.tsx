@@ -19,10 +19,14 @@ import { Input } from '@/components/ui/input'
 
 const createAmountDiscountDialogSchema = (t: (key: string) => string) =>
   z.object({
-    amount: z
-      .number()
-      .positive(t('Amount must be greater than 0'))
-      .int(t('Amount must be a whole number')),
+    // [LLM Hub BEGIN: 充值金额校验支持浮点数] -- LLM Hub
+    // 原上游代码:
+    // amount: z
+    //   .number()
+    //   .positive(t('Amount must be greater than 0'))
+    //   .int(t('Amount must be a whole number')),
+    amount: z.number().positive(t('Amount must be greater than 0')),
+    // [LLM Hub END: 充值金额校验支持浮点数] -- LLM Hub
     discountRate: z
       .number()
       .positive(t('Discount rate must be greater than 0'))
@@ -131,6 +135,8 @@ export function AmountDiscountDialog({
               <FormItem>
                 <FormLabel>{t('Recharge Amount (USD)')}</FormLabel>
                 <FormControl>
+                  {/* [LLM Hub BEGIN: 充值金额输入框步进与浮点解析] -- LLM Hub */}
+                  {/* 原上游代码:
                   <Input
                     type='number'
                     step='1'
@@ -142,6 +148,19 @@ export function AmountDiscountDialog({
                     }
                     disabled={isEditMode}
                   />
+                  */}
+                  <Input
+                    type='number'
+                    step='0.01'
+                    min='0.01'
+                    placeholder={t('e.g., 100')}
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseFloat(e.target.value) || 0)
+                    }
+                    disabled={isEditMode}
+                  />
+                  {/* [LLM Hub END: 充值金额输入框步进与浮点解析] -- LLM Hub */}
                 </FormControl>
                 <FormDescription>
                   {isEditMode
@@ -162,6 +181,8 @@ export function AmountDiscountDialog({
               <FormItem>
                 <FormLabel>{t('Discount Rate')}</FormLabel>
                 <FormControl>
+                  {/* [LLM Hub BEGIN: 折扣率输入框浮点解析适配] -- LLM Hub */}
+                  {/* 原上游代码:
                   <Input
                     type='number'
                     step='0.01'
@@ -173,6 +194,19 @@ export function AmountDiscountDialog({
                       field.onChange(parseFloat(e.target.value) || 0)
                     }
                   />
+                  */}
+                  <Input
+                    type='number'
+                    step='0.01'
+                    min='0.01'
+                    max='1'
+                    placeholder={t('e.g., 0.95')}
+                    {...field}
+                    onChange={(e) =>
+                      field.onChange(Number.parseFloat(e.target.value) || 0)
+                    }
+                  />
+                  {/* [LLM Hub END: 折扣率输入框浮点解析适配] -- LLM Hub */}
                 </FormControl>
                 <FormDescription>
                   {t('Final price multiplier (0.95 = 5% discount')}

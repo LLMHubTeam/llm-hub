@@ -211,7 +211,16 @@ const APP_TEMPLATES: Array<
 const PROFILE_BY_NAME = (name: string) => {
   const n = name.toLowerCase()
   if (/embed|rerank/.test(n)) return 'embedding'
-  if (/image|sora|veo|kling|pika|jimeng|dalle|imagen/.test(n)) return 'image'
+  // [LLM Hub BEGIN: 扩充生图和视频模型名识别] -- LLM Hub
+  // 原上游代码: if (/image|sora|veo|kling|pika|jimeng|dalle|imagen/.test(n)) return 'image'
+  if (
+    /image|sora|veo|kling|pika|jimeng|dall-?e|imagen|seedance|seedream|hailuo|vidu|t2v|i2v|flux|midjourney|sd|stable-diffusion|recraft|ideogram|cogvideo|hunyuanvideo|gen-?3|runway|wan-/.test(
+      n
+    )
+  ) {
+    return 'image'
+  }
+  // [LLM Hub END: 扩充生图和视频模型名识别] -- LLM Hub
   if (/whisper|tts|voice|audio/.test(n)) return 'audio'
   if (/o1|o3|o4|reasoning|thinking|deepseek-r/.test(n)) return 'reasoning'
   if (/flash|haiku|mini|small|nano|fast/.test(n)) return 'fast'
@@ -297,8 +306,8 @@ export function buildGroupPerformance(model: PricingModel): GroupPerformance[] {
   const spec = PROFILE_SPECS[profile]
   const baseSeed = hashStringToSeed(model.model_name)
 
-  return targets
-    .slice()
+  // 原上游代码: return targets.slice() -- LLM Hub
+  return [...targets] // -- LLM Hub
     .sort((a, b) => a.localeCompare(b))
     .map<GroupPerformance>((group) => {
       const rand = seededRandom(baseSeed ^ hashStringToSeed(group))
@@ -487,6 +496,7 @@ export type SupportedParameter = {
     | 'object'
     | 'array'
     | 'enum'
+    | 'file' // -- LLM Hub
   defaultValue?: string | number | boolean
   range?: string
   enumValues?: string[]
@@ -716,6 +726,50 @@ const IMAGE_PARAMS: SupportedParameter[] = [
   },
 ]
 
+// [LLM Hub BEGIN: 图片编辑端点参数表] -- LLM Hub
+const IMAGE_EDIT_PARAMS: SupportedParameter[] = [
+  {
+    name: 'image',
+    type: 'file',
+    required: true,
+    descriptionKey: 'The image to edit',
+  },
+  {
+    name: 'prompt',
+    type: 'string',
+    required: true,
+    descriptionKey: 'Text description of the desired image',
+  },
+  {
+    name: 'mask',
+    type: 'file',
+    descriptionKey:
+      'An additional image whose transparent areas indicate where to edit',
+  },
+  {
+    name: 'size',
+    type: 'enum',
+    enumValues: ['256x256', '512x512', '1024x1024'],
+    defaultValue: '1024x1024',
+    descriptionKey: 'Output image size',
+  },
+  {
+    name: 'n',
+    type: 'integer',
+    defaultValue: 1,
+    range: '1 ~ 10',
+    descriptionKey: 'Number of images to generate',
+  },
+  {
+    name: 'response_format',
+    type: 'enum',
+    enumValues: ['url', 'b64_json'],
+    defaultValue: 'url',
+    descriptionKey: 'How to deliver the resulting image',
+  },
+]
+// [LLM Hub END: 图片编辑端点参数表] -- LLM Hub
+
 const VIDEO_PARAMS: SupportedParameter[] = [
   {
     name: 'prompt',
@@ -723,19 +777,24 @@ const VIDEO_PARAMS: SupportedParameter[] = [
     required: true,
     descriptionKey: 'Text description of the desired video',
   },
+  // [LLM Hub BEGIN: 视频参数对齐 OpenAI 视频接口（seconds、size）] -- LLM Hub
+  // 原上游代码:
+  // { name: 'duration', type: 'integer', range: '1 ~ 60', descriptionKey: 'Video length in seconds' },
+  // { name: 'aspect_ratio', type: 'enum', enumValues: ['16:9', '9:16', '1:1'], defaultValue: '16:9', descriptionKey: 'Output aspect ratio' },
   {
-    name: 'duration',
+    name: 'seconds',
     type: 'integer',
     range: '1 ~ 60',
+    defaultValue: 5,
     descriptionKey: 'Video length in seconds',
   },
   {
-    name: 'aspect_ratio',
-    type: 'enum',
-    enumValues: ['16:9', '9:16', '1:1'],
-    defaultValue: '16:9',
-    descriptionKey: 'Output aspect ratio',
+    name: 'size',
+    type: 'string',
+    defaultValue: '1280x720',
+    descriptionKey: 'Output video resolution',
   },
+  // [LLM Hub END: 视频参数对齐 OpenAI 视频接口（seconds、size）] -- LLM Hub
   {
     name: 'fps',
     type: 'integer',
@@ -743,35 +802,127 @@ const VIDEO_PARAMS: SupportedParameter[] = [
     defaultValue: 24,
     descriptionKey: 'Frames per second',
   },
+  // [LLM Hub BEGIN: 视频参数对齐 OpenAI 视频接口（seconds、size）] -- LLM Hub
+  {
+    name: 'aspect_ratio',
+    type: 'enum',
+    enumValues: ['16:9', '9:16', '1:1'],
+    defaultValue: '16:9',
+    descriptionKey: 'Output aspect ratio',
+  },
+  // [LLM Hub END: 视频参数对齐 OpenAI 视频接口（seconds、size）] -- LLM Hub
 ]
 
 type ApiCategory = 'reasoning' | 'embedding' | 'image' | 'video' | 'chat'
 
+// [LLM Hub BEGIN: API 类别优先按端点元数据判断] -- LLM Hub
+// 原上游代码:
+// /**
+//  * Refine the broad PROFILE_BY_NAME bucket into an API-shape category. The
+//  * `image` bucket from `PROFILE_BY_NAME` lumps still-image and video models
+//  * together (because their performance profiles overlap); for the API tab we
+//  * need to distinguish them so the request-parameter table is accurate.
+//  */
+// function apiCategoryOf(model: PricingModel): ApiCategory {
+//   const profile = PROFILE_BY_NAME(model.model_name)
+//   if (profile === 'embedding' || profile === 'reasoning') return profile
+//   if (profile === 'image') {
+//     return /sora|veo|kling|pika|video|wan-|hunyuanvideo/i.test(model.model_name)
+//       ? 'video'
+//       : 'image'
+//   }
+//   return 'chat'
+// }
 /**
- * Refine the broad PROFILE_BY_NAME bucket into an API-shape category. The
- * `image` bucket from `PROFILE_BY_NAME` lumps still-image and video models
- * together (because their performance profiles overlap); for the API tab we
- * need to distinguish them so the request-parameter table is accurate.
+ * Refine the broad PROFILE_BY_NAME bucket into an API-shape category.
+ * Prioritizes objective supported_endpoint_types and custom_endpoints from backend,
+ * falling back to model name regex only when endpoint metadata is absent.
  */
 function apiCategoryOf(model: PricingModel): ApiCategory {
+  const endpoints = model.supported_endpoint_types ?? []
+  if (endpoints.includes('openai-video')) return 'video'
+  if (endpoints.includes('image-generation')) return 'image'
+  if (endpoints.includes('embeddings') || endpoints.includes('jina-rerank')) {
+    return 'embedding'
+  }
+
+  if (model.custom_endpoints) {
+    for (const [key, ep] of Object.entries(model.custom_endpoints)) {
+      const path = (ep.path ?? '')
+        .toLowerCase()
+        .split('?')[0]
+        .replace(/\/+$/, '')
+      const k = key.toLowerCase().trim()
+      if (k.includes('video') || path.endsWith('/videos')) return 'video'
+      if (
+        k.includes('image') ||
+        path.endsWith('/images/generations') ||
+        path.endsWith('/images/edits')
+      ) {
+        return 'image'
+      }
+      if (k.includes('embed') || path.endsWith('/embeddings')) {
+        return 'embedding'
+      }
+    }
+  }
+
+  const name = (model.model_name ?? '').toLowerCase()
+  if (
+    /sora|veo|kling|pika|video|wan-|hunyuanvideo|seedance|vidu|hailuo|cogvideo|gen-?3|runway|t2v|i2v/.test(
+      name
+    )
+  ) {
+    return 'video'
+  }
+  if (
+    /image|dall-?e|imagen|seedream|flux|midjourney|sd|stable-diffusion|recraft|ideogram|jimeng/.test(
+      name
+    )
+  ) {
+    return 'image'
+  }
+
   const profile = PROFILE_BY_NAME(model.model_name)
   if (profile === 'embedding' || profile === 'reasoning') return profile
-  if (profile === 'image') {
-    return /sora|veo|kling|pika|video|wan-|hunyuanvideo/i.test(model.model_name)
-      ? 'video'
-      : 'image'
-  }
   return 'chat'
 }
+// [LLM Hub END: API 类别优先按端点元数据判断] -- LLM Hub
 
 /**
  * Build the list of request parameters that the model accepts. The list is
  * shaped per-modality so reasoning, embedding, image, video and chat models
- * each show their relevant parameter set.
+ * each show their relevant parameter set. Supports active endpoint awareness. -- LLM Hub
  */
+// [LLM Hub BEGIN: 支持参数表随当前端点切换] -- LLM Hub
+// 原上游代码: export function buildSupportedParameters(model: PricingModel): SupportedParameter[] {
 export function buildSupportedParameters(
-  model: PricingModel
+  model: PricingModel,
+  activeEndpointType?: string,
+  activeEndpointPath?: string
 ): SupportedParameter[] {
+  const type = (activeEndpointType ?? '').toLowerCase().trim()
+  const path = (activeEndpointPath ?? '')
+    .toLowerCase()
+    .split('?')[0]
+    .replace(/\/+$/, '')
+
+  // 1. If explicit active endpoint is provided, align parameter table with current endpoint
+  if (type === 'image-edit' || path.endsWith('/images/edits')) {
+    return IMAGE_EDIT_PARAMS
+  }
+  if (type === 'image-generation' || path.endsWith('/images/generations')) {
+    return IMAGE_PARAMS
+  }
+  if (type === 'openai-video' || path.endsWith('/videos')) {
+    return VIDEO_PARAMS
+  }
+  if (type === 'embeddings' || path.endsWith('/embeddings')) {
+    return EMBEDDING_PARAMS
+  }
+
+  // 2. Otherwise fall back to model category
+  // [LLM Hub END: 支持参数表随当前端点切换] -- LLM Hub
   const cat = apiCategoryOf(model)
   if (cat === 'reasoning') return REASONING_PARAMS
   if (cat === 'embedding') return EMBEDDING_PARAMS
@@ -780,45 +931,8 @@ export function buildSupportedParameters(
   return COMMON_CHAT_PARAMS
 }
 
-export type RateLimit = {
-  group: string
-  rpm: number
-  tpm: number
-  rpd: number
-}
-
-/** Build per-group RPM / TPM / RPD limits for the model. */
-export function buildRateLimits(model: PricingModel): RateLimit[] {
-  const groups = (model.enable_groups ?? []).filter((g) => g && g !== 'auto')
-  const targets = groups.length > 0 ? groups : ['default']
-  const cat = apiCategoryOf(model)
-  const baseSeed = hashStringToSeed(`${model.model_name}:rl`)
-  const isHeavy = cat === 'image' || cat === 'video'
-  const isLight = cat === 'embedding'
-  const baseRpm = isHeavy ? 60 : isLight ? 5_000 : 500
-  const baseTpm = isHeavy ? 0 : isLight ? 1_000_000 : 200_000
-  const baseRpd = isHeavy ? 1_000 : isLight ? 100_000 : 10_000
-
-  return targets
-    .slice()
-    .sort((a, b) => a.localeCompare(b))
-    .map((group) => {
-      const rand = seededRandom(baseSeed ^ hashStringToSeed(group))
-      const tier = 0.6 + rand() * 1.4
-      return {
-        group,
-        rpm: Math.round((baseRpm * tier) / 10) * 10,
-        tpm: baseTpm === 0 ? 0 : Math.round((baseTpm * tier) / 1_000) * 1_000,
-        rpd: Math.round((baseRpd * tier) / 100) * 100,
-      }
-    })
-}
-
-/** Format an integer rate-limit value compactly. */
-export function formatRateLimit(value: number): string {
-  if (value <= 0) return '—'
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (value >= 1_000)
-    return `${(value / 1_000).toFixed(value >= 10_000 ? 0 : 1)}K`
-  return value.toLocaleString()
-}
+// [LLM Hub BEGIN: 删除伪随机限流数据] -- LLM Hub
+// 原上游此处有 RateLimit 类型、buildRateLimits（按模型名伪随机生成 RPM/TPM/RPD）
+// 和 formatRateLimit；本地已删除，定价页限流改由后端 rate_limit 数据经
+// ../lib/rate-limits.ts 生成。
+// [LLM Hub END: 删除伪随机限流数据] -- LLM Hub

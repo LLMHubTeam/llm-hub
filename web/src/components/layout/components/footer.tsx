@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { HtmlContent } from '@/components/html-content'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
 import { cn } from '@/lib/utils'
@@ -24,11 +25,15 @@ interface FooterProps {
   className?: string
 }
 
+// [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub
+/* 原上游代码:
 const NEW_API_FOOTER_ATTRIBUTION_KEY = [
   'footer',
   'new' + 'api',
   'projectAttributionSuffix',
 ].join('.')
+*/
+// [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub
 
 function FooterLinkItem(props: { link: FooterLink }) {
   const { t } = useTranslation()
@@ -61,18 +66,60 @@ function FooterLinkItem(props: { link: FooterLink }) {
 // Renders User Agreement / Privacy Policy links inline with the parent's
 // copyright row when either is configured in System Settings → Site. Emits
 // fragmented siblings so the parent flex container's gap controls spacing.
-function LegalLinks(props: { leadingSeparator?: boolean }) {
-  const { t } = useTranslation()
+// [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+// Custom footer HTML often carries its own legal column; skip any legal page
+// it already links to so the footer does not show the same link twice.
+function footerLinksTo(html: string, path: string): boolean {
+  return new RegExp(`href\\s*=\\s*["'][^"']*${path}(?:[/?#"']|$)`, 'i').test(
+    html
+  )
+}
+
+function useLegalLinkVisibility(footerHtml?: string) {
   const { status } = useStatus()
+  const userAgreement =
+    Boolean(status?.user_agreement_enabled) &&
+    !(footerHtml && footerLinksTo(footerHtml, '/user-agreement'))
+  const privacyPolicy =
+    Boolean(status?.privacy_policy_enabled) &&
+    !(footerHtml && footerLinksTo(footerHtml, '/privacy-policy'))
+  return { userAgreement, privacyPolicy, any: userAgreement || privacyPolicy }
+}
+// [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+
+// [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+// 原上游代码: function LegalLinks(props: { leadingSeparator?: boolean }) {
+function LegalLinks(props: {
+  leadingSeparator?: boolean
+  footerHtml?: string
+}) {
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  const { t } = useTranslation()
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  /* 原上游代码:
+  const { status } = useStatus()
+  */
+  const visible = useLegalLinkVisibility(props.footerHtml)
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
   const items: { key: string; label: string; href: string }[] = []
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  /* 原上游代码:
   if (status?.user_agreement_enabled) {
+  */
+  if (visible.userAgreement) {
+    // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
     items.push({
       key: 'user-agreement',
       label: t('User Agreement'),
       href: '/user-agreement',
     })
   }
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  /* 原上游代码:
   if (status?.privacy_policy_enabled) {
+  */
+  if (visible.privacyPolicy) {
+    // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
     items.push({
       key: 'privacy-policy',
       label: t('Privacy Policy'),
@@ -103,6 +150,8 @@ function LegalLinks(props: { leadingSeparator?: boolean }) {
   )
 }
 
+// [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub
+/* 原上游代码:
 // inline=true returns just the inner span for composition in a parent flex
 // row. inline=false wraps in a centered/right-aligned div (default).
 function ProjectAttribution(props: { currentYear: number; inline?: boolean }) {
@@ -116,7 +165,7 @@ function ProjectAttribution(props: { currentYear: number; inline?: boolean }) {
         rel='noopener noreferrer'
         className='text-foreground/70 hover:text-foreground font-medium transition-colors'
       >
-        {t('New API')}
+        {t('LLM Hub')}
       </a>
       . {t(NEW_API_FOOTER_ATTRIBUTION_KEY)}
     </span>
@@ -130,6 +179,8 @@ function ProjectAttribution(props: { currentYear: number; inline?: boolean }) {
     </div>
   )
 }
+*/
+// [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub
 
 export function Footer(props: FooterProps) {
   const { t } = useTranslation()
@@ -141,7 +192,7 @@ export function Footer(props: FooterProps) {
   } = useSystemConfig()
 
   const displayLogo = systemLogo || props.logo || '/logo.png'
-  const displayName = systemName || props.name || 'New API'
+  const displayName = systemName || props.name || 'LLM Hub'
   const isDemoSiteMode = Boolean(demoSiteEnabled)
   const currentYear = new Date().getFullYear()
 
@@ -203,6 +254,9 @@ export function Footer(props: FooterProps) {
   )
 
   const displayColumns = props.columns ?? fallbackColumns
+  // [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
+  const customFooterLegal = useLegalLinkVisibility(footerHtml)
+  // [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub
 
   if (footerHtml) {
     return (
@@ -214,14 +268,22 @@ export function Footer(props: FooterProps) {
       >
         <div className='mx-auto w-full max-w-6xl px-6 py-5'>
           <div className='bg-muted/20 border-border/50 flex flex-col items-center justify-between gap-4 rounded-2xl border px-4 py-4 backdrop-blur-sm sm:flex-row sm:px-5'>
-            <div
+            <HtmlContent
+              variant='embedded'
+              content={footerHtml}
               className='custom-footer text-muted-foreground min-w-0 text-center text-sm sm:text-left'
-              dangerouslySetInnerHTML={{ __html: footerHtml }}
             />
-            <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
-              <LegalLinks />
-              <ProjectAttribution currentYear={currentYear} inline />
-            </div>
+            {/* [LLM Hub BEGIN: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub */}
+            {/* 原上游代码: 无条件渲染下面的 div，并使用 <LegalLinks /> */}
+            {customFooterLegal.any && (
+              <div className='border-border/60 text-muted-foreground/45 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t pt-4 text-xs sm:w-auto sm:justify-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5'>
+                <LegalLinks footerHtml={footerHtml} />
+                {/* [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+                {/* 原上游代码: <ProjectAttribution currentYear={currentYear} inline /> */}
+                {/* [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+              </div>
+            )}
+            {/* [LLM Hub END: 自定义页脚已含协议链接时不再重复渲染] -- LLM Hub */}
           </div>
         </div>
       </footer>
@@ -254,14 +316,14 @@ export function Footer(props: FooterProps) {
           {/* Links columns */}
           {isDemoSiteMode && (
             <div className='grid grid-cols-3 gap-8 md:gap-16'>
-              {displayColumns.map((column, index) => (
-                <div key={index}>
+              {displayColumns.map((column) => (
+                <div key={column.title}>
                   <p className='text-muted-foreground/50 mb-3 text-xs font-medium tracking-wider uppercase'>
                     {t(column.title)}
                   </p>
                   <ul className='space-y-2.5'>
-                    {column.links.map((link, linkIndex) => (
-                      <li key={linkIndex}>
+                    {column.links.map((link) => (
+                      <li key={link.href}>
                         <FooterLinkItem link={link} />
                       </li>
                     ))}
@@ -282,7 +344,9 @@ export function Footer(props: FooterProps) {
             </span>
             <LegalLinks leadingSeparator />
           </div>
-          <ProjectAttribution currentYear={currentYear} />
+          {/* [LLM Hub BEGIN: 隐藏 New API 页脚归属声明] -- LLM Hub */}
+          {/* 原上游代码: <ProjectAttribution currentYear={currentYear} /> */}
+          {/* [LLM Hub END: 隐藏 New API 页脚归属声明] -- LLM Hub */}
         </div>
       </div>
     </footer>

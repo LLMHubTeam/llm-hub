@@ -1,6 +1,7 @@
 import {
   Activity,
   Box,
+  ClipboardList,
   CreditCard,
   FileText,
   FlaskConical,
@@ -8,18 +9,32 @@ import {
   LayoutDashboard,
   ListTodo,
   MessageSquare,
+  Receipt, // -- LLM Hub
+  ReceiptText, // -- LLM Hub
+  PlugZap,
   Radio,
   ServerCog,
   Settings,
+  ShieldCheck,
   Ticket,
   User,
   Users,
   Wallet,
+  Workflow,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { type SidebarData } from '@/components/layout/types'
+import type { SidebarBadges, SidebarData } from '@/components/layout/types'
+import { useStatus } from '@/hooks/use-status' // -- LLM Hub
+// [LLM Hub BEGIN: 发票审核入口权限] -- LLM Hub
+import {
+  ADMIN_PERMISSION_ACTIONS,
+  ADMIN_PERMISSION_RESOURCES,
+  hasPermission,
+} from '@/lib/admin-permissions'
+// [LLM Hub END: 发票审核入口权限] -- LLM Hub
 import { ROLE } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth-store' // -- LLM Hub
 
 /**
  * Root navigation groups for the application sidebar.
@@ -27,8 +42,20 @@ import { ROLE } from '@/lib/roles'
  * These are shown when the URL does not match any nested sidebar view
  * registered in `layout/lib/sidebar-view-registry.ts`.
  */
-export function useSidebarData(): SidebarData {
+export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
+  // [LLM Hub BEGIN: 发票审核入口] -- LLM Hub
+  const { status } = useStatus()
+  const user = useAuthStore((state) => state.auth.user)
+  // Kept after invoicing is switched off, so pending requests can be handled.
+  const showInvoiceReview =
+    status?.invoice_review_enabled === true &&
+    hasPermission(
+      user,
+      ADMIN_PERMISSION_RESOURCES.INVOICE,
+      ADMIN_PERMISSION_ACTIONS.READ
+    )
+  // [LLM Hub END: 发票审核入口] -- LLM Hub
 
   return {
     navGroups: [
@@ -73,6 +100,11 @@ export function useSidebarData(): SidebarData {
             icon: FileText,
           },
           {
+            title: t('Audit Logs'),
+            url: '/usage-logs/audit',
+            icon: ClipboardList,
+          },
+          {
             title: t('Task Logs'),
             url: '/usage-logs/task',
             activeUrls: ['/usage-logs/drawing'],
@@ -90,10 +122,20 @@ export function useSidebarData(): SidebarData {
             url: '/wallet',
             icon: Wallet,
           },
+          // [LLM Hub BEGIN: 发票入口] -- LLM Hub
+          ...(status?.invoice_enabled === true
+            ? [{ title: t('Invoices'), url: '/wallet/invoices', icon: Receipt }]
+            : []),
+          // [LLM Hub END: 发票入口] -- LLM Hub
           {
             title: t('Profile'),
             url: '/profile',
             icon: User,
+          },
+          {
+            title: t('Security & Access'),
+            url: '/security',
+            icon: ShieldCheck,
           },
         ],
       },
@@ -126,6 +168,17 @@ export function useSidebarData(): SidebarData {
             url: '/subscriptions',
             icon: CreditCard,
           },
+          // [LLM Hub BEGIN: 发票审核入口] -- LLM Hub
+          ...(showInvoiceReview
+            ? [
+                {
+                  title: t('Invoice management'),
+                  url: '/invoices',
+                  icon: ReceiptText,
+                },
+              ]
+            : []),
+          // [LLM Hub END: 发票审核入口] -- LLM Hub
           {
             title: t('System Info'),
             url: '/system-info',
@@ -133,10 +186,25 @@ export function useSidebarData(): SidebarData {
             requiredRole: ROLE.SUPER_ADMIN,
           },
           {
+            title: t('Plugins'),
+            url: '/task-plugins',
+            icon: PlugZap,
+            requiredRole: ROLE.SUPER_ADMIN,
+          },
+          {
+            title: t('Request processing'),
+            url: '/request-processing',
+            icon: Workflow,
+            requiredRole: ROLE.SUPER_ADMIN,
+          },
+          {
             title: t('System Settings'),
             url: '/system-settings/site',
             activeUrls: ['/system-settings'],
             icon: Settings,
+            requiredRole: ROLE.SUPER_ADMIN,
+            // Model pricing lives in System Settings.
+            badge: badges.modelPricing,
           },
         ],
       },

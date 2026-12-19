@@ -10,6 +10,11 @@ export const modelsQueryKeys = {
     [...modelsQueryKeys.lists(), filters] as const,
   detail: (id: number) => [...modelsQueryKeys.all, 'detail', id] as const,
   missing: () => [...modelsQueryKeys.all, 'missing'] as const,
+  // [LLM Hub BEGIN: 排序列表 QueryKey 缓存标识] -- LLM Hub
+  reorderList: () => [...modelsQueryKeys.all, 'reorder-list'] as const, // -- LLM Hub
+  // [LLM Hub END: 排序列表 QueryKey 缓存标识] -- LLM Hub
+  squareUsage: (days: number) =>
+    [...modelsQueryKeys.all, 'square-usage', days] as const,
 }
 
 /**

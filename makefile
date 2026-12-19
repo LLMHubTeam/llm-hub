@@ -3,8 +3,8 @@ API_DIR = .
 DEV_WEB_PORT ?= 5173
 DEV_COMPOSE_FILE = docker-compose.dev.yml
 DEV_POSTGRES_SERVICE = postgres
-DEV_API_SERVICE = new-api
-DEV_POSTGRES_DB = new-api
+DEV_API_SERVICE = llm-hub
+DEV_POSTGRES_DB = llm-hub
 DEV_POSTGRES_USER = root
 DEV_SQLITE_PATH ?= one-api.db
 
@@ -47,6 +47,10 @@ test:
 		GOWORK=off go test $$root_packages
 	@echo "Testing relaykit Go module..."
 	@cd relaykit && GOWORK=off go test ./...
+	@echo "Testing tokenkit Go module..."
+	@cd tokenkit && GOWORK=off go test ./...
+	@echo "Testing pluginkit Go module..."
+	@cd pluginkit && GOWORK=off go test ./...
 
 reset-setup:
 	@echo "Resetting local setup wizard state..."

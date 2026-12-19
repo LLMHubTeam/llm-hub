@@ -37,7 +37,11 @@ export function AmountDiscountVisualEditor({
 
     return Object.entries(parsed)
       .map(([amount, rate]) => ({
-        amount: Number.parseInt(amount, 10),
+        // [LLM Hub BEGIN: 充值折扣金额键解析浮点数适配] -- LLM Hub
+        // 原上游代码:
+        // amount: Number.parseInt(amount, 10),
+        amount: Number.parseFloat(amount),
+        // [LLM Hub END: 充值折扣金额键解析浮点数适配] -- LLM Hub
         discountRate:
           typeof rate === 'number' ? rate : Number.parseFloat(String(rate)),
       }))

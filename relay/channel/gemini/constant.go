@@ -2,10 +2,12 @@ package gemini
 
 var ModelList = []string{
 	// stable version
+	"gemini-4-carbon", "gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium", // -- LLM Hub
 	"gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash",
 	"gemini-2.0-flash-001", "gemini-2.0-flash-lite-001", "gemini-2.0-flash-lite",
 	"gemini-2.5-flash-lite",
-	"gemini-3-pro-image", "gemini-3.1-flash-image",
+	// 原上游代码: "gemini-3-pro-image", "gemini-3.1-flash-image", -- LLM Hub
+	"gemini-3-pro-image", "gemini-3.1-flash-image", "gemini-nano-banana-3", // -- LLM Hub
 	// latest version
 	"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-pro-latest",
 	"gemini-2.5-flash-native-audio-latest",
@@ -28,7 +30,11 @@ var ModelList = []string{
 	"imagen-4.0-fast-generate-001",
 	// veo models
 	"veo-2.0-generate-001", "veo-3.0-generate-001", "veo-3.0-fast-generate-001",
-	"veo-3.1-generate-preview", "veo-3.1-fast-generate-preview",
+	// [LLM Hub BEGIN: 支持 Google Veo 3.1 视频生成模型] -- LLM Hub
+	// 原上游代码仅有 preview 版本或无 3.1
+	"veo-3.1-generate-preview", "veo-3.1-fast-generate-preview", "veo-3.1-lite-generate-preview",
+	"veo-3.1-generate-001", "veo-3.1-fast-generate-001", "veo-3.1-lite-generate-001",
+	// [LLM Hub END: 支持 Google Veo 3.1 视频生成模型] -- LLM Hub
 	// other models
 	"aqa",
 }

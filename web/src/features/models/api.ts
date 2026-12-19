@@ -4,6 +4,9 @@ import type {
   GetModelsParams,
   GetModelsResponse,
   GetModelResponse,
+  // [LLM Hub BEGIN: 批量重排模型响应类型导入] -- LLM Hub
+  GetAllModelsForReorderResponse, // -- LLM Hub
+  // [LLM Hub END: 批量重排模型响应类型导入] -- LLM Hub
   GetVendorsResponse,
   GetVendorResponse,
   Model,
@@ -12,10 +15,11 @@ import type {
   SyncUpstreamResponse,
   PreviewUpstreamDiffResponse,
   MissingModelsResponse,
+  ModelSquareUsageResponse,
   PrefillGroupsResponse,
   SyncLocale,
   SyncSource,
-  SyncOverwritePayload,
+  MetadataSyncRequest,
   DeploymentSettingsResponse,
   ListDeploymentsResponse,
 } from './types'
@@ -58,7 +62,10 @@ export async function getModel(id: number): Promise<GetModelResponse> {
 export async function createModel(
   data: Partial<Model>
 ): Promise<{ success: boolean; message?: string; data?: Model }> {
-  const res = await api.post('/api/models/', data)
+  const res = await api.post('/api/models/', data, {
+    skipBusinessError: true,
+    skipErrorHandler: true,
+  })
   return res.data
 }
 
@@ -68,7 +75,10 @@ export async function createModel(
 export async function updateModel(
   data: Partial<Model> & { id: number }
 ): Promise<{ success: boolean; message?: string; data?: Model }> {
-  const res = await api.put('/api/models/', data)
+  const res = await api.put('/api/models/', data, {
+    skipBusinessError: true,
+    skipErrorHandler: true,
+  })
   return res.data
 }
 
@@ -83,13 +93,42 @@ export async function updateModelStatus(
   return res.data
 }
 
+// [LLM Hub BEGIN: 批量重排模型接口定义] -- LLM Hub
+/**
+ * Get all models unpaginated — used by the drag-to-reorder view so rank
+ * numbers (1..N) are globally unique instead of colliding across pages.
+ */
+export async function getAllModelsForReorder(): Promise<GetAllModelsForReorderResponse> {
+  const res = await api.get('/api/models/all_for_reorder')
+  return res.data
+}
+
+/**
+ * Batch update sort order for the full reordered list (drag-to-reorder).
+ * Each item's sort_order is its 1-based rank in the new order.
+ */
+export async function reorderModels(
+  items: Array<{ id: number; sort_order: number }>
+): Promise<{ success: boolean; message?: string }> {
+  const res = await api.put('/api/models/reorder', { items })
+  return res.data
+}
+// [LLM Hub END: 批量重排模型接口定义] -- LLM Hub
+
 /**
  * Delete model
  */
 export async function deleteModel(
-  id: number
-): Promise<{ success: boolean; message?: string }> {
-  const res = await api.delete(`/api/models/${id}`)
+  id: number,
+  removeFromChannels = false,
+  removePricing = false
+): Promise<{ success: boolean; message?: string; data: ModelDeleteResult }> {
+  const res = await api.delete(`/api/models/${id}`, {
+    params: {
+      remove_from_channels: removeFromChannels,
+      remove_pricing: removePricing,
+    },
+  })
   return res.data
 }
 
@@ -114,6 +153,7 @@ export async function getVendors(params?: {
  * Search vendors
  */
 export async function searchVendors(params: {
+  association?: string
   keyword?: string
   p?: number
   page_size?: number
@@ -167,11 +207,9 @@ export async function deleteVendor(
 /**
  * Sync upstream models (missing only or with overwrite)
  */
-export async function syncUpstream(params?: {
-  locale?: SyncLocale
-  source?: SyncSource
-  overwrite?: SyncOverwritePayload[]
-}): Promise<SyncUpstreamResponse> {
+export async function syncUpstream(
+  params: MetadataSyncRequest
+): Promise<SyncUpstreamResponse> {
   const res = await api.post('/api/models/sync_upstream', params)
   return res.data
 }
@@ -198,17 +236,6 @@ export async function previewUpstreamDiff(params?: {
   return res.data
 }
 
-/**
- * Apply upstream overwrite
- */
-export async function applyUpstreamOverwrite(params: {
-  overwrite: SyncOverwritePayload[]
-  locale?: SyncLocale
-  source?: SyncSource
-}): Promise<SyncUpstreamResponse> {
-  return syncUpstream(params)
-}
-
 // ============================================================================
 // Utility Operations
 // ============================================================================
@@ -218,6 +245,17 @@ export async function applyUpstreamOverwrite(params: {
  */
 export async function getMissingModels(): Promise<MissingModelsResponse> {
   const res = await api.get('/api/models/missing')
+  return res.data
+}
+
+/**
+ * Get every model square model with its usage over the last days, for the
+ * model square order
+ */
+export async function getModelSquareUsage(
+  days: number
+): Promise<ModelSquareUsageResponse> {
+  const res = await api.get('/api/models/square_usage', { params: { days } })
   return res.data
 }
 
@@ -610,6 +648,24 @@ export async function checkClusterNameAvailability(name: string): Promise<{
 }> {
   const res = await api.get('/api/deployments/check-name', {
     params: { name },
+  })
+  return res.data
+}
+
+export interface ModelDeleteResult {
+  deleted_count: number
+  updated_channels: number
+}
+
+export async function deleteModels(
+  modelIds: number[],
+  removeFromChannels = false,
+  removePricing = false
+): Promise<{ success: boolean; message?: string; data: ModelDeleteResult }> {
+  const res = await api.post('/api/models/delete', {
+    model_ids: modelIds,
+    remove_from_channels: removeFromChannels,
+    remove_pricing: removePricing,
   })
   return res.data
 }

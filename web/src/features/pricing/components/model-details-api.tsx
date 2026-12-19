@@ -8,7 +8,6 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BundledLanguage } from 'shiki/bundle/web'
 
 import {
   CodeBlock,
@@ -21,402 +20,38 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
+// [LLM Hub BEGIN: API Tab 代码示例迁到 lib/endpoint-samples，参数表随当前端点切换，限流改为分组请求限流] -- LLM Hub
+// 原上游代码:
+// import type { BundledLanguage } from 'shiki/bundle/web'
+// import {
+//   buildRateLimits,
+//   buildSupportedParameters,
+//   formatRateLimit,
+//   type SupportedParameter,
+// } from '../lib/mock-stats'
+// import { replaceModelInPath } from '../lib/model-helpers'
+// import type { PricingModel } from '../types'
+// 原上游在本文件内联的 Lang、LANG_LABELS、LANG_HIGHLIGHT、SampleContext 和
+// buildChatSample / buildAnthropicSample / buildGeminiSample / buildEmbeddingSample /
+// buildImageSample / buildSample 已移到 ../lib/endpoint-samples.ts。
+import { toIntlLocale } from '@/i18n/languages'
+import { formatNumber } from '@/lib/format'
 
 import {
-  buildRateLimits,
+  buildSample,
+  type EndpointOption,
+  LANG_HIGHLIGHT,
+  LANG_LABELS,
+  type Lang,
+  resolveEndpoints,
+} from '../lib/endpoint-samples'
+import {
   buildSupportedParameters,
-  formatRateLimit,
   type SupportedParameter,
 } from '../lib/mock-stats'
-import { replaceModelInPath } from '../lib/model-helpers'
-import type { PricingModel } from '../types'
-
-// ---------------------------------------------------------------------------
-// Code-sample registry
-// ---------------------------------------------------------------------------
-//
-// Each sample is keyed by language and endpoint type. The endpoint type comes
-// from the model's `supported_endpoint_types`; we render samples only for the
-// types the model actually supports. This keeps copy-pasted code accurate and
-// provider-shaped (OpenAI vs Anthropic vs Gemini, etc.).
-
-type Lang = 'curl' | 'python' | 'typescript' | 'javascript'
-
-const LANG_LABELS: Record<Lang, string> = {
-  curl: 'cURL',
-  python: 'Python',
-  typescript: 'TypeScript',
-  javascript: 'JavaScript',
-}
-
-const LANG_HIGHLIGHT: Record<Lang, BundledLanguage> = {
-  curl: 'bash',
-  python: 'python',
-  typescript: 'typescript',
-  javascript: 'javascript',
-}
-
-type SampleContext = {
-  baseUrl: string
-  apiKeyEnv: string
-  modelName: string
-  endpointType: string
-  endpointPath: string
-}
-
-function buildChatSample(lang: Lang, ctx: SampleContext): string {
-  const url = `${ctx.baseUrl}${ctx.endpointPath}`
-  const isResponses = ctx.endpointType === 'openai-response'
-  const isReasoning = /^o[1-4]|reasoning|thinking|deepseek-r/i.test(
-    ctx.modelName
-  )
-  const userMessage = 'Explain quantum entanglement in one paragraph.'
-
-  const bodyJson = isResponses
-    ? JSON.stringify({ model: ctx.modelName, input: userMessage }, null, 2)
-    : JSON.stringify(
-        {
-          model: ctx.modelName,
-          messages: [{ role: 'user', content: userMessage }],
-          ...(isReasoning ? {} : { temperature: 0.7 }),
-        },
-        null,
-        2
-      )
-
-  const fnCall = isResponses ? 'responses.create' : 'chat.completions.create'
-
-  if (lang === 'curl') {
-    return [
-      `curl ${url} \\`,
-      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
-      `  -H "Content-Type: application/json" \\`,
-      `  -d '${bodyJson.replace(/\n/g, '\n     ')}'`,
-    ].join('\n')
-  }
-
-  if (lang === 'python') {
-    return [
-      'from openai import OpenAI',
-      '',
-      'client = OpenAI(',
-      `    base_url="${ctx.baseUrl}/v1",`,
-      `    api_key="<YOUR_API_KEY>",`,
-      ')',
-      '',
-      isResponses
-        ? `response = client.${fnCall}(\n    model="${ctx.modelName}",\n    input="${userMessage}",\n)\n\nprint(response.output_text)`
-        : `completion = client.${fnCall}(\n    model="${ctx.modelName}",\n    messages=[\n        {"role": "user", "content": "${userMessage}"}\n    ],\n)\n\nprint(completion.choices[0].message.content)`,
-    ].join('\n')
-  }
-
-  if (lang === 'typescript') {
-    return [
-      `import OpenAI from 'openai'`,
-      '',
-      `const client = new OpenAI({`,
-      `  baseURL: '${ctx.baseUrl}/v1',`,
-      `  apiKey: process.env.${ctx.apiKeyEnv},`,
-      `})`,
-      '',
-      isResponses
-        ? `const response = await client.${fnCall}({\n  model: '${ctx.modelName}',\n  input: '${userMessage}',\n})\n\nconsole.log(response.output_text)`
-        : `const completion = await client.${fnCall}({\n  model: '${ctx.modelName}',\n  messages: [{ role: 'user', content: '${userMessage}' }],\n})\n\nconsole.log(completion.choices[0].message.content)`,
-    ].join('\n')
-  }
-
-  return [
-    `const response = await fetch('${url}', {`,
-    `  method: 'POST',`,
-    `  headers: {`,
-    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
-    `    'Content-Type': 'application/json',`,
-    `  },`,
-    `  body: JSON.stringify(${bodyJson}),`,
-    `})`,
-    '',
-    `const data = await response.json()`,
-    `console.log(data)`,
-  ].join('\n')
-}
-
-function buildAnthropicSample(lang: Lang, ctx: SampleContext): string {
-  const url = `${ctx.baseUrl}${ctx.endpointPath}`
-  const userMessage = 'Explain quantum entanglement in one paragraph.'
-
-  if (lang === 'curl') {
-    const body = JSON.stringify(
-      {
-        model: ctx.modelName,
-        max_tokens: 1024,
-        messages: [{ role: 'user', content: userMessage }],
-      },
-      null,
-      2
-    )
-    return [
-      `curl ${url} \\`,
-      `  -H "x-api-key: $${ctx.apiKeyEnv}" \\`,
-      `  -H "anthropic-version: 2023-06-01" \\`,
-      `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
-    ].join('\n')
-  }
-  if (lang === 'python') {
-    return [
-      'import anthropic',
-      '',
-      'client = anthropic.Anthropic(',
-      `    base_url="${ctx.baseUrl}",`,
-      `    api_key="<YOUR_API_KEY>",`,
-      ')',
-      '',
-      `message = client.messages.create(`,
-      `    model="${ctx.modelName}",`,
-      `    max_tokens=1024,`,
-      `    messages=[{"role": "user", "content": "${userMessage}"}],`,
-      ')',
-      '',
-      'print(message.content[0].text)',
-    ].join('\n')
-  }
-  if (lang === 'typescript') {
-    return [
-      `import Anthropic from '@anthropic-ai/sdk'`,
-      '',
-      `const client = new Anthropic({`,
-      `  baseURL: '${ctx.baseUrl}',`,
-      `  apiKey: process.env.${ctx.apiKeyEnv},`,
-      `})`,
-      '',
-      `const message = await client.messages.create({`,
-      `  model: '${ctx.modelName}',`,
-      `  max_tokens: 1024,`,
-      `  messages: [{ role: 'user', content: '${userMessage}' }],`,
-      `})`,
-      '',
-      `console.log(message.content[0].text)`,
-    ].join('\n')
-  }
-  return [
-    `const response = await fetch('${url}', {`,
-    `  method: 'POST',`,
-    `  headers: {`,
-    `    'x-api-key': process.env.${ctx.apiKeyEnv},`,
-    `    'anthropic-version': '2023-06-01',`,
-    `    'Content-Type': 'application/json',`,
-    `  },`,
-    `  body: JSON.stringify({`,
-    `    model: '${ctx.modelName}',`,
-    `    max_tokens: 1024,`,
-    `    messages: [{ role: 'user', content: '${userMessage}' }],`,
-    `  }),`,
-    `})`,
-    '',
-    `const data = await response.json()`,
-    `console.log(data.content[0].text)`,
-  ].join('\n')
-}
-
-function buildGeminiSample(lang: Lang, ctx: SampleContext): string {
-  const url = `${ctx.baseUrl}${ctx.endpointPath}?key=$${ctx.apiKeyEnv}`
-  const userMessage = 'Explain quantum entanglement in one paragraph.'
-
-  if (lang === 'curl') {
-    const body = JSON.stringify(
-      { contents: [{ parts: [{ text: userMessage }] }] },
-      null,
-      2
-    )
-    return [
-      `curl '${url}' \\`,
-      `  -H 'Content-Type: application/json' \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
-    ].join('\n')
-  }
-  if (lang === 'python') {
-    return [
-      'import google.generativeai as genai',
-      '',
-      `genai.configure(api_key="<YOUR_API_KEY>")`,
-      '',
-      `model = genai.GenerativeModel("${ctx.modelName}")`,
-      `response = model.generate_content("${userMessage}")`,
-      '',
-      `print(response.text)`,
-    ].join('\n')
-  }
-  if (lang === 'typescript') {
-    return [
-      `import { GoogleGenerativeAI } from '@google/generative-ai'`,
-      '',
-      `const genAI = new GoogleGenerativeAI(process.env.${ctx.apiKeyEnv}!)`,
-      `const model = genAI.getGenerativeModel({ model: '${ctx.modelName}' })`,
-      '',
-      `const result = await model.generateContent('${userMessage}')`,
-      `console.log(result.response.text())`,
-    ].join('\n')
-  }
-  return [
-    `const response = await fetch('${url}', {`,
-    `  method: 'POST',`,
-    `  headers: { 'Content-Type': 'application/json' },`,
-    `  body: JSON.stringify({`,
-    `    contents: [{ parts: [{ text: '${userMessage}' }] }],`,
-    `  }),`,
-    `})`,
-    '',
-    `const data = await response.json()`,
-    `console.log(data.candidates[0].content.parts[0].text)`,
-  ].join('\n')
-}
-
-function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
-  const url = `${ctx.baseUrl}${ctx.endpointPath}`
-  const text = 'The food was delicious and the waiter…'
-
-  if (lang === 'curl') {
-    const body = JSON.stringify({ model: ctx.modelName, input: text }, null, 2)
-    return [
-      `curl ${url} \\`,
-      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
-      `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
-    ].join('\n')
-  }
-  if (lang === 'python') {
-    return [
-      'from openai import OpenAI',
-      '',
-      `client = OpenAI(base_url="${ctx.baseUrl}/v1", api_key="<YOUR_API_KEY>")`,
-      '',
-      'response = client.embeddings.create(',
-      `    model="${ctx.modelName}",`,
-      `    input="${text}",`,
-      ')',
-      '',
-      'print(response.data[0].embedding[:8])',
-    ].join('\n')
-  }
-  if (lang === 'typescript') {
-    return [
-      `import OpenAI from 'openai'`,
-      '',
-      `const client = new OpenAI({`,
-      `  baseURL: '${ctx.baseUrl}/v1',`,
-      `  apiKey: process.env.${ctx.apiKeyEnv},`,
-      `})`,
-      '',
-      `const response = await client.embeddings.create({`,
-      `  model: '${ctx.modelName}',`,
-      `  input: '${text}',`,
-      `})`,
-      '',
-      `console.log(response.data[0].embedding.slice(0, 8))`,
-    ].join('\n')
-  }
-  return [
-    `const response = await fetch('${url}', {`,
-    `  method: 'POST',`,
-    `  headers: {`,
-    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
-    `    'Content-Type': 'application/json',`,
-    `  },`,
-    `  body: JSON.stringify({`,
-    `    model: '${ctx.modelName}',`,
-    `    input: '${text}',`,
-    `  }),`,
-    `})`,
-    '',
-    `const data = await response.json()`,
-    `console.log(data.data[0].embedding.slice(0, 8))`,
-  ].join('\n')
-}
-
-function buildImageSample(lang: Lang, ctx: SampleContext): string {
-  const url = `${ctx.baseUrl}${ctx.endpointPath}`
-  const prompt = 'A serene koi pond at sunset, ukiyo-e style.'
-
-  if (lang === 'curl') {
-    const body = JSON.stringify(
-      { model: ctx.modelName, prompt, size: '1024x1024', n: 1 },
-      null,
-      2
-    )
-    return [
-      `curl ${url} \\`,
-      `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
-      `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
-    ].join('\n')
-  }
-  if (lang === 'python') {
-    return [
-      'from openai import OpenAI',
-      '',
-      `client = OpenAI(base_url="${ctx.baseUrl}/v1", api_key="<YOUR_API_KEY>")`,
-      '',
-      'response = client.images.generate(',
-      `    model="${ctx.modelName}",`,
-      `    prompt="${prompt}",`,
-      `    size="1024x1024",`,
-      `    n=1,`,
-      ')',
-      '',
-      'print(response.data[0].url)',
-    ].join('\n')
-  }
-  if (lang === 'typescript') {
-    return [
-      `import OpenAI from 'openai'`,
-      '',
-      `const client = new OpenAI({`,
-      `  baseURL: '${ctx.baseUrl}/v1',`,
-      `  apiKey: process.env.${ctx.apiKeyEnv},`,
-      `})`,
-      '',
-      `const response = await client.images.generate({`,
-      `  model: '${ctx.modelName}',`,
-      `  prompt: '${prompt}',`,
-      `  size: '1024x1024',`,
-      `  n: 1,`,
-      `})`,
-      '',
-      `console.log(response.data[0].url)`,
-    ].join('\n')
-  }
-  return [
-    `const response = await fetch('${url}', {`,
-    `  method: 'POST',`,
-    `  headers: {`,
-    `    Authorization: \`Bearer \${process.env.${ctx.apiKeyEnv}}\`,`,
-    `    'Content-Type': 'application/json',`,
-    `  },`,
-    `  body: JSON.stringify({`,
-    `    model: '${ctx.modelName}',`,
-    `    prompt: '${prompt}',`,
-    `    size: '1024x1024',`,
-    `    n: 1,`,
-    `  }),`,
-    `})`,
-    '',
-    `const data = await response.json()`,
-    `console.log(data.data[0].url)`,
-  ].join('\n')
-}
-
-function buildSample(
-  lang: Lang,
-  endpointType: string,
-  ctx: SampleContext
-): string {
-  if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
-  if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
-    return buildEmbeddingSample(lang, ctx)
-  if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
-  return buildChatSample(lang, ctx)
-}
+import { buildRateLimitRows } from '../lib/rate-limits'
+import type { EndpointItem, PricingModel, PricingRateLimit } from '../types'
+// [LLM Hub END: API Tab 代码示例迁到 lib/endpoint-samples，参数表随当前端点切换，限流改为分组请求限流] -- LLM Hub
 
 // ---------------------------------------------------------------------------
 // Code samples section
@@ -424,13 +59,22 @@ function buildSample(
 
 function CodeSamplesSection(props: {
   model: PricingModel
-  endpointMap: Record<string, { path?: string; method?: string }>
+  // 原上游代码: endpointMap: Record<string, { path?: string; method?: string }> -- LLM Hub
+  endpointMap: Record<string, EndpointItem> // -- LLM Hub
+  endpoints: EndpointOption[] // -- LLM Hub
+  selectedEndpointType: string // -- LLM Hub
+  onSelectEndpointType: (type: string) => void // -- LLM Hub
 }) {
   const { t } = useTranslation()
   const { status } = useStatus()
 
   const baseUrl = useMemo(() => {
     const candidate =
+      // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+      (status as Record<string, unknown> | null)?.api_server_address ??
+      (status?.data as Record<string, unknown> | undefined)
+        ?.api_server_address ??
+      // [LLM Hub END: API 网关域名解耦] -- LLM Hub
       (status as Record<string, unknown> | null)?.server_address ??
       (status as Record<string, unknown> | null)?.serverAddress ??
       (status?.data as Record<string, unknown> | undefined)?.server_address ??
@@ -442,36 +86,32 @@ function CodeSamplesSection(props: {
     return 'https://api.example.com'
   }, [status])
 
-  const endpoints = useMemo(() => {
-    const types = props.model.supported_endpoint_types || []
-    return types
-      .map((type) => {
-        const info = props.endpointMap[type] || {}
-        let path = info.path || ''
-        if (path && path.includes('{model}')) {
-          path = replaceModelInPath(path, props.model.model_name || '')
-        }
-        return { type, path, method: info.method || 'POST' }
-      })
-      .filter((e) => Boolean(e.path))
-  }, [props.model, props.endpointMap])
-
-  const [endpointType, setEndpointType] = useState<string>(
-    endpoints[0]?.type ?? ''
-  )
+  // 原上游代码在此计算 endpoints（useMemo）并保存 endpointType（useState）， -- LLM Hub
+  // 本地上移到 ModelDetailsApi，与支持参数表共享当前端点。 -- LLM Hub
   const [lang, setLang] = useState<Lang>('curl')
 
+  // [LLM Hub BEGIN: 当前端点由 ModelDetailsApi 传入] -- LLM Hub
+  // 原上游代码:
+  // const activeEndpoint = useMemo(() => {
+  //   return endpoints.find((e) => e.type === endpointType) ?? endpoints[0]
+  // }, [endpointType, endpoints])
+  //
+  // if (endpoints.length === 0 || !activeEndpoint) {
   const activeEndpoint = useMemo(() => {
-    return endpoints.find((e) => e.type === endpointType) ?? endpoints[0]
-  }, [endpointType, endpoints])
+    return (
+      props.endpoints.find((e) => e.type === props.selectedEndpointType) ??
+      props.endpoints[0]
+    )
+  }, [props.selectedEndpointType, props.endpoints])
 
-  if (endpoints.length === 0 || !activeEndpoint) {
+  if (props.endpoints.length === 0 || !activeEndpoint) {
+    // [LLM Hub END: 当前端点由 ModelDetailsApi 传入] -- LLM Hub
     return null
   }
 
   const code = buildSample(lang, activeEndpoint.type, {
     baseUrl,
-    apiKeyEnv: 'NEW_API_KEY',
+    apiKeyEnv: 'LLM_HUB_API_KEY',
     modelName: props.model.model_name || '',
     endpointType: activeEndpoint.type,
     endpointPath: activeEndpoint.path,
@@ -482,10 +122,15 @@ function CodeSamplesSection(props: {
       <SectionTitle icon={ScrollText}>{t('Code samples')}</SectionTitle>
 
       <div className='flex flex-wrap items-center gap-2'>
-        {endpoints.length > 1 && (
-          <Tabs value={endpointType} onValueChange={setEndpointType}>
+        {/* [LLM Hub BEGIN: 当前端点由 ModelDetailsApi 传入] -- LLM Hub */}
+        {/* 原上游代码: {endpoints.length > 1 && ( <Tabs value={endpointType} onValueChange={setEndpointType}> ... {endpoints.map((ep) => ( */}
+        {props.endpoints.length > 1 && (
+          <Tabs
+            value={props.selectedEndpointType}
+            onValueChange={props.onSelectEndpointType}
+          >
             <TabsList className='bg-muted/40 h-8 p-0.5'>
-              {endpoints.map((ep) => (
+              {props.endpoints.map((ep) => (
                 <TabsTrigger
                   key={ep.type}
                   value={ep.type}
@@ -497,6 +142,7 @@ function CodeSamplesSection(props: {
             </TabsList>
           </Tabs>
         )}
+        {/* [LLM Hub END: 当前端点由 ModelDetailsApi 传入] -- LLM Hub */}
 
         <Tabs
           value={lang}
@@ -534,12 +180,30 @@ function CodeSamplesSection(props: {
 // Supported parameters table
 // ---------------------------------------------------------------------------
 
-function SupportedParametersSection(props: { model: PricingModel }) {
+// [LLM Hub BEGIN: 支持参数表随当前端点切换] -- LLM Hub
+// 原上游代码:
+// function SupportedParametersSection(props: { model: PricingModel }) {
+//   const { t } = useTranslation()
+//   const params = useMemo(
+//     () => buildSupportedParameters(props.model),
+//     [props.model]
+//   )
+function SupportedParametersSection(props: {
+  model: PricingModel
+  activeEndpointType?: string
+  activeEndpointPath?: string
+}) {
   const { t } = useTranslation()
   const params = useMemo(
-    () => buildSupportedParameters(props.model),
-    [props.model]
+    () =>
+      buildSupportedParameters(
+        props.model,
+        props.activeEndpointType,
+        props.activeEndpointPath
+      ),
+    [props.model, props.activeEndpointType, props.activeEndpointPath]
   )
+  // [LLM Hub END: 支持参数表随当前端点切换] -- LLM Hub
 
   if (params.length === 0) return null
 
@@ -647,11 +311,31 @@ function ParamRangeCell(props: { param: SupportedParameter }) {
 // Rate-limits table
 // ---------------------------------------------------------------------------
 
-function RateLimitsSection(props: { model: PricingModel }) {
-  const { t } = useTranslation()
-  const limits = useMemo(() => buildRateLimits(props.model), [props.model])
+// [LLM Hub BEGIN: 限流表改为展示分组请求限流] -- LLM Hub
+// 原上游代码:
+// function RateLimitsSection(props: { model: PricingModel }) {
+//   const { t } = useTranslation()
+//   const limits = useMemo(() => buildRateLimits(props.model), [props.model])
+//
+//   if (limits.length === 0) return null
+// 原上游的表格列为 rpm / tpm / rpd（formatRateLimit），说明文案为
+// 'RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.'
+function RateLimitsSection(props: {
+  model: PricingModel
+  rateLimit?: PricingRateLimit
+}) {
+  const { t, i18n } = useTranslation()
+  const limits = useMemo(
+    () => buildRateLimitRows(props.model, props.rateLimit),
+    [props.model, props.rateLimit]
+  )
 
-  if (limits.length === 0) return null
+  if (!props.rateLimit || limits.length === 0) return null
+
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const formatLimit = (value: number) =>
+    value > 0 ? formatNumber(value, locale) : t('Unlimited')
+  // [LLM Hub END: 限流表改为展示分组请求限流] -- LLM Hub
 
   return (
     <section>
@@ -670,33 +354,24 @@ function RateLimitsSection(props: { model: PricingModel }) {
             cellClassName: 'py-2 font-mono',
             cell: (limit) => limit.group,
           },
+          // [LLM Hub BEGIN: 限流表改为展示分组请求限流] -- LLM Hub
           {
-            id: 'rpm',
-            header: 'RPM',
+            id: 'total',
+            header: t('Max requests per period'),
             className: 'h-9 text-right',
             cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.rpm),
+            cell: (limit) => formatLimit(limit.total),
           },
-          {
-            id: 'tpm',
-            header: 'TPM',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.tpm),
-          },
-          {
-            id: 'rpd',
-            header: 'RPD',
-            className: 'h-9 text-right',
-            cellClassName: tableStyles.topNumericCell,
-            cell: (limit) => formatRateLimit(limit.rpd),
-          },
+          // [LLM Hub END: 限流表改为展示分组请求限流] -- LLM Hub
         ]}
       />
       <p className='text-muted-foreground mt-2 text-[11px] leading-relaxed'>
+        {/* [LLM Hub BEGIN: 限流表改为展示分组请求限流] -- LLM Hub */}
         {t(
-          'RPM = requests per minute, TPM = tokens per minute, RPD = requests per day. Limits apply per token group.'
+          'Limits are counted per user over a {{minutes}}-minute period, including failed requests. A group with its own limit has its own count; other groups share one count.',
+          { minutes: props.rateLimit.duration_minutes }
         )}
+        {/* [LLM Hub END: 限流表改为展示分组请求限流] -- LLM Hub */}
       </p>
     </section>
   )
@@ -742,14 +417,51 @@ function AuthSection() {
 
 export function ModelDetailsApi(props: {
   model: PricingModel
-  endpointMap: Record<string, { path?: string; method?: string }>
+  // [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
+  // 原上游代码: endpointMap: Record<string, { path?: string; method?: string }>
+  endpointMap: Record<string, EndpointItem>
+  rateLimit?: PricingRateLimit
+  // [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
 }) {
+  // [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
+  const endpoints = useMemo(
+    () => resolveEndpoints(props.model, props.endpointMap),
+    [props.model, props.endpointMap]
+  )
+  const [selectedEndpointType, setSelectedEndpointType] = useState<string>(
+    endpoints[0]?.type ?? ''
+  )
+  const activeEndpoint = useMemo(() => {
+    return (
+      endpoints.find((e) => e.type === selectedEndpointType) ?? endpoints[0]
+    )
+  }, [selectedEndpointType, endpoints])
+  // [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub
+
   return (
     <div className='space-y-6'>
-      <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} />
+      {/* [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
+      {/* 原上游代码: <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} /> */}
+      <CodeSamplesSection
+        model={props.model}
+        endpointMap={props.endpointMap}
+        endpoints={endpoints}
+        selectedEndpointType={selectedEndpointType}
+        onSelectEndpointType={setSelectedEndpointType}
+      />
+      {/* [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
       <AuthSection />
-      <SupportedParametersSection model={props.model} />
-      <RateLimitsSection model={props.model} />
+      {/* [LLM Hub BEGIN: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
+      {/* 原上游代码: */}
+      {/* <SupportedParametersSection model={props.model} /> */}
+      {/* <RateLimitsSection model={props.model} /> */}
+      <SupportedParametersSection
+        model={props.model}
+        activeEndpointType={activeEndpoint?.type}
+        activeEndpointPath={activeEndpoint?.path}
+      />
+      <RateLimitsSection model={props.model} rateLimit={props.rateLimit} />
+      {/* [LLM Hub END: 当前端点在 API Tab 内共享，限流按分组展示] -- LLM Hub */}
     </div>
   )
 }

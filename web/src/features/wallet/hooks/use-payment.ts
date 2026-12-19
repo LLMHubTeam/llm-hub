@@ -2,6 +2,8 @@ import i18next from 'i18next'
 import { useState, useCallback } from 'react'
 import { toast } from 'sonner'
 
+import { handleServerError } from '@/lib/handle-server-error'
+
 import {
   calculateAmount,
   calculateStripeAmount,
@@ -94,7 +96,11 @@ export function usePayment() {
         setProcessing(true)
 
         const isStripe = isStripePayment(paymentType)
-        const amount = Math.floor(topupAmount)
+        // [LLM Hub BEGIN: 充值金额发起支付保留浮点数] -- LLM Hub
+        // 原上游代码:
+        // const amount = Math.floor(topupAmount)
+        const amount = topupAmount
+        // [LLM Hub END: 充值金额发起支付保留浮点数] -- LLM Hub
 
         const response = isStripe
           ? await requestStripePayment({
@@ -107,7 +113,7 @@ export function usePayment() {
             })
 
         if (!isApiSuccess(response)) {
-          toast.error(response.message || i18next.t('Payment request failed'))
+          handleServerError(response, i18next.t('Payment request failed'))
           return false
         }
 
@@ -129,8 +135,8 @@ export function usePayment() {
         }
 
         return false
-      } catch {
-        toast.error(i18next.t('Payment request failed'))
+      } catch (error) {
+        handleServerError(error, i18next.t('Payment request failed'))
         return false
       } finally {
         setProcessing(false)

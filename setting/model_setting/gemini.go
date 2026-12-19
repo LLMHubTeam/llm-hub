@@ -2,6 +2,7 @@ package model_setting
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/setting/config"
@@ -46,6 +47,11 @@ var defaultGeminiSettings = GeminiSettings{
 		"gemini-2.5-flash-image",
 		"gemini-3.1-flash-image",
 		"gemini-3.1-flash-image-preview",
+		// [LLM Hub BEGIN: Nano Banana 与 3.1 Flash Lite 生图模型] -- LLM Hub
+		"gemini-nano-banana-3",
+		"gemini-nano-banana-2.1",
+		"gemini-3.1-flash-lite-image",
+		// [LLM Hub END: Nano Banana 与 3.1 Flash Lite 生图模型] -- LLM Hub
 	},
 	ThinkingAdapterEnabled:                false,
 	ThinkingAdapterBudgetTokensPercentage: 0.6,
@@ -108,10 +114,5 @@ func GetGeminiVersionSetting(key string) string {
 }
 
 func IsGeminiModelSupportImagine(model string) bool {
-	for _, v := range geminiSettings.SupportedImagineModels {
-		if v == model {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(geminiSettings.SupportedImagineModels, model)
 }

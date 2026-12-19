@@ -79,12 +79,21 @@ interface StatItem {
 export function Stats(_props: StatsProps) {
   const { t } = useTranslation()
 
+  // [LLM Hub BEGIN: 官网首页改版 Stats 数据更新] -- LLM Hub
+  // 原上游代码:
+  // const stats: StatItem[] = [
+  //   { end: 50, suffix: '+', label: t('upstream services integrated') },
+  //   { end: 100, suffix: '+', label: t('model billing support') },
+  //   { end: 50, suffix: '+', label: t('compatible API routes') },
+  //   { end: 10, suffix: '+', label: t('scheduling controls') },
+  // ]
   const stats: StatItem[] = [
-    { end: 50, suffix: '+', label: t('upstream services integrated') },
-    { end: 100, suffix: '+', label: t('model billing support') },
-    { end: 50, suffix: '+', label: t('compatible API routes') },
-    { end: 10, suffix: '+', label: t('scheduling controls') },
+    { end: 100, suffix: '+', label: t('models available') },
+    { end: 20, suffix: '+', label: t('model providers') },
+    { end: 3, suffix: '', label: t('compatible protocols') },
+    { end: 99.9, suffix: '%', label: t('service availability'), decimals: 1 },
   ]
+  // [LLM Hub END: 官网首页改版 Stats 数据更新] -- LLM Hub
 
   return (
     <div className='border-border/40 bg-muted/10 relative z-10 border-y'>

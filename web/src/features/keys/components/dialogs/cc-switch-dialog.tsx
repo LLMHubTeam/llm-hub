@@ -5,10 +5,12 @@ import { toast } from 'sonner'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
-import { ComboboxInput } from '@/components/ui/combobox-input'
+import { Combobox } from '@/components/ui/combobox'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { getUserModels } from '@/lib/api'
+import { requireServerSuccess } from '@/lib/server-error-message'
 
 const APP_CONFIGS = {
   claude: {
@@ -21,6 +23,18 @@ const APP_CONFIGS = {
       { key: 'opusModel', labelKey: 'Opus Model', required: false },
     ],
   },
+  // [LLM Hub BEGIN: CC Switch 支持 Claude Desktop] -- LLM Hub
+  'claude-desktop': {
+    label: 'Claude Desktop',
+    defaultName: 'My Claude Desktop',
+    modelFields: [
+      { key: 'model', labelKey: 'Primary Model', required: true },
+      { key: 'haikuModel', labelKey: 'Haiku Model', required: false },
+      { key: 'sonnetModel', labelKey: 'Sonnet Model', required: false },
+      { key: 'opusModel', labelKey: 'Opus Model', required: false },
+    ],
+  },
+  // [LLM Hub END: CC Switch 支持 Claude Desktop] -- LLM Hub
   codex: {
     label: 'Codex',
     defaultName: 'My Codex',
@@ -40,6 +54,9 @@ function getServerAddress(): string {
     const raw = localStorage.getItem('status')
     if (raw) {
       const status = JSON.parse(raw)
+      // [LLM Hub BEGIN: API 网关域名解耦] -- LLM Hub
+      if (status.api_server_address) return status.api_server_address
+      // [LLM Hub END: API 网关域名解耦] -- LLM Hub
       if (status.server_address) return status.server_address
     }
   } catch {
@@ -55,7 +72,7 @@ function buildCCSwitchURL(
   apiKey: string
 ): string {
   const serverAddress = getServerAddress()
-  const endpoint = app === 'codex' ? serverAddress + '/v1' : serverAddress
+  const endpoint = app === 'codex' ? `${serverAddress}/v1` : serverAddress
   const params = new URLSearchParams()
   params.set('resource', 'provider')
   params.set('app', app)
@@ -84,7 +101,7 @@ export function CCSwitchDialog(props: Props) {
 
   const { data: modelsData } = useQuery({
     queryKey: ['user-models-ccswitch'],
-    queryFn: getUserModels,
+    queryFn: async () => requireServerSuccess(await getUserModels()),
     enabled: props.open,
     staleTime: 5 * 60 * 1000,
   })
@@ -134,9 +151,7 @@ export function CCSwitchDialog(props: Props) {
       title={t('Import to CC Switch')}
       contentClassName='sm:max-w-md'
       contentHeight='auto'
-      bodyClassName={
-        currentConfig.modelFields.length === 1 ? 'space-y-4 pb-52' : 'space-y-4'
-      }
+      bodyClassName='space-y-4'
       footer={
         <>
           <Button variant='outline' onClick={() => props.onOpenChange(false)}>
@@ -152,7 +167,8 @@ export function CCSwitchDialog(props: Props) {
           <RadioGroup
             value={app}
             onValueChange={handleAppChange}
-            className='flex gap-4'
+            // 原上游代码: className='flex gap-4' -- LLM Hub
+            className='flex flex-wrap gap-x-4 gap-y-2' // -- LLM Hub
           >
             {(
               Object.entries(APP_CONFIGS) as [
@@ -171,30 +187,27 @@ export function CCSwitchDialog(props: Props) {
         </div>
 
         <div className='space-y-2'>
-          <Label>{t('Name')}</Label>
-          <ComboboxInput
-            options={[]}
+          <Label htmlFor='cc-switch-name'>{t('Name')}</Label>
+          <Input
+            id='cc-switch-name'
             value={name}
-            onValueChange={setName}
+            onChange={(event) => setName(event.target.value)}
             placeholder={currentConfig.defaultName}
-            emptyText=''
-            allowCustomValue={true}
           />
         </div>
 
         {currentConfig.modelFields.map((field) => (
           <div key={field.key} className='space-y-2'>
-            <Label>
+            <Label htmlFor={`cc-switch-${field.key}`} required={field.required}>
               {t(field.labelKey)}
-              {field.required && (
-                <span className='text-destructive ml-0.5'>*</span>
-              )}
             </Label>
-            <ComboboxInput
+            <Combobox
+              id={`cc-switch-${field.key}`}
+              aria-label={t(field.labelKey)}
               options={modelOptions}
               value={models[field.key] || ''}
               onValueChange={(v) =>
-                setModels((prev) => ({ ...prev, [field.key]: v }))
+                setModels((prev) => ({ ...prev, [field.key]: v ?? '' }))
               }
               placeholder={t('Select or enter model name')}
               emptyText={t('No models found')}

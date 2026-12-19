@@ -1,0 +1,191 @@
+{
+  "sites": {
+    "zh": {
+      "origin": "https://www.llmhub.com.cn",
+      "hosts": [
+        "www.llmhub.com.cn",
+        "llmhub.com.cn"
+      ],
+      "name": "LLM Hub",
+      "language": "zh-CN",
+      "interfaceLanguage": "zhCN",
+      "ogLocale": "zh_CN",
+      "image": "/logo.png"
+    },
+    "en": {
+      "origin": "https://api.omninodetech.com",
+      "hosts": [
+        "api.omninodetech.com"
+      ],
+      "name": "OmniNode Tech",
+      "language": "en",
+      "interfaceLanguage": "en",
+      "ogLocale": "en_US",
+      "image": ""
+    }
+  },
+  "pages": [
+    {
+      "path": "/",
+      "zh": {
+        "title": "大模型 API 中转站｜Claude、GPT、Gemini 统一接入",
+        "description": "LLM Hub 是大模型 API 中转与聚合平台，一个 Key 调用 Claude、GPT、Gemini、DeepSeek，兼容 OpenAI 接口，支持 Claude Code，国内直连，按量计费。",
+        "content": [
+          "LLM Hub 是大模型 API 中转站：使用一个 API Key 即可调用 Claude、GPT、Gemini、DeepSeek 等主流模型，国内直连，接口兼容 OpenAI API，现有应用只需替换 Base URL 即可迁移。",
+          "支持 Claude Code、Cursor 等编程工具接入。Claude API 中转与 GPT API 中转统一在同一平台，按实际用量计费，用多少付多少。",
+          "平台提供多云路由、负载均衡、用量统计和令牌管理。在模型目录中可按供应商与模型类型筛选，查看每个模型的价格、支持的接口和调用示例。"
+        ]
+      },
+      "en": {
+        "title": "AI API Gateway for OpenAI, Claude, Gemini & DeepSeek",
+        "description": "Access GPT, Claude, Gemini and DeepSeek through one OpenAI-compatible API. Explore model pricing, multi-cloud routing, load balancing and usage management.",
+        "content": [
+          "One API key gives access to GPT, Claude, Gemini, DeepSeek and other leading models through an OpenAI-compatible API. Existing applications migrate by changing the base URL.",
+          "The platform provides multi-cloud routing, load balancing, usage statistics, token management and model price comparison so teams can keep costs under control.",
+          "Filter the model catalog by provider and model type to see the supported endpoints and pricing of each model, together with integration examples."
+        ]
+      }
+    },
+    {
+      "path": "/pricing",
+      "zh": {
+        "title": "Claude、GPT API 价格表｜大模型中转站模型目录",
+        "description": "查看 Claude、GPT、Gemini、DeepSeek 等模型的 API 中转价格、能力和接口支持，按量计费，可按供应商与模型类型筛选。",
+        "content": [
+          "模型目录汇总 LLM Hub 中转站提供的所有大模型，包括对话、推理、图像、音频和嵌入模型，每个模型均提供按量计费的价格、能力说明和支持的接口类型。",
+          "点击任意模型可进入详情页，查看该模型的 API 中转接入方式与调用示例。"
+        ]
+      },
+      "en": {
+        "title": "AI Model API Pricing & Model Catalog",
+        "description": "Explore API pricing, capabilities and supported endpoints for GPT, Claude, Gemini, DeepSeek and more. Filter by provider and model type to find the right fit.",
+        "content": [
+          "The catalog lists every model available on the platform, including chat, reasoning, image, audio and embedding models, with pricing, capabilities and supported endpoint types.",
+          "Open any model to see its integration details and request examples."
+        ]
+      }
+    },
+    {
+      "path": "/rankings",
+      "zh": {
+        "title": "大模型使用排行榜",
+        "description": "查看平台的大模型使用排行与趋势，结合模型价格和能力，为应用选择合适的 AI 模型。",
+        "content": [
+          "排行榜按调用量统计平台上最常被使用的大模型，并展示使用趋势，可结合模型价格与能力选择适合业务的模型。"
+        ]
+      },
+      "en": {
+        "title": "AI Model Usage Rankings",
+        "description": "Explore model usage rankings and trends on the platform. Compare popularity alongside pricing and capabilities when choosing an AI model.",
+        "content": [
+          "The rankings show which models are used most on the platform and how usage changes over time. Compare popularity with pricing and capabilities to choose the right model."
+        ]
+      }
+    },
+    {
+      "path": "/about",
+      "zh": {
+        "title": "关于我们",
+        "description": "了解我们的 AI API 聚合服务，以及统一模型接入、多云路由和开发者支持。",
+        "content": [
+          "我们提供统一的 AI API 聚合服务，把多家模型供应商的接口整合为一套兼容 OpenAI 的 API，并通过多云路由保障稳定性。",
+          "开发者可以通过统一入口接入多种模型，集中管理令牌、额度和用量。"
+        ]
+      },
+      "en": {
+        "title": "About Us",
+        "description": "Learn about our AI API gateway, unified model access, multi-cloud routing and developer support.",
+        "content": [
+          "We provide a unified AI API gateway that combines the interfaces of multiple model providers into one OpenAI-compatible API, with multi-cloud routing for reliability.",
+          "Developers connect to many models through a single entry point and manage tokens, quota and usage in one place."
+        ]
+      }
+    },
+    {
+      "path": "/claude-api",
+      "modelPrefix": "claude-",
+      "zh": {
+        "title": "Claude API 中转与价格｜国内直连，支持 Claude Code",
+        "description": "LLM Hub 提供 Claude API 中转，国内直连，一个 API Key 调用 Claude 全系列模型，按量计费。查看各型号价格，适合代码审查、跨文件排错和长文档分析。",
+        "content": [
+          "Claude API 中转服务，国内直连，一个 API Key 即可调用 Claude 系列模型。适合审查代码改动、跨文件追踪故障，或对比两版长文档。"
+        ]
+      },
+      "en": {
+        "title": "Claude API Pricing & Access | OpenAI-Compatible Gateway",
+        "description": "Access every Claude model with one API key. Compare Claude API prices for code review, debugging across files and long document analysis, with API documentation.",
+        "content": [
+          "Call Claude models with one API key. Use them to review code changes, trace a bug across files or compare two versions of a long document."
+        ]
+      }
+    },
+    {
+      "path": "/gpt-api",
+      "modelPrefix": "gpt-",
+      "zh": {
+        "title": "GPT API 中转与价格｜国内直连，兼容 OpenAI 接口",
+        "description": "LLM Hub 提供 GPT API 中转，国内直连，兼容 OpenAI 接口，替换 Base URL 即可接入，按量计费。适合智能客服、工单分类和信息提取。",
+        "content": [
+          "GPT API 中转服务，国内直连，兼容 OpenAI 接口，一个 API Key 即可调用 GPT 系列模型。适合搭建客服助手，为工单分类、提取订单信息并起草回复。"
+        ]
+      },
+      "en": {
+        "title": "GPT API Pricing & Access | OpenAI-Compatible Gateway",
+        "description": "Call GPT models through an OpenAI-compatible API by changing the base URL. Compare GPT API prices for customer support, ticket classification and data extraction.",
+        "content": [
+          "Call GPT models with one API key through an OpenAI-compatible API. Use them to build a support assistant that classifies tickets, extracts order details and drafts replies."
+        ]
+      }
+    },
+    {
+      "path": "/gemini-api",
+      "modelPrefix": "gemini-",
+      "zh": {
+        "title": "Gemini API 中转与价格｜国内直连，图文多模态调用",
+        "description": "LLM Hub 提供 Gemini API 中转，国内直连，一个 API Key 调用 Gemini 全系列模型，按量计费。适合图表解读、票据识别和截图问答。",
+        "content": [
+          "Gemini API 中转服务，国内直连，一个 API Key 即可调用 Gemini 系列模型。适合解读图表趋势、提取票据字段，或根据界面截图回答操作问题。"
+        ]
+      },
+      "en": {
+        "title": "Gemini API Pricing & Access | OpenAI-Compatible Gateway",
+        "description": "Access every Gemini model with one API key. Compare Gemini API prices for chart reading, receipt data extraction and questions about screenshots, with API documentation.",
+        "content": [
+          "Call Gemini models with one API key. Give them images and text together to read charts, extract fields from receipts or answer questions about screenshots."
+        ]
+      }
+    },
+    {
+      "path": "/privacy-policy",
+      "zh": {
+        "title": "隐私政策",
+        "description": "阅读平台隐私政策，了解个人信息的收集、使用、保护以及您的相关权利。"
+      },
+      "en": {
+        "title": "Privacy Policy",
+        "description": "Read our privacy policy to understand how personal information is collected, used and protected, and learn about your rights."
+      }
+    },
+    {
+      "path": "/user-agreement",
+      "zh": {
+        "title": "用户协议",
+        "description": "阅读 AI API 平台的用户协议，了解服务使用条件与用户责任。"
+      },
+      "en": {
+        "title": "Terms of Service",
+        "description": "Read the terms of service for the AI API platform, including conditions of use and user responsibilities."
+      }
+    }
+  ],
+  "model": {
+    "zh": {
+      "title": "{model} API 中转｜价格与接入方式",
+      "description": "查看 {model} API 中转的价格、模型说明和支持的接口，国内直连、按量计费，兼容 OpenAI 接口，快速接入应用。"
+    },
+    "en": {
+      "title": "{model} API: Pricing, Specifications & Integration",
+      "description": "Explore API pricing, model details and supported endpoints for {model}. Learn how to integrate it through a unified API."
+    }
+  }
+}

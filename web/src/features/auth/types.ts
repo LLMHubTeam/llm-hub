@@ -1,5 +1,7 @@
 import type { AuthBundle } from '@/stores/auth-store'
 
+import type { LoginResult } from './secure-verification/types'
+
 // ============================================================================
 // API Payloads
 // ============================================================================
@@ -8,6 +10,7 @@ export interface LoginPayload {
   username: string
   password: string
   turnstile?: string
+  passwordEncryptionEnabled?: boolean
 }
 
 export interface TwoFAPayload {
@@ -35,8 +38,9 @@ export interface EmailVerificationPayload {
 }
 
 export interface BindEmailPayload {
-  email: string
-  code: string
+  flow_token: string
+  new_code: string
+  old_code?: string
 }
 
 // ============================================================================
@@ -46,13 +50,7 @@ export interface BindEmailPayload {
 export interface LoginResponse {
   success: boolean
   message: string
-  data?:
-    | AuthBundle
-    | {
-        require_2fa?: boolean
-        flow_token?: string
-        expires_at?: number
-      }
+  data?: LoginResult
 }
 
 export interface Login2FAResponse {
@@ -78,6 +76,10 @@ export interface SystemStatus {
     version?: string
     system_name?: string
     logo?: string
+    // [LLM Hub BEGIN: API 网关域名解耦类型] -- LLM Hub
+    server_address?: string
+    api_server_address?: string
+    // [LLM Hub END: API 网关域名解耦类型] -- LLM Hub
     github_oauth?: boolean
     github_client_id?: string
     discord_oauth?: boolean
@@ -86,9 +88,11 @@ export interface SystemStatus {
     oidc_authorization_endpoint?: string
     oidc_client_id?: string
     oidc_display_name?: string
+    oidc_casdoor_account_url?: string // -- LLM Hub
     linuxdo_oauth?: boolean
     linuxdo_client_id?: string
     telegram_oauth?: boolean
+    telegram_oauth_configured?: boolean
     telegram_bot_name?: string
     passkey_login?: boolean
     wechat_login?: boolean
@@ -115,6 +119,7 @@ export interface SystemStatus {
     oauth_register_enabled?: boolean
     register_enabled?: boolean
     password_login_enabled?: boolean
+    password_login_encryption_enabled?: boolean
     password_register_enabled?: boolean
     custom_oauth_providers?: CustomOAuthProviderInfo[]
     [key: string]: unknown
@@ -123,6 +128,10 @@ export interface SystemStatus {
   version?: string
   system_name?: string
   logo?: string
+  // [LLM Hub BEGIN: API 网关域名解耦类型] -- LLM Hub
+  server_address?: string
+  api_server_address?: string
+  // [LLM Hub END: API 网关域名解耦类型] -- LLM Hub
   github_oauth?: boolean
   github_client_id?: string
   discord_oauth?: boolean
@@ -131,9 +140,11 @@ export interface SystemStatus {
   oidc_authorization_endpoint?: string
   oidc_client_id?: string
   oidc_display_name?: string
+  oidc_casdoor_account_url?: string // -- LLM Hub
   linuxdo_oauth?: boolean
   linuxdo_client_id?: string
   telegram_oauth?: boolean
+  telegram_oauth_configured?: boolean
   telegram_bot_name?: string
   passkey_login?: boolean
   wechat_login?: boolean
@@ -160,8 +171,14 @@ export interface SystemStatus {
   oauth_register_enabled?: boolean
   register_enabled?: boolean
   password_login_enabled?: boolean
+  password_login_encryption_enabled?: boolean
   password_register_enabled?: boolean
   custom_oauth_providers?: CustomOAuthProviderInfo[]
+  log_export_enabled?: boolean
+  log_max_range_days?: number
+  quota_remind_enabled?: boolean
+  /** Site default low balance reminder threshold, in quota units */
+  quota_remind_threshold?: number
   [key: string]: unknown
 }
 

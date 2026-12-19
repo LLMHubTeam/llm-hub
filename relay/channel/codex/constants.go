@@ -1,6 +1,11 @@
 package codex
 
 var ModelList = []string{
+	// [LLM Hub BEGIN: GPT-6 Sol / Luna / 6.1 Sol] -- LLM Hub
+	"gpt-6.1-sol",
+	"gpt-6-sol",
+	"gpt-6-luna",
+	// [LLM Hub END: GPT-6 Sol / Luna / 6.1 Sol] -- LLM Hub
 	"gpt-5.6-sol",
 	"gpt-5.6-terra",
 	"gpt-5.6-luna",

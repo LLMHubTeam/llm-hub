@@ -4,16 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Combobox } from '@/components/ui/combobox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { getPaymentErrorTranslation } from '@/features/wallet/lib/payment'
+import { handleServerError } from '@/lib/handle-server-error'
 
 import { removeTrailingSlash } from './utils'
 import {
@@ -48,8 +44,8 @@ interface Props {
 }
 
 const PANCAKE_DASHBOARD_URL = 'https://pancake.waffo.ai/merchant/dashboard'
-const DEFAULT_NEW_STORE_NAME = 'new-api-store'
-const DEFAULT_NEW_PRODUCT_NAME = 'new-api-charge-product'
+const DEFAULT_NEW_STORE_NAME = 'llm-hub-store'
+const DEFAULT_NEW_PRODUCT_NAME = 'llm-hub-charge-product'
 const DEFAULT_NEW_PAIR_NAME = `${DEFAULT_NEW_STORE_NAME} + ${DEFAULT_NEW_PRODUCT_NAME}`
 
 export function WaffoPancakeSettingsSection({
@@ -146,20 +142,23 @@ export function WaffoPancakeSettingsSection({
         ) {
           stores = (body.data as { stores: CatalogStore[] }).stores ?? []
         } else {
-          const reason = typeof body?.data === 'string' ? body.data : undefined
-          toast.error(
-            reason
+          const reason =
+            getPaymentErrorTranslation(body) ??
+            (typeof body?.data === 'string' ? body.data : undefined)
+          handleServerError(body, undefined, {
+            title: reason
               ? `${t('Credentials verification failed')}: ${reason}`
               : t(
                   'Credentials verification failed — double-check Merchant ID and API private key.'
-                )
-          )
+                ),
+          })
           setPhase('idle')
           return
         }
       } catch (err) {
         if (serial !== fetchSerialRef.current) return
-        toast.error(
+        handleServerError(
+          err,
           `${t('Credentials verification failed')}: ${
             err instanceof Error ? err.message : String(err)
           }`
@@ -309,12 +308,16 @@ export function WaffoPancakeSettingsSection({
       }
       const reason =
         errData?.error ??
+        getPaymentErrorTranslation(body) ??
         (typeof body?.data === 'string' ? body.data : undefined)
-      toast.error(
-        reason ? `${t('Creation failed')}: ${reason}` : t('Creation failed')
-      )
+      handleServerError(body, undefined, {
+        title: reason
+          ? `${t('Creation failed')}: ${reason}`
+          : t('Creation failed'),
+      })
     } catch (err) {
-      toast.error(
+      handleServerError(
+        err,
         `${t('Creation failed')}: ${err instanceof Error ? err.message : String(err)}`
       )
     } finally {
@@ -463,12 +466,12 @@ export function WaffoPancakeSettingsSection({
             <ul className='list-inside list-disc space-y-1'>
               <li>
                 {t(
-                  'The bound Store is the parent container for every Pancake product new-api creates from this admin — both the wallet top-up product and any subscription-plan products. One store is enough; pin a different one only if you genuinely run separate Pancake catalogs.'
+                  'The bound Store is the parent container for every Pancake product LLM Hub creates from this admin — both the wallet top-up product and any subscription-plan products. One store is enough; pin a different one only if you genuinely run separate Pancake catalogs.'
                 )}
               </li>
               <li>
                 {t(
-                  'The bound Product powers wallet top-ups: when a user enters any amount, new-api runs the checkout against this single Pancake product and overrides the price per session — no need to pre-create $1 / $5 / $10 SKUs.'
+                  'The bound Product powers wallet top-ups: when a user enters any amount, LLM Hub runs the checkout against this single Pancake product and overrides the price per session — no need to pre-create $1 / $5 / $10 SKUs.'
                 )}
               </li>
               <li>
@@ -523,8 +526,8 @@ export function WaffoPancakeSettingsSection({
               <div className='grid grid-cols-2 gap-3'>
                 <div className='grid gap-1.5'>
                   <Label>{t('Store')}</Label>
-                  <Select
-                    items={storeSelectItems}
+                  <Combobox
+                    options={storeSelectItems}
                     value={chosenStoreID}
                     onValueChange={(value) => {
                       // Base UI Select can deliver null on deselect.
@@ -533,24 +536,15 @@ export function WaffoPancakeSettingsSection({
                         productID: '',
                       })
                     }}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue placeholder={t('Select a store')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {storeSelectItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    className='w-full'
+                    placeholder={t('Select a store')}
+                  />
                 </div>
 
                 <div className='grid gap-1.5'>
                   <Label>{t('Product')}</Label>
-                  <Select
-                    items={productSelectItems}
+                  <Combobox
+                    options={productSelectItems}
                     value={chosenProductID}
                     onValueChange={(value) =>
                       onSelectedBindingChange((previous) => ({
@@ -559,18 +553,9 @@ export function WaffoPancakeSettingsSection({
                       }))
                     }
                     disabled={!chosenStoreID || productSelectItems.length === 0}
-                  >
-                    <SelectTrigger className='w-full'>
-                      <SelectValue placeholder={t('Select a product')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {productSelectItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    className='w-full'
+                    placeholder={t('Select a product')}
+                  />
                 </div>
               </div>
             </>

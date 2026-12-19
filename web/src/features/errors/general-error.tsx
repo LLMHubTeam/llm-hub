@@ -1,10 +1,11 @@
 import { useNavigate, useRouter } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues'
+// 原上游代码: const FEEDBACK_URL = 'https://github.com/QuantumNous/new-api/issues' -- LLM Hub（隐藏反馈入口）
 
 type GeneralErrorProps = React.HTMLAttributes<HTMLDivElement> & {
   minimal?: boolean
@@ -27,6 +28,28 @@ export function GeneralError({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { history } = useRouter()
+  useEffect(() => {
+    if (
+      !(error instanceof Error) ||
+      (error.name !== 'ChunkLoadError' &&
+        !/^Loading (CSS )?chunk .+ failed\./.test(error.message))
+    ) {
+      return
+    }
+
+    // Recover only when the failed route is displayed, never on intent preload.
+    // Keep the marker across reloads so a persistent failure shows this page.
+    try {
+      const key = `tanstack_router_reload:${error.message}`
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+    } catch {
+      // Without a persistent marker, reloading could loop indefinitely.
+      return
+    }
+    window.location.reload()
+  }, [error])
+
   const status = getHttpStatus(error)
   const isRateLimited = status === 429
   const title = isRateLimited
@@ -39,10 +62,8 @@ export function GeneralError({
   return (
     <div className={cn('h-svh w-full', className)}>
       <div className='m-auto flex h-full w-full flex-col items-center justify-center gap-2'>
-        {!minimal && (
-          <h1 className='text-[7rem] leading-tight font-bold'>
-            {status ?? 500}
-          </h1>
+        {!minimal && status !== undefined && (
+          <h1 className='text-[7rem] leading-tight font-bold'>{status}</h1>
         )}
         <span className='font-medium'>{title}</span>
         <p className='text-muted-foreground text-center'>
@@ -50,7 +71,10 @@ export function GeneralError({
         </p>
         {!minimal && (
           <p className='text-muted-foreground text-center text-sm'>
-            {t('If this keeps happening, please report it on GitHub Issues.')}
+            {/* [LLM Hub BEGIN: 错误页改为联系管理员] -- LLM Hub */}
+            {/* 原上游代码: {t('If this keeps happening, please report it on GitHub Issues.')} */}
+            {t('If this keeps happening, please contact administrator.')}
+            {/* [LLM Hub END: 错误页改为联系管理员] -- LLM Hub */}
           </p>
         )}
         {!minimal && (
@@ -58,6 +82,7 @@ export function GeneralError({
             <Button variant='outline' onClick={() => history.go(-1)}>
               {t('Go Back')}
             </Button>
+            {/* [LLM Hub BEGIN: 隐藏反馈按钮] -- LLM Hub
             <Button
               variant='outline'
               render={
@@ -70,6 +95,7 @@ export function GeneralError({
             >
               {t('Report an issue')}
             </Button>
+            [LLM Hub END: 隐藏反馈按钮] -- LLM Hub */}
             <Button onClick={() => navigate({ to: '/' })}>
               {t('Back to Home')}
             </Button>
