@@ -46,8 +46,10 @@ func geminiCapabilitiesFor(model string) geminiCapabilities {
 	case strings.HasPrefix(model, "gemini-3-pro-image"),
 		strings.HasPrefix(model, "nano-banana-pro"):
 		return geminiCapabilities{kind: geminiThinkingNotConfigurable, supportsIncludeThoughts: true}
+	// [LLM Hub BEGIN: Nano Banana 系列按思考档位处理] -- LLM Hub
 	case strings.HasPrefix(model, "gemini-nano-banana-"):
 		return geminiCapabilities{kind: geminiThinkingLevel}
+	// [LLM Hub END: Nano Banana 系列按思考档位处理] -- LLM Hub
 	case model == "gemini-flash-latest", model == "gemini-flash-lite-latest":
 		return geminiCapabilities{kind: geminiThinkingLevel}
 	case model == "gemini-pro-latest":
@@ -58,8 +60,7 @@ func geminiCapabilitiesFor(model string) geminiCapabilities {
 		return geminiCapabilities{kind: geminiThinkingBudget, supportsDisable: true, minBudget: 512, maxBudget: 24576}
 	case strings.HasPrefix(model, "gemini-2.5-"):
 		return geminiCapabilities{kind: geminiThinkingBudget, supportsDisable: true, maxBudget: 24576}
-	case strings.HasPrefix(model, "gemini-3"), strings.HasPrefix(model, "gemini-4-"),
-		strings.HasPrefix(model, "gemini-helium"):
+	case strings.HasPrefix(model, "gemini-3"), strings.HasPrefix(model, "gemini-4-"), strings.HasPrefix(model, "gemini-helium"):
 		return geminiCapabilities{kind: geminiThinkingLevel}
 	default:
 		return geminiCapabilities{}
@@ -218,11 +219,18 @@ func RenderGemini(model string, intent Intent, maxOutputTokens *uint, adapterBud
 func geminiDefaultEffort(model string) Effort {
 	model = strings.ToLower(model)
 	switch {
+	// [LLM Hub BEGIN: Gemini Helium 默认 high，Gemini 4 全系默认 medium] -- LLM Hub
+	// 原上游代码:
+	// case strings.HasPrefix(model, "gemini-4-argon-cyber-permissive"):
+	// 	return EffortHigh
+	// case strings.HasPrefix(model, "gemini-4-argon"):
+	// 	return EffortMedium
 	case strings.HasPrefix(model, "gemini-4-argon-cyber-permissive"),
 		strings.HasPrefix(model, "gemini-helium"):
 		return EffortHigh
 	case strings.HasPrefix(model, "gemini-4-"):
 		return EffortMedium
+	// [LLM Hub END: Gemini Helium 默认 high，Gemini 4 全系默认 medium] -- LLM Hub
 	case model == "gemini-flash-latest",
 		strings.HasPrefix(model, "gemini-3.5-flash") && !strings.HasPrefix(model, "gemini-3.5-flash-lite"),
 		strings.HasPrefix(model, "gemini-3.6-flash"):
@@ -511,6 +519,7 @@ func geminiLevelForEffort(model string, effort Effort) (string, error) {
 			return string(EffortMinimal), nil
 		}
 		return string(EffortHigh), nil
+	// [LLM Hub BEGIN: Nano Banana 系列思考档位映射] -- LLM Hub
 	case strings.HasPrefix(model, "gemini-nano-banana-"):
 		switch effort {
 		case EffortMinimal, EffortLow:
@@ -520,6 +529,7 @@ func geminiLevelForEffort(model string, effort Effort) (string, error) {
 		case EffortHigh, EffortXHigh, EffortMax:
 			return string(EffortHigh), nil
 		}
+	// [LLM Hub END: Nano Banana 系列思考档位映射] -- LLM Hub
 	case (strings.HasPrefix(model, "gemini-3-pro") && !strings.HasPrefix(model, "gemini-3.1-pro")):
 		if effort == EffortMinimal || effort == EffortLow {
 			return string(EffortLow), nil
@@ -536,8 +546,6 @@ func geminiLevelForEffort(model string, effort Effort) (string, error) {
 			return string(EffortHigh), nil
 		}
 	case strings.HasPrefix(model, "gemini-helium"):
-		// Helium takes minimal through xhigh; only max needs moving.
-		// https://aistudio.google.com/docs/whats-new-gemini-helium
 		if effort == EffortXHigh || effort == EffortMax {
 			return string(EffortXHigh), nil
 		}

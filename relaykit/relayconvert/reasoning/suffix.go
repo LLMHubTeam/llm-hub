@@ -16,7 +16,10 @@ var OpenAIEffortSuffixes = []string{"-max", "-xhigh", "-high", "-medium", "-low"
 var DeepSeekV4EffortSuffixes = []string{"-none", "-low", "-max"}
 
 var (
+	// [LLM Hub BEGIN: grok 模型支持 effort 后缀] -- LLM Hub
+	// 原上游代码: legacyOpenAIModelPattern = regexp.MustCompile(`^(gpt-[a-z0-9][a-z0-9._-]*|o[1-9][a-z0-9._-]*)$`)
 	legacyOpenAIModelPattern = regexp.MustCompile(`^(gpt-[a-z0-9][a-z0-9._-]*|o[1-9][a-z0-9._-]*|grok-[a-z0-9][a-z0-9._-]*)$`)
+	// [LLM Hub END: grok 模型支持 effort 后缀] -- LLM Hub
 	legacyClaudeModelPattern = regexp.MustCompile(`^claude-[a-z0-9][a-z0-9._-]*$`)
 	legacyGeminiModelPattern = regexp.MustCompile(`^gemini-[a-z0-9][a-z0-9._-]*$`)
 )
