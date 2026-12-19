@@ -797,6 +797,14 @@ func TestGemini4ArgonBuiltinBilling(t *testing.T) {
 			{"pure text without cache", 1000, 100, 0, 1125},
 			{"large context with cache", 100000, 2000, 50000, 46875},
 		}},
+		{"gemini-helium", []struct {
+			name                  string
+			input, output, cached int
+			wantQuota             int
+		}{
+			{"pure text without cache", 1000, 100, 0, 1125},
+			{"large context with cache", 100000, 2000, 50000, 46875},
+		}},
 	} {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(model.name))
 		expr, ok := billing_setting.GetBillingExpr(model.name)

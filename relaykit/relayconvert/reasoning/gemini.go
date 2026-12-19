@@ -58,7 +58,8 @@ func geminiCapabilitiesFor(model string) geminiCapabilities {
 		return geminiCapabilities{kind: geminiThinkingBudget, supportsDisable: true, minBudget: 512, maxBudget: 24576}
 	case strings.HasPrefix(model, "gemini-2.5-"):
 		return geminiCapabilities{kind: geminiThinkingBudget, supportsDisable: true, maxBudget: 24576}
-	case strings.HasPrefix(model, "gemini-3"), strings.HasPrefix(model, "gemini-4-"):
+	case strings.HasPrefix(model, "gemini-3"), strings.HasPrefix(model, "gemini-4-"),
+		strings.HasPrefix(model, "gemini-helium"):
 		return geminiCapabilities{kind: geminiThinkingLevel}
 	default:
 		return geminiCapabilities{}
@@ -217,7 +218,8 @@ func RenderGemini(model string, intent Intent, maxOutputTokens *uint, adapterBud
 func geminiDefaultEffort(model string) Effort {
 	model = strings.ToLower(model)
 	switch {
-	case strings.HasPrefix(model, "gemini-4-argon-cyber-permissive"):
+	case strings.HasPrefix(model, "gemini-4-argon-cyber-permissive"),
+		strings.HasPrefix(model, "gemini-helium"):
 		return EffortHigh
 	case strings.HasPrefix(model, "gemini-4-"):
 		return EffortMedium
@@ -532,6 +534,12 @@ func geminiLevelForEffort(model string, effort Effort) (string, error) {
 				return string(EffortXHigh), nil
 			}
 			return string(EffortHigh), nil
+		}
+	case strings.HasPrefix(model, "gemini-helium"):
+		// Helium takes minimal through xhigh; only max needs moving.
+		// https://aistudio.google.com/docs/whats-new-gemini-helium
+		if effort == EffortXHigh || effort == EffortMax {
+			return string(EffortXHigh), nil
 		}
 	case strings.HasPrefix(model, "gemini-3.1-pro"), model == "gemini-pro-latest":
 		if effort == EffortMinimal {

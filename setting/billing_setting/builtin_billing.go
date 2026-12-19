@@ -100,6 +100,10 @@ var builtinBillingExpr = map[string]string{
 	"gemini-4-neon": `tier("base", p * 3 + c * 15 + cr * 0.15)`,
 	// Hydrogen: Input $1.50/1M, Output $7.50/1M, Context caching $0.075/1M (no scheduled change)
 	"gemini-4-hydrogen": `tier("base", p * 1.5 + c * 7.5 + cr * 0.075)`,
+	// https://aistudio.google.com/docs/models/gemini-helium (Standard, 2026-12-19):
+	// Helium: Input $1.50/1M (all modalities), Output $7.50/1M incl. thinking,
+	// implicit context caching $0.075/1M; no long-context tier, no explicit caching.
+	"gemini-helium": `tier("base", p * 1.5 + c * 7.5 + cr * 0.075)`,
 	// Gemini 2.5 Pro 官方阶梯计费（<=200k: $1.25/$10/$0.125; >200k: $2.50/$15/$0.25）
 	"gemini-2.5-pro":                     `len <= 200000 ? tier("standard", p * 1.25 + c * 10 + cr * 0.125) : tier("long_context", p * 2.5 + c * 15 + cr * 0.25)`,
 	"gemini-3.8-flash":                   `tier("base", p * 0.75 + c * 3.75 + cr * 0.075)`,
