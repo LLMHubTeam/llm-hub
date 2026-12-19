@@ -11,6 +11,13 @@ const deepSeekPeak = `weekday("Asia/Shanghai") >= 1 && weekday("Asia/Shanghai") 
 // 本地按 1 USD = 8 RMB 换算人民币官方价。 -- LLM Hub
 const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.25 + cr * 0.005 + c * 1) : tier("off_peak", p * 0.125 + cr * 0.0025 + c * 0.5)` // -- LLM Hub
 
+// [LLM Hub BEGIN: Vidu 按上报积分结算] -- LLM Hub
+// viduCredits settles a Vidu task on the credits Vidu reports on completion,
+// at 0.03125 RMB ($0.00390625) per credit; the estimate after it reserves the
+// task at submission, before Vidu reports any credits.
+const viduCredits = `(u("credits") ?? 0) > 0 ? tier("credits", u("credits") * 0.00390625) : `
+
+// [LLM Hub END: Vidu 按上报积分结算] -- LLM Hub
 // Built-in token prices use actual USD per million tokens. Keep new model
 // defaults here instead of splitting them across the legacy ratio tables.
 var builtinBillingExpr = map[string]string{
@@ -224,15 +231,18 @@ var builtinBillingExpr = map[string]string{
 	"wan2.5-i2i-preview":              `tier("standard", u("image_count") * 0.025)`,
 	"wan3.0-video-prime":              `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.225) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.1125) : tier("480p", u("seconds") * 0.05625)`,
 	// HappyWan: 输入视频与输出视频同价，按输出分辨率 480P 0.3元/s ($0.0375), 720P 0.6元/s ($0.075), 1080P 1.2元/s ($0.15)；插件上报的 seconds 为输入+输出时长；未指定分辨率时插件按 1080P
-	"happywan":                      `u("resolution") == "480P" ? tier("480p", u("seconds") * 0.0375) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.075) : tier("1080p", u("seconds") * 0.15)`,
-	"wan3.0-video":                  `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.105) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.0525) : tier("480p", u("seconds") * 0.02625)`,
-	"wan2.7-t2v":                    `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
-	"wan2.7-t2v-2026-04-25":         `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
-	"wan2.7-t2v-2026-06-12":         `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
-	"wan2.7-i2v":                    `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
-	"wan2.7-i2v-2026-04-25":         `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
-	"wan2.6-t2v":                    `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
-	"wan2.6-i2v":                    `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"happywan":              `u("resolution") == "480P" ? tier("480p", u("seconds") * 0.0375) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.075) : tier("1080p", u("seconds") * 0.15)`,
+	"wan3.0-video":          `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.105) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.0525) : tier("480p", u("seconds") * 0.02625)`,
+	"wan2.7-t2v":            `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"wan2.7-t2v-2026-04-25": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"wan2.7-t2v-2026-06-12": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"wan2.7-i2v":            `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"wan2.7-i2v-2026-04-25": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"wan2.6-t2v":            `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	"wan2.6-i2v":            `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : tier("720p", u("seconds") * 0.075)`,
+	// 美国部署: 720P 0.733924元/s ($0.0917405), 1080P 1.100886元/s ($0.13761075)
+	"wan2.6-t2v-us":                 `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.13761075) : tier("720p", u("seconds") * 0.0917405)`,
+	"wan2.6-i2v-us":                 `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.13761075) : tier("720p", u("seconds") * 0.0917405)`,
 	"wan2.6-i2v-flash":              `u("audio") && u("resolution") == "1080P" ? tier("1080p_audio", u("seconds") * 0.0625) : u("audio") ? tier("720p_audio", u("seconds") * 0.0375) : u("resolution") == "1080P" ? tier("1080p_silent", u("seconds") * 0.03125) : tier("720p_silent", u("seconds") * 0.01875)`,
 	"wan2.5-t2v-preview":            `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.075) : tier("480p", u("seconds") * 0.0375)`,
 	"wan2.5-i2v-preview":            `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.125) : u("resolution") == "720P" ? tier("720p", u("seconds") * 0.075) : tier("480p", u("seconds") * 0.0375)`,
@@ -520,14 +530,54 @@ var builtinBillingExpr = map[string]string{
 	"MiniMax-H3": `u("resolution") == "2K" ? tier("2k", u("seconds") * 0.1 + u("input_video_seconds") * 0.1 + u("input_images") * 0.025) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.0625 + u("input_images") * 0.025)`,
 	// MiniMax-H3-Max: 768P 输出 0.50元/s ($0.0625), 输入视频 0.97元/s ($0.12125); 480P 输出 0.33元/s ($0.04125), 输入视频 0.37元/s ($0.04625); 输入图片 0.50元/张 ($0.0625)；官方前2张免费，这里不计免费额度（与 MiniMax-H3 一致）；未指定分辨率时插件按 768P 计
 	"MiniMax-H3-Max": `u("resolution") == "480P" ? tier("480p", u("seconds") * 0.04125 + u("input_video_seconds") * 0.04625 + u("input_images") * 0.0625) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.12125 + u("input_images") * 0.0625)`,
-	// MiniMax-Hailuo-2.3 & 2.3-Fast: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s)
-	"MiniMax-Hailuo-2.3":      `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
-	"MiniMax-Hailuo-2.3-Fast": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
+	// MiniMax-Hailuo-2.3: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s)
+	"MiniMax-Hailuo-2.3": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
+	// MiniMax-Hailuo-2.3-Fast: 1080P 6s 2.31元 ($0.28875/6s = $0.048125/s); 768P 6s 1.35元、10s 2.25元 ($0.028125/s)
+	"MiniMax-Hailuo-2.3-Fast": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.048125) : tier("768p", u("seconds") * 0.028125)`,
 	// MiniMax-Hailuo-02: 1080P $0.072917/s; 768P $0.041667/s; 512P 6s 0.60元 ($0.075/6s = $0.0125/s)
 	"MiniMax-Hailuo-02": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : tier("768p", u("seconds") * 0.041667)`,
+	// 01 系列 720P 6s: T2V-01 / T2V-01-Director / I2V-01 / I2V-01-live / I2V-01-Director 3.00元 ($0.0625/s); S2V-01 4.50元 ($0.09375/s)
+	"T2V-01":          `tier("base", u("seconds") * 0.0625)`,
+	"T2V-01-Director": `tier("base", u("seconds") * 0.0625)`,
+	"I2V-01":          `tier("base", u("seconds") * 0.0625)`,
+	"I2V-01-live":     `tier("base", u("seconds") * 0.0625)`,
+	"I2V-01-Director": `tier("base", u("seconds") * 0.0625)`,
+	"S2V-01":          `tier("base", u("seconds") * 0.09375)`,
 
 	// MCP 视觉工具接口 (API-vlm): 0.025元/次 ($0.003125/次)
 	"API-vlm": `tier("request", fixed(0.003125))`,
 	"api-vlm": `tier("request", fixed(0.003125))`,
 	// [LLM Hub END: MiniMax 官方定价表达式] -- LLM Hub
+
+	// [LLM Hub BEGIN: Kling 与 Vidu 官方定价表达式] -- LLM Hub
+	// https://klingai.com/document-api/pricing/base/video: 1 积分 = 1元 ($0.125)。
+	// 插件提交时按官方用量表预估积分，完成时按可灵上报的 final_unit_deduction 结算。
+	"kling-v2-5-turbo": `tier("base", u("units") * 0.125)`,
+	"kling-v2-6":       `tier("base", u("units") * 0.125)`,
+	"kling-v3":         `tier("base", u("units") * 0.125)`,
+	"kling-4.0":        `tier("base", u("units") * 0.125)`,
+	// https://platform.vidu.cn/docs/pricing: 1 积分 = 0.03125元 ($0.00390625)。
+	// 完成时按 Vidu 上报的 credits 结算（含错峰半价、音频加价）；提交时还没有
+	// credits，按官方积分表和请求的时长、分辨率预估。viduq3-ad、viduq3-drama、
+	// vidu1.5 没有公开积分表，分别按 viduq3-mix、vidu2.0 预估。
+	"viduq4-preview":  viduCredits + `u("resolution") == "540p" ? tier("540p", u("duration") * 0.03515625) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.07421875) : u("resolution") == "1080p" ? tier("1080p", u("duration") * 0.09375) : u("resolution") == "2K" ? tier("2k", u("duration") * 0.1484375) : tier("4k", u("duration") * 0.3046875)`,
+	"viduq3-pro":      viduCredits + `u("resolution") == "540p" ? tier("540p", u("duration") * 0.03515625) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.078125) : tier("1080p", u("duration") * 0.09375)`,
+	"viduq3-turbo":    viduCredits + `u("resolution") == "540p" ? tier("540p", u("duration") * 0.02734375) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.046875) : tier("1080p", u("duration") * 0.05078125)`,
+	"viduq3-pro-fast": viduCredits + `u("resolution") == "720p" ? tier("720p", u("duration") * 0.046875) : tier("1080p", u("duration") * 0.05859375)`,
+	"viduq3":          viduCredits + `u("resolution") == "540p" ? tier("540p", u("duration") * 0.02734375) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.046875) : tier("1080p", u("duration") * 0.05859375)`,
+	"viduq3-mix":      viduCredits + `u("resolution") == "720p" ? tier("720p", u("duration") * 0.09375) : tier("1080p", u("duration") * 0.11328125)`,
+	"viduq3-ad":       viduCredits + `u("resolution") == "720p" ? tier("720p", u("duration") * 0.09375) : tier("1080p", u("duration") * 0.11328125)`,
+	"viduq3-drama":    viduCredits + `u("resolution") == "720p" ? tier("720p", u("duration") * 0.09375) : tier("1080p", u("duration") * 0.11328125)`,
+	// Q2 首秒价不同: turbo 540P 6+2/s、720P 第2秒起 10/s、1080P 35+10/s；pro 540P 第2秒起 5/s、720P 15+10/s、1080P 55+15/s；
+	// pro-fast 720P 8+2/s、1080P 16+4/s；viduq2 文生 540P 10+2/s、720P 15+5/s、1080P 20+10/s（换算为常数 + 每秒价）。
+	"viduq2-turbo":    viduCredits + `u("resolution") == "1080p" ? tier("1080p", 0.09765625 + u("duration") * 0.0390625) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.0390625) : tier("540p", 0.015625 + u("duration") * 0.0078125)`,
+	"viduq2-pro":      viduCredits + `u("resolution") == "1080p" ? tier("1080p", 0.15625 + u("duration") * 0.05859375) : u("resolution") == "720p" ? tier("720p", 0.01953125 + u("duration") * 0.0390625) : tier("540p", u("duration") * 0.01953125)`,
+	"viduq2-pro-fast": viduCredits + `u("resolution") == "1080p" ? tier("1080p", 0.046875 + u("duration") * 0.015625) : tier("720p", 0.0234375 + u("duration") * 0.0078125)`,
+	"viduq2":          viduCredits + `u("resolution") == "1080p" ? tier("1080p", 0.0390625 + u("duration") * 0.0390625) : u("resolution") == "720p" ? tier("720p", 0.0390625 + u("duration") * 0.01953125) : tier("540p", 0.03125 + u("duration") * 0.0078125)`,
+	// Q1 1080p 5s 80 积分 (16/s)；vidu2.0 4s 360p 20、720p 40、1080p 100 积分
+	"viduq1":         viduCredits + `tier("1080p", u("duration") * 0.0625)`,
+	"viduq1-classic": viduCredits + `tier("1080p", u("duration") * 0.0625)`,
+	"vidu2.0":        viduCredits + `u("resolution") == "360p" ? tier("360p", u("duration") * 0.01953125) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.0390625) : tier("1080p", u("duration") * 0.09765625)`,
+	"vidu1.5":        viduCredits + `u("resolution") == "360p" ? tier("360p", u("duration") * 0.01953125) : u("resolution") == "720p" ? tier("720p", u("duration") * 0.0390625) : tier("1080p", u("duration") * 0.09765625)`,
+	// [LLM Hub END: Kling 与 Vidu 官方定价表达式] -- LLM Hub
 }
