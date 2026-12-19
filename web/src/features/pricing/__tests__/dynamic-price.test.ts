@@ -291,8 +291,14 @@ describe('task dynamic pricing', () => {
   test('falls back for a non-canonical task expression', () => {
     const model = pricingModel({
       billing_mode: 'tiered_expr',
-      billing_expr:
-        'u("seconds") > 30 ? tier("long", u("seconds") * 0.3) : tier("short", u("seconds") * 0.4)',
+      // [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+      // 原上游代码:
+      // billing_expr:
+      //   'u("seconds") > 30 ? tier("long", u("seconds") * 0.3) : tier("short", u("seconds") * 0.4)',
+      // A numeric usage condition now displays as price rows; a usage fact
+      // multiplied by itself is still non-canonical.
+      billing_expr: 'tier("base", u("seconds") * u("seconds") * 0.3)',
+      // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
       billing_usage_schema: {
         seconds: { type: 'number', unit: 'second' },
       },

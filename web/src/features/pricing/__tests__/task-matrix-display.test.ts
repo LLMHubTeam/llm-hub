@@ -87,7 +87,7 @@ describe('conditional task price display', () => {
     'tier("base", u("seconds") * u("seconds"))',
     'tier("base", u("seconds") / u("seconds"))',
     'tier("base", u("seconds") * (param("resolution") == "4K" ? 0.15 : 0.09))',
-    'tier("base", u("seconds") * (u("seconds") > 30 ? 0.15 : 0.09))',
+    // 原上游代码: 'tier("base", u("seconds") * (u("seconds") > 30 ? 0.15 : 0.09))', -- LLM Hub
     'tier("base", u("seconds") * (u("missing") == "4K" ? 0.15 : 0.09))',
     'tier("base", u("seconds") * (u("resolution") == "4K" ? 0.15 : 1 / 0))',
     'tier("base", u("seconds") * (u("resolution") == "4K" ? 0.15 : -0.09))',
@@ -95,6 +95,21 @@ describe('conditional task price display', () => {
   ])('keeps the entire unsupported expression as a fallback: %s', (source) => {
     expect(getTaskPricingDisplayTiers(source, schema)).toEqual([])
   })
+
+  // [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+  test('splits a numeric usage condition into one price row per branch', () => {
+    const tiers = getTaskPricingDisplayTiers(
+      'tier("base", u("seconds") * (u("seconds") > 30 ? 0.15 : 0.09))',
+      schema
+    )
+    expect(
+      tiers.map((tier) => [tier.conditionText, tier.unitPrices.seconds])
+    ).toEqual([
+      ['(u("seconds") > 30)', 0.15],
+      ['!(u("seconds") > 30)', 0.09],
+    ])
+  })
+  // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
 
   test('keeps enum defaults, boolean facts, constants and multiple usage units exact', () => {
     const rows = getTaskPricingDisplayTiers(

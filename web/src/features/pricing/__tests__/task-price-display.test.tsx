@@ -134,6 +134,55 @@ it('shows nested task conditions and prices in detail and group tables without a
   expect(screen.queryByText('Matched')).not.toBeInTheDocument()
 })
 
+// [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+it('shows a numeric duration condition as price rows instead of a special expression', () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { groups: [] } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  clients.push(client)
+  // MiniMax-Hailuo-02: 768P is 2.00 RMB for 6s but 4.00 RMB for 10s.
+  const hailuoModel: PricingModel = {
+    ...model,
+    billing_expr:
+      'u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : u("seconds") >= 10 ? tier("768p_10s", u("seconds") * 0.05) : tier("768p", u("seconds") * 0.041667)',
+    billing_usage_schema: {
+      seconds: { type: 'number', unit: 'second' },
+      resolution: { enum: ['512P', '768P', '1080P'] },
+    },
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <ModelDetailsContent
+        model={hailuoModel}
+        groupRatio={{ default: 1 }}
+        usableGroup={{ default: { desc: '', ratio: 1 } }}
+        endpointMap={{}}
+        autoGroups={[]}
+        priceRate={1}
+        usdExchangeRate={1}
+        tokenUnit='M'
+      />
+      <DynamicPricingBreakdown
+        billingExpr={hailuoModel.billing_expr}
+        usageSchema={hailuoModel.billing_usage_schema}
+      />
+    </QueryClientProvider>
+  )
+  expect(
+    screen.queryByText('Special billing expression')
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getAllByText('resolution: 768P · Billed duration ≥ 10s').length
+  ).toBeGreaterThan(0)
+  expect(
+    screen.getAllByText('resolution: 768P · Billed duration < 10s').length
+  ).toBeGreaterThan(0)
+  expect(screen.getAllByText('resolution: 1080P').length).toBeGreaterThan(0)
+  expect(screen.queryByText(/u\("seconds"\)/)).not.toBeInTheDocument()
+})
+// [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
+
 it('explains missing task metadata while retaining the original expression', () => {
   const expression = 'tier("base", u("seconds") * 0.09)'
   render(<DynamicPricingBreakdown billingExpr={expression} />)

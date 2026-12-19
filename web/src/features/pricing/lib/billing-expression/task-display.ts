@@ -18,6 +18,63 @@ type TaskDisplayContext = {
 }
 const MAX_DISPLAY_ROWS = 128
 
+// [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+const FLIPPED_COMPARISONS: Readonly<Record<string, string>> = {
+  '==': '==',
+  '!=': '!=',
+  '<': '>',
+  '<=': '>=',
+  '>': '<',
+  '>=': '<=',
+}
+
+export type TaskUsageComparison = {
+  field: string
+  operator: string
+  value: number
+}
+
+/** A declared numeric usage fact compared with a number, such as Hailuo's
+ * `u("seconds") >= 10` for its 768P 10-second price. The operator is
+ * normalized so the usage fact reads on the left.
+ */
+export function taskUsageComparison(
+  node: ExpressionNode,
+  schema: BillingUsageSchema
+): TaskUsageComparison | null {
+  if (
+    node.kind !== 'binary' ||
+    !Object.hasOwn(FLIPPED_COMPARISONS, node.operator)
+  ) {
+    return null
+  }
+  for (const [probe, literal, flipped] of [
+    [node.left, node.right, false],
+    [node.right, node.left, true],
+  ] as const) {
+    if (
+      probe.kind !== 'call' ||
+      probe.name !== 'u' ||
+      probe.args[0]?.kind !== 'literal' ||
+      typeof probe.args[0].value !== 'string' ||
+      literal.kind !== 'literal' ||
+      typeof literal.value !== 'number'
+    ) {
+      continue
+    }
+    const field = probe.args[0].value
+    const definition = schema[field]
+    if (definition?.type !== 'number' || !definition.unit) return null
+    return {
+      field,
+      operator: flipped ? FLIPPED_COMPARISONS[node.operator] : node.operator,
+      value: literal.value,
+    }
+  }
+  return null
+}
+// [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
+
 /** Resolve only declared categorical facts. Time predicates remain explicit. */
 function taskDisplayCondition(
   node: ExpressionNode,
@@ -43,6 +100,13 @@ function taskDisplayCondition(
     if (typeof right === 'boolean') return left
     return `(${left}) ${node.operator} (${right})`
   }
+  // [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+  // A numeric usage comparison stays symbolic, like a time predicate, so its
+  // branches become separate price rows instead of a special expression.
+  if (taskUsageComparison(node, context.schema)) {
+    return context.source.slice(node.start, node.end)
+  }
+  // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
   if (['==', '!='].includes(node.operator)) {
     for (const [probe, literal] of [
       [node.left, node.right],
