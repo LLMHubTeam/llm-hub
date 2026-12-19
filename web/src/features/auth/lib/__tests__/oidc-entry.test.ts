@@ -84,6 +84,36 @@ describe('getOidcEntry', () => {
     ).toBe(true)
   })
 
+  // [LLM Hub BEGIN: 仅 OIDC 模式下忘记密码页跳转 OIDC 登录] -- LLM Hub
+  it('starts the redirect on the forgot-password page when the site is OIDC only', () => {
+    expect(getOidcEntry(oidcOnlyStatus, 'forgot-password', '')).toEqual({
+      oidcOnly: true,
+      autoStart: true,
+      loginFailed: false,
+    })
+  })
+
+  it('shows the reset form on the forgot-password page when password_login=true is requested', () => {
+    expect(
+      getOidcEntry(oidcOnlyStatus, 'forgot-password', '?password_login=true')
+    ).toEqual({ oidcOnly: false, autoStart: false, loginFailed: false })
+  })
+
+  it('does not redirect the forgot-password page outside OIDC-only mode, even when auto_oidc=true or the stored preference asks for it', () => {
+    const status = {
+      ...oidcOnlyStatus,
+      password_register_enabled: true,
+    } as SystemStatus
+    window.localStorage.setItem('auto_oidc_redirect', 'true')
+
+    expect(getOidcEntry(status, 'forgot-password', '?auto_oidc=true')).toEqual({
+      oidcOnly: false,
+      autoStart: false,
+      loginFailed: false,
+    })
+  })
+  // [LLM Hub END: 仅 OIDC 模式下忘记密码页跳转 OIDC 登录] -- LLM Hub
+
   it('starts the redirect outside OIDC-only mode when auto_oidc=true is requested', () => {
     const status = {
       ...oidcOnlyStatus,

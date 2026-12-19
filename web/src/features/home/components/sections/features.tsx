@@ -1,26 +1,13 @@
-// [LLM Hub BEGIN: 官网首页改版 Features 图标更新] -- LLM Hub
 import {
-  Wallet,
-  Route,
+  Zap,
+  Shield,
   Globe,
   Code,
   Gauge,
-  Activity,
-  Unlock,
-  Layers,
+  DollarSign,
+  Users,
+  HeartHandshake,
 } from 'lucide-react'
-// 原上游代码:
-// import {
-//   Zap,
-//   Shield,
-//   Globe,
-//   Code,
-//   Gauge,
-//   DollarSign,
-//   Users,
-//   HeartHandshake,
-// } from 'lucide-react'
-// [LLM Hub END: 官网首页改版 Features 图标更新] -- LLM Hub
 import { useTranslation } from 'react-i18next'
 
 import { AnimateInView } from '@/components/animate-in-view'
@@ -32,31 +19,19 @@ interface FeaturesProps {
 export function Features(_props: FeaturesProps) {
   const { t } = useTranslation()
 
-  // [LLM Hub BEGIN: 官网首页改版核心特性列表] -- LLM Hub
-  // 原上游代码:
-  // const features = [
-  //   { id: 'fast', num: '01', title: t('Lightning Fast'), desc: t('Optimized network architecture ensures millisecond response times'), span: 'md:col-span-2', icon: <Zap className='size-4 text-blue-400' />, visual: (...) },
-  //   { id: 'secure', num: '02', title: t('Secure & Reliable'), desc: t('Enterprise-grade security with comprehensive permission management'), span: 'md:col-span-1', icon: <Shield className='size-4 text-emerald-400' />, visual: (...) },
-  //   { id: 'global', num: '03', title: t('Global Coverage'), desc: t('Multi-region deployment for stable global access'), span: 'md:col-span-1', icon: <Globe className='size-4 text-violet-400' />, visual: (...) },
-  //   { id: 'developer', num: '04', title: t('Developer Friendly'), desc: t('Compatible API routes for common AI application workflows'), span: 'md:col-span-2', icon: <Code className='size-4 text-amber-400' />, visual: (...) },
-  // ]
-  // const additionalFeatures = [
-  //   { icon: <Gauge className='size-5' strokeWidth={1.5} />, title: t('High Performance'), desc: t('Support for high concurrency with automatic load balancing') },
-  //   { icon: <DollarSign className='size-5' strokeWidth={1.5} />, title: t('Transparent Billing'), desc: t('Pay-as-you-go with real-time usage monitoring') },
-  //   { icon: <Users className='size-5' strokeWidth={1.5} />, title: t('Team Collaboration'), desc: t('Multi-user management with flexible permission allocation') },
-  //   { icon: <HeartHandshake className='size-5' strokeWidth={1.5} />, title: t('Open Source'), desc: t('Community driven, self-hosted, and extensible') },
-  // ]
   const features = [
     {
-      id: 'billing',
+      id: 'fast',
       num: '01',
-      title: t('Unified Billing'),
-      desc: t('One balance for every model — no separate provider accounts'),
+      title: t('Lightning Fast'),
+      desc: t(
+        'Optimized network architecture ensures millisecond response times'
+      ),
       span: 'md:col-span-2',
-      icon: <Wallet className='size-4 text-blue-400' />,
+      icon: <Zap className='size-4 text-blue-400' />,
       visual: (
         <div className='mt-4 grid grid-cols-3 gap-2'>
-          {['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Kimi'].map(
+          {['OpenAI', 'Claude', 'Gemini', 'DeepSeek', 'Qwen', 'Llama'].map(
             (name) => (
               <div
                 key={name}
@@ -70,17 +45,22 @@ export function Features(_props: FeaturesProps) {
       ),
     },
     {
-      id: 'routing',
+      id: 'secure',
       num: '02',
-      title: t('Smart Routing'),
-      desc: t('Automatic failover keeps your requests flowing'),
+      title: t('Secure & Reliable'),
+      desc: t(
+        'Enterprise-grade security with comprehensive permission management'
+      ),
       span: 'md:col-span-1',
-      icon: <Route className='size-4 text-emerald-400' />,
+      icon: <Shield className='size-4 text-emerald-400' />,
       visual: (
         <div className='mt-4 flex items-center justify-center'>
           <div className='relative'>
             <div className='flex size-16 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/5'>
-              <Route className='size-7 text-emerald-500/70' strokeWidth={1.5} />
+              <Shield
+                className='size-7 text-emerald-500/70'
+                strokeWidth={1.5}
+              />
             </div>
             <div className='absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-emerald-500'>
               <svg
@@ -102,15 +82,15 @@ export function Features(_props: FeaturesProps) {
       ),
     },
     {
-      id: 'topup',
+      id: 'global',
       num: '03',
-      title: t('Instant Top-up'),
-      desc: t('Recharge and start calling in seconds'),
+      title: t('Global Coverage'),
+      desc: t('Multi-region deployment for stable global access'),
       span: 'md:col-span-1',
       icon: <Globe className='size-4 text-violet-400' />,
       visual: (
         <div className='mt-4 space-y-2'>
-          {[t('Top up'), t('Get API key'), t('Start calling')].map(
+          {[t('Load Balancing'), t('Rate Limiting'), t('Cost Tracking')].map(
             (step, i) => (
               <div key={step} className='flex items-center gap-2'>
                 <div
@@ -131,10 +111,10 @@ export function Features(_props: FeaturesProps) {
       ),
     },
     {
-      id: 'protocol',
+      id: 'developer',
       num: '04',
-      title: t('Protocol Compatible'),
-      desc: t('One key works with OpenAI, Claude and Gemini API formats'),
+      title: t('Developer Friendly'),
+      desc: t('Compatible API routes for common AI application workflows'),
       span: 'md:col-span-2',
       icon: <Code className='size-4 text-amber-400' />,
       visual: (
@@ -151,7 +131,7 @@ export function Features(_props: FeaturesProps) {
           </div>
           <div className='text-muted-foreground flex items-center gap-1.5 text-xs'>
             <Code className='size-3.5 text-blue-500' />
-            {t('Drop-in replacement')}
+            {t('Multi-protocol Compatible')}
           </div>
         </div>
       ),
@@ -161,53 +141,39 @@ export function Features(_props: FeaturesProps) {
   const additionalFeatures = [
     {
       icon: <Gauge className='size-5' strokeWidth={1.5} />,
-      title: t('Pay As You Go'),
-      desc: t('No subscription — only pay for the tokens you use'),
+      title: t('High Performance'),
+      desc: t('Support for high concurrency with automatic load balancing'),
     },
     {
-      icon: <Activity className='size-5' strokeWidth={1.5} />,
-      title: t('Real-time Usage'),
-      desc: t('Track spend and requests per key in real time'),
+      icon: <DollarSign className='size-5' strokeWidth={1.5} />,
+      title: t('Transparent Billing'),
+      desc: t('Pay-as-you-go with real-time usage monitoring'),
     },
     {
-      icon: <Layers className='size-5' strokeWidth={1.5} />,
-      title: t('Low Latency in China'),
-      desc: t('Optimized routes for fast, stable domestic access'),
+      icon: <Users className='size-5' strokeWidth={1.5} />,
+      title: t('Team Collaboration'),
+      desc: t('Multi-user management with flexible permission allocation'),
     },
     {
-      icon: <Unlock className='size-5' strokeWidth={1.5} />,
-      title: t('No Vendor Lock-in'),
-      desc: t('Standard APIs, switch models by changing one line'),
+      icon: <HeartHandshake className='size-5' strokeWidth={1.5} />,
+      title: t('Open Source'),
+      desc: t('Community driven, self-hosted, and extensible'),
     },
   ]
-  // [LLM Hub END: 官网首页改版核心特性列表] -- LLM Hub
 
   return (
     <section className='relative z-10 px-6 py-24 md:py-32'>
       <div className='mx-auto max-w-6xl'>
-        {/* [LLM Hub BEGIN: 官网首页改版 Features 标题更新] -- LLM Hub */}
-        {/* 原上游代码: */}
-        {/* <AnimateInView className='mb-16 max-w-lg'> */}
-        {/*   <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'> */}
-        {/*     {t('Core Features')} */}
-        {/*   </p> */}
-        {/*   <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'> */}
-        {/*     {t('Built for developers,')} */}
-        {/*     <br /> */}
-        {/*     {t('designed for scale')} */}
-        {/*   </h2> */}
-        {/* </AnimateInView> */}
-        <AnimateInView className='mb-16'>
+        <AnimateInView className='mb-16 max-w-lg'>
           <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
             {t('Core Features')}
           </p>
           <h2 className='text-2xl leading-tight font-bold tracking-tight md:text-3xl'>
-            {t('Everything you need,')}
+            {t('Built for developers,')}
             <br />
-            {t('one API away')}
+            {t('designed for scale')}
           </h2>
         </AnimateInView>
-        {/* [LLM Hub END: 官网首页改版 Features 标题更新] -- LLM Hub */}
 
         {/* Bento grid */}
         <div className='border-border/40 bg-border/40 grid gap-px overflow-hidden rounded-xl border md:grid-cols-3'>

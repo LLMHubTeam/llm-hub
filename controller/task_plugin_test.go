@@ -1054,6 +1054,18 @@ func TestSwitchedOffPluginPricesAreNotPricingIssues(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, model.DB.Save(&model.Option{Key: billing_setting.PluginBillingExprOption, Value: string(prices)}).Error)
 	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{billing_setting.PluginBillingExprOption: string(prices)}))
+	// [LLM Hub BEGIN: kling 已有内置价格] -- LLM Hub
+	// 本地给 kling 全部模型内置了表达式价格；这里切回旧倍率模式，保持
+	// "服务中的内置插件报告未定价模型"这一前提。
+	klingModes := make(map[string]string, len(kling.Models))
+	for _, name := range kling.Models {
+		klingModes[name] = billing_setting.BillingModeRatio
+	}
+	modes, err := common.Marshal(klingModes)
+	require.NoError(t, err)
+	require.NoError(t, model.DB.Save(&model.Option{Key: "billing_setting.billing_mode", Value: string(modes)}).Error)
+	require.NoError(t, config.GlobalConfig.LoadFromDB(map[string]string{"billing_setting.billing_mode": string(modes)}))
+	// [LLM Hub END: kling 已有内置价格] -- LLM Hub
 	readIssues := func() []model.ModelPricingIssue {
 		recorder := httptest.NewRecorder()
 		context, _ := gin.CreateTestContext(recorder)
