@@ -1585,7 +1585,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               usdExchangeRate={props.usdExchangeRate}
               tokenUnit={props.tokenUnit}
               showRechargePrice={showRechargePrice}
-              hideTitle={true} // -- LLM Hub
+              hideTitle // -- LLM Hub
             />
           </section>
 
