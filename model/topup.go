@@ -29,9 +29,12 @@ type TopUp struct {
 	// 	Amount          int64   `json:"amount"`
 	// precision/scale instead of type:decimal(...): the SQLite migrator reads
 	// that column back as a bare "decimal" and rebuilds the table on every
-	// AutoMigrate. MySQL gets decimal(14,4) and PostgreSQL numeric(14,4); the
-	// scale must stay equal to TopUpAmountDecimalPlaces.
-	Amount float64 `json:"amount" gorm:"precision:14;scale:4"`
+	// AutoMigrate. MySQL gets decimal(20,4) and PostgreSQL numeric(20,4); the
+	// scale must stay equal to TopUpAmountDecimalPlaces. Sixteen integer digits
+	// hold every amount the upstream integer column could have stored: the
+	// largest validated top-up (MaxWalletQuota / QuotaPerUnit USD) and the raw
+	// quota points of legacy Creem orders (at most MaxWalletQuota).
+	Amount float64 `json:"amount" gorm:"precision:20;scale:4"`
 	// [LLM Hub END: 充值记录金额浮点支持] -- LLM Hub
 	Money           float64 `json:"money"`
 	TradeNo         string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`

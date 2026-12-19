@@ -88,6 +88,21 @@ type migrationTopUpCents struct {
 	Status          string
 }
 
+// migrationTopUpFourPlaces is the TopUp model released by LLM Hub before the
+// amount column was widened from decimal(14,4) to decimal(20,4).
+type migrationTopUpFourPlaces struct {
+	Id              int
+	UserId          int     `gorm:"index"`
+	Amount          float64 `gorm:"precision:14;scale:4"`
+	Money           float64
+	TradeNo         string `gorm:"unique;type:varchar(255);index"`
+	PaymentMethod   string `gorm:"type:varchar(50)"`
+	PaymentProvider string `gorm:"type:varchar(50);default:''"`
+	CreateTime      int64
+	CompleteTime    int64
+	Status          string
+}
+
 // [LLM Hub END: 充值金额列迁移稳定性] -- LLM Hub
 
 func TestMigrationSchemaStability(t *testing.T) {
@@ -183,6 +198,12 @@ func TestMigrationSchemaStability(t *testing.T) {
 			}{
 				{name: "top_up_amount_upgrade_from_integer", previous: &migrationTopUpV1{Id: 1, Amount: 123, TradeNo: "migration-top-up-1"}, existing: 123},
 				{name: "top_up_amount_upgrade_from_cents", previous: &migrationTopUpCents{Id: 1, Amount: 1.88, TradeNo: "migration-top-up-1"}, existing: 1.88},
+				{name: "top_up_amount_upgrade_from_four_places", previous: &migrationTopUpFourPlaces{Id: 1, Amount: 9999999999.9999, TradeNo: "migration-top-up-1"}, existing: 9999999999.9999},
+				// The largest amounts the upstream integer column can hold: the
+				// top-up limit at the default QuotaPerUnit, and a legacy Creem
+				// order's raw quota points at MaxWalletQuota.
+				{name: "top_up_amount_upgrade_from_largest_top_up", previous: &migrationTopUpV1{Id: 1, Amount: 18014398509, TradeNo: "migration-top-up-1"}, existing: 18014398509},
+				{name: "top_up_amount_upgrade_from_legacy_creem_points", previous: &migrationTopUpV1{Id: 1, Amount: common.MaxWalletQuota, TradeNo: "migration-top-up-1"}, existing: common.MaxWalletQuota},
 			} {
 				t.Run(upgrade.name, func(t *testing.T) {
 					const table = "migration_top_up_test"
@@ -200,9 +221,11 @@ func TestMigrationSchemaStability(t *testing.T) {
 					// 15 CNY at 8 CNY per USD is 1.875 USD and must be kept exactly.
 					require.NoError(t, db.Table(table).Create(&TopUp{Id: 2, Amount: 1.875, TradeNo: "migration-top-up-2"}).Error)
 					require.NoError(t, db.Table(table).Create(&TopUp{Id: 3, Amount: 0.1263, TradeNo: "migration-top-up-3"}).Error)
+					// The top-up limit at the default QuotaPerUnit, with all four decimals.
+					require.NoError(t, db.Table(table).Create(&TopUp{Id: 4, Amount: 18014398509.9999, TradeNo: "migration-top-up-4"}).Error)
 					var amounts []float64
 					require.NoError(t, db.Table(table).Order("id").Pluck("amount", &amounts).Error)
-					assert.Equal(t, []float64{upgrade.existing, 1.875, 0.1263}, amounts)
+					assert.Equal(t, []float64{upgrade.existing, 1.875, 0.1263, 18014398509.9999}, amounts)
 					if dialect == "sqlite" {
 						return
 					}
@@ -212,7 +235,7 @@ func TestMigrationSchemaStability(t *testing.T) {
 						if column.Name() == "amount" {
 							precision, scale, ok := column.DecimalSize()
 							require.True(t, ok)
-							assert.EqualValues(t, 14, precision)
+							assert.EqualValues(t, 20, precision)
 							assert.EqualValues(t, TopUpAmountDecimalPlaces, scale)
 						}
 					}

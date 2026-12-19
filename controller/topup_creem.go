@@ -126,7 +126,7 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 		return
 	}
 	creemAmount := creemUSD.InexactFloat64()
-	if creemAmount >= 10000000000.0 { // decimal(14,4) 上限 9999999999.9999
+	if creemAmount >= 1e16 { // decimal(20,4) 上限 9999999999999999.9999
 		paymentError(c, common.NewMessage("Top-up quota exceeds the range the system can represent"))
 		return
 	}
@@ -136,7 +136,7 @@ func (*CreemAdaptor) RequestPay(c *gin.Context, req *CreemPayRequest) {
 		// [LLM Hub BEGIN: 订单额度浮点类型转换] -- LLM Hub
 		// 原上游代码:
 		// Amount:          selectedProduct.Quota, // 充值额度
-		Amount: creemAmount, // 转换为统一的标准金额单位（USD），避免直接存配额点数导致 decimal(14,4) 溢出
+		Amount: creemAmount, // 转换为统一的标准金额单位（USD），避免直接存配额点数导致 decimal(20,4) 溢出
 		// [LLM Hub END: 订单额度浮点类型转换] -- LLM Hub
 		Money:           selectedProduct.Price, // 支付金额
 		TradeNo:         referenceId,
