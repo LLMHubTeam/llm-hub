@@ -13,10 +13,8 @@ var defaultCacheRatio = map[string]float64{
 	"gemini-3-flash-preview":              0.1,
 	"gemini-3-pro-preview":                0.1,
 	"gemini-3.1-pro-preview":              0.1,
-	"gemini-2.5-pro":                      0.1, // -- LLM Hub
 	"gemini-2.5-pro-preview-03-25":        0.1, // -- LLM Hub
 	"gemini-2.5-flash":                    0.1, // -- LLM Hub
-	"gemini-2.5-flash-lite":               0.1, // -- LLM Hub
 	"gemini-2.5-flash-lite-preview-06-17": 0.1, // -- LLM Hub
 	"gpt-4":                               0.5,
 	"o1":                                  0.5,
@@ -50,9 +48,6 @@ var defaultCacheRatio = map[string]float64{
 	"gpt-5-mini-2025-08-07":               0.1,
 	"gpt-5-nano":                          0.1,
 	"gpt-5-nano-2025-08-07":               0.1,
-	"gpt-5.6-sol":                         0.1, // -- LLM Hub
-	"gpt-5.6-terra":                       0.1, // -- LLM Hub
-	"gpt-5.6-luna":                        0.1, // -- LLM Hub
 	"glm-4-plus":                          0.5, // -- LLM Hub
 	"deepseek-chat":                       0.25,
 	"deepseek-reasoner":                   0.25,
@@ -96,36 +91,6 @@ var defaultCacheRatio = map[string]float64{
 	"claude-opus-4-8-high":                0.1,
 	"claude-opus-4-8-medium":              0.1,
 	"claude-opus-4-8-low":                 0.1,
-	// [LLM Hub BEGIN: Claude 5 与 5.1 默认缓存命中倍率] -- LLM Hub
-	"claude-sonnet-5":           0.1,
-	"claude-sonnet-5-thinking":  0.1,
-	"claude-sonnet-5-max":       0.1,
-	"claude-sonnet-5-xhigh":     0.1,
-	"claude-sonnet-5-high":      0.1,
-	"claude-sonnet-5-medium":    0.1,
-	"claude-sonnet-5-low":       0.1,
-	"claude-opus-5":             0.1,
-	"claude-opus-5-thinking":    0.1,
-	"claude-opus-5-max":         0.1,
-	"claude-opus-5-xhigh":       0.1,
-	"claude-opus-5-high":        0.1,
-	"claude-opus-5-medium":      0.1,
-	"claude-opus-5-low":         0.1,
-	"claude-fable-5":            0.1,
-	"claude-fable-5-thinking":   0.1,
-	"claude-fable-5-max":        0.1,
-	"claude-fable-5-xhigh":      0.1,
-	"claude-fable-5-high":       0.1,
-	"claude-fable-5-medium":     0.1,
-	"claude-fable-5-low":        0.1,
-	"claude-fable-5-1":          0.025, // $0.25 / $10 = 2.5%
-	"claude-fable-5-1-thinking": 0.025,
-	"claude-fable-5-1-max":      0.025,
-	"claude-fable-5-1-xhigh":    0.025,
-	"claude-fable-5-1-high":     0.025,
-	"claude-fable-5-1-medium":   0.025,
-	"claude-fable-5-1-low":      0.025,
-	// [LLM Hub END: Claude 5 与 5.1 默认缓存命中倍率] -- LLM Hub
 }
 
 var defaultCreateCacheRatio = map[string]float64{
@@ -171,36 +136,6 @@ var defaultCreateCacheRatio = map[string]float64{
 	"claude-opus-4-8-high":                1.25,
 	"claude-opus-4-8-medium":              1.25,
 	"claude-opus-4-8-low":                 1.25,
-	// [LLM Hub BEGIN: Claude 5 与 5.1 默认缓存创建倍率] -- LLM Hub
-	"claude-sonnet-5":           1.25,
-	"claude-sonnet-5-thinking":  1.25,
-	"claude-sonnet-5-max":       1.25,
-	"claude-sonnet-5-xhigh":     1.25,
-	"claude-sonnet-5-high":      1.25,
-	"claude-sonnet-5-medium":    1.25,
-	"claude-sonnet-5-low":       1.25,
-	"claude-opus-5":             1.25,
-	"claude-opus-5-thinking":    1.25,
-	"claude-opus-5-max":         1.25,
-	"claude-opus-5-xhigh":       1.25,
-	"claude-opus-5-high":        1.25,
-	"claude-opus-5-medium":      1.25,
-	"claude-opus-5-low":         1.25,
-	"claude-fable-5":            1.25,
-	"claude-fable-5-thinking":   1.25,
-	"claude-fable-5-max":        1.25,
-	"claude-fable-5-xhigh":      1.25,
-	"claude-fable-5-high":       1.25,
-	"claude-fable-5-medium":     1.25,
-	"claude-fable-5-low":        1.25,
-	"claude-fable-5-1":          1.25,
-	"claude-fable-5-1-thinking": 1.25,
-	"claude-fable-5-1-max":      1.25,
-	"claude-fable-5-1-xhigh":    1.25,
-	"claude-fable-5-1-high":     1.25,
-	"claude-fable-5-1-medium":   1.25,
-	"claude-fable-5-1-low":      1.25,
-	// [LLM Hub END: Claude 5 与 5.1 默认缓存创建倍率] -- LLM Hub
 }
 
 //var defaultCreateCacheRatio = map[string]float64{}

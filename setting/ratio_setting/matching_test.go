@@ -54,15 +54,7 @@ func TestCompletionRatioAndCacheRatioResolution(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, 0.25, cr)
 
-	cr, ok = GetCacheRatio("gemini-2.5-pro")
-	assert.True(t, ok)
-	assert.Equal(t, 0.1, cr)
-
 	cr, ok = GetCacheRatio("gemini-2.5-flash")
-	assert.True(t, ok)
-	assert.Equal(t, 0.1, cr)
-
-	cr, ok = GetCacheRatio("gpt-5.6-luna")
 	assert.True(t, ok)
 	assert.Equal(t, 0.1, cr)
 
