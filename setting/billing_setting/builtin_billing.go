@@ -530,12 +530,12 @@ var builtinBillingExpr = map[string]string{
 	"MiniMax-H3": `u("resolution") == "2K" ? tier("2k", u("seconds") * 0.1 + u("input_video_seconds") * 0.1 + u("input_images") * 0.025) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.0625 + u("input_images") * 0.025)`,
 	// MiniMax-H3-Max: 768P 输出 0.50元/s ($0.0625), 输入视频 0.97元/s ($0.12125); 480P 输出 0.33元/s ($0.04125), 输入视频 0.37元/s ($0.04625); 输入图片 0.50元/张 ($0.0625)；官方前2张免费，这里不计免费额度（与 MiniMax-H3 一致）；未指定分辨率时插件按 768P 计
 	"MiniMax-H3-Max": `u("resolution") == "480P" ? tier("480p", u("seconds") * 0.04125 + u("input_video_seconds") * 0.04625 + u("input_images") * 0.0625) : tier("768p", u("seconds") * 0.0625 + u("input_video_seconds") * 0.12125 + u("input_images") * 0.0625)`,
-	// MiniMax-Hailuo-2.3: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s)
-	"MiniMax-Hailuo-2.3": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : tier("768p", u("seconds") * 0.041667)`,
+	// MiniMax-Hailuo-2.3: 1080P 6s 3.50元 ($0.4375/6s ≈ $0.072917/s); 768P 6s 2.00元 ($0.25/6s ≈ $0.041667/s); 768P 10s 4.00元 ($0.5/10s = $0.05/s)
+	"MiniMax-Hailuo-2.3": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("seconds") >= 10 ? tier("768p_10s", u("seconds") * 0.05) : tier("768p", u("seconds") * 0.041667)`,
 	// MiniMax-Hailuo-2.3-Fast: 1080P 6s 2.31元 ($0.28875/6s = $0.048125/s); 768P 6s 1.35元、10s 2.25元 ($0.028125/s)
 	"MiniMax-Hailuo-2.3-Fast": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.048125) : tier("768p", u("seconds") * 0.028125)`,
-	// MiniMax-Hailuo-02: 1080P $0.072917/s; 768P $0.041667/s; 512P 6s 0.60元 ($0.075/6s = $0.0125/s)
-	"MiniMax-Hailuo-02": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : tier("768p", u("seconds") * 0.041667)`,
+	// MiniMax-Hailuo-02: 1080P $0.072917/s; 768P 6s $0.041667/s, 10s 4.00元 ($0.05/s); 512P 6s 0.60元 ($0.075/6s = $0.0125/s)
+	"MiniMax-Hailuo-02": `u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.072917) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : u("seconds") >= 10 ? tier("768p_10s", u("seconds") * 0.05) : tier("768p", u("seconds") * 0.041667)`,
 	// 01 系列 720P 6s: T2V-01 / T2V-01-Director / I2V-01 / I2V-01-live / I2V-01-Director 3.00元 ($0.0625/s); S2V-01 4.50元 ($0.09375/s)
 	"T2V-01":          `tier("base", u("seconds") * 0.0625)`,
 	"T2V-01-Director": `tier("base", u("seconds") * 0.0625)`,
