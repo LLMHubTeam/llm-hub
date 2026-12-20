@@ -8152,6 +8152,25 @@
     "When a user submits an invoice request": "使用者提交開票申請時",
     "View and export invoice requests, including the buyer's certificate.": "查看並匯出開票申請，包括購買方的證照。",
     "Mark invoice requests as issued, rejected or voided.": "將開票申請標記為已開立、已駁回或已作廢。",
-    "Invoice management": "開票管理"
+    "Invoice management": "開票管理",
+    "Cannot enable Chatwoot. Enter the Chatwoot URL and website token first.": "無法啟用 Chatwoot。請先填寫 Chatwoot 位址和網站權杖。",
+    "Chatwoot URL": "Chatwoot 位址",
+    "Contact identifier prefix": "聯絡人識別碼前綴",
+    "Contact support": "聯絡客服",
+    "Customer support chat": "客服聊天",
+    "Customer support chat is not available right now": "客服聊天暫時無法使用",
+    "Customer support chat is not configured": "客服聊天尚未設定",
+    "Enter the address of the Chatwoot site, without a path": "請輸入 Chatwoot 網站位址，不要帶路徑",
+    "Identity validation secret": "身分驗證密鑰",
+    "Save customer support chat settings": "儲存客服聊天設定",
+    "Show the Chatwoot chat widget": "顯示 Chatwoot 聊天元件",
+    "Signed-in users appear in Chatwoot as prefix:user ID. Give each site that shares a Chatwoot account its own prefix, and keep it unchanged afterwards.": "已登入使用者在 Chatwoot 中顯示為「前綴:使用者 ID」。共用同一個 Chatwoot 帳號的網站各用一個前綴，設定後不要再改。",
+    "Signed-in users are identified to Chatwoot. Leave blank to keep the existing secret.": "已登入使用者會以已驗證身分進入 Chatwoot。留空則保留現有密鑰。",
+    "The Chatwoot URL must be an https:// address without a path, query string or fragment": "Chatwoot 位址必須以 https:// 開頭，且不能帶路徑、查詢參數或片段",
+    "The inbox HMAC token from Chatwoot. Signed-in users are identified only when this secret and the prefix are both set.": "Chatwoot 收件匣的 HMAC 權杖。同時設定此密鑰和前綴後，才會識別已登入使用者。",
+    "The websiteToken in the inbox installation code. It is public.": "收件匣安裝程式碼中的 websiteToken，可以公開。",
+    "Use up to 32 lowercase letters, digits, hyphens or underscores": "最多 32 個字元，只能使用小寫字母、數字、連字號或底線",
+    "Visitors can chat without signing in. The launcher is hidden on the playground and chat pages, where the account menu still opens it.": "訪客無需登入即可諮詢。遊樂場和聊天頁面不顯示聊天按鈕，可從帳戶選單開啟。",
+    "Website token": "網站權杖"
   }
 }

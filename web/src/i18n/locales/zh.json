@@ -8152,6 +8152,25 @@
     "When a user submits an invoice request": "用户提交开票申请时",
     "View and export invoice requests, including the buyer's certificate.": "查看并导出开票申请，包括购买方的证照。",
     "Mark invoice requests as issued, rejected or voided.": "将开票申请标记为已开具、已驳回或已作废。",
-    "Invoice management": "开票管理"
+    "Invoice management": "开票管理",
+    "Cannot enable Chatwoot. Enter the Chatwoot URL and website token first.": "无法启用 Chatwoot。请先填写 Chatwoot 地址和网站令牌。",
+    "Chatwoot URL": "Chatwoot 地址",
+    "Contact identifier prefix": "联系人标识前缀",
+    "Contact support": "联系客服",
+    "Customer support chat": "客服聊天",
+    "Customer support chat is not available right now": "客服聊天暂时不可用",
+    "Customer support chat is not configured": "客服聊天尚未配置",
+    "Enter the address of the Chatwoot site, without a path": "请输入 Chatwoot 站点地址，不要带路径",
+    "Identity validation secret": "身份校验密钥",
+    "Save customer support chat settings": "保存客服聊天设置",
+    "Show the Chatwoot chat widget": "显示 Chatwoot 聊天组件",
+    "Signed-in users appear in Chatwoot as prefix:user ID. Give each site that shares a Chatwoot account its own prefix, and keep it unchanged afterwards.": "已登录用户在 Chatwoot 中显示为“前缀:用户 ID”。共用同一个 Chatwoot 账号的站点各用一个前缀，设置后不要再改。",
+    "Signed-in users are identified to Chatwoot. Leave blank to keep the existing secret.": "已登录用户会以已验证身份进入 Chatwoot。留空则保留现有密钥。",
+    "The Chatwoot URL must be an https:// address without a path, query string or fragment": "Chatwoot 地址必须是 https:// 开头，且不能带路径、查询参数或片段",
+    "The inbox HMAC token from Chatwoot. Signed-in users are identified only when this secret and the prefix are both set.": "Chatwoot 收件箱的 HMAC 令牌。同时设置该密钥和前缀后，才会识别已登录用户。",
+    "The websiteToken in the inbox installation code. It is public.": "收件箱安装代码中的 websiteToken，可以公开。",
+    "Use up to 32 lowercase letters, digits, hyphens or underscores": "最多 32 个字符，只能使用小写字母、数字、连字符或下划线",
+    "Visitors can chat without signing in. The launcher is hidden on the playground and chat pages, where the account menu still opens it.": "访客无需登录即可咨询。游乐场和聊天页面不显示聊天按钮，可从账户菜单打开。",
+    "Website token": "网站令牌"
   }
 }
