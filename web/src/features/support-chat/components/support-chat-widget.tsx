@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import { getChatwootIdentity } from '../api'
 import {
   getChatwootWidget,
+  identifyChatwootUser,
   loadChatwootSdk,
   readSignedInChatUser,
   resetChatwootWidget,
@@ -91,10 +92,7 @@ export function SupportChatWidget() {
       return
     }
     if (!identity) return
-    widget.setUser(identity.identifier, {
-      name: identity.name,
-      identifier_hash: identity.identifier_hash,
-    })
+    identifyChatwootUser(widget, websiteToken, identity)
     writeSignedInChatUser(websiteToken, String(userId))
   }, [loaded, websiteToken, userId, identity])
 
