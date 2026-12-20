@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { X, User, Wallet, LogOut, ShieldCheck } from 'lucide-react'
+import { X, User, Wallet, LogOut, ShieldCheck, Headset } from 'lucide-react'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,6 +7,7 @@ import { SignOutDialog } from '@/components/sign-out-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useSupportChat } from '@/features/support-chat/hooks/use-support-chat' // -- LLM Hub
 import useDialogState from '@/hooks/use-dialog'
 import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 import { useUserDisplay } from '@/hooks/use-user-display'
@@ -65,6 +66,7 @@ function MobileUserProfile({ user, onNavigate }: MobileUserProfileProps) {
   const [signOutOpen, setSignOutOpen] = useDialogState()
   const { displayName, initials, roleLabel } = useUserDisplay(user)
   const isSecurityVisible = useIsSidebarModuleVisible('/security')
+  const supportChat = useSupportChat() // -- LLM Hub
 
   if (!user) return null
 
@@ -125,6 +127,22 @@ function MobileUserProfile({ user, onNavigate }: MobileUserProfileProps) {
           <Wallet className='size-4' />
           {t('Wallet')}
         </Link>
+
+        {/* [LLM Hub BEGIN: Chatwoot 客服入口] -- LLM Hub */}
+        {supportChat.available && (
+          <Button
+            variant='ghost'
+            onClick={() => {
+              onNavigate?.()
+              supportChat.open()
+            }}
+            className='text-primary/60 hover:text-primary/80 border-border h-auto w-full justify-start gap-2.5 rounded-none border-b p-2.5 hover:bg-transparent'
+          >
+            <Headset className='size-4' />
+            {t('Contact support')}
+          </Button>
+        )}
+        {/* [LLM Hub END: Chatwoot 客服入口] -- LLM Hub */}
 
         {/* Sign out - consistent style */}
         <Button
