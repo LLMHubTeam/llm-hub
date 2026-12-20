@@ -31,6 +31,13 @@ const STATUS_RELATED_KEYS = new Set([
   'passkey.origins',
   'QuotaRemindEnabled',
   'QuotaRemindThreshold',
+  // [LLM Hub BEGIN: Chatwoot 网站组件] -- LLM Hub
+  'chatwoot.enabled',
+  'chatwoot.base_url',
+  'chatwoot.website_token',
+  'chatwoot.identifier_prefix',
+  'chatwoot.hmac_secret',
+  // [LLM Hub END: Chatwoot 网站组件] -- LLM Hub
 ])
 
 export function useUpdateOption() {

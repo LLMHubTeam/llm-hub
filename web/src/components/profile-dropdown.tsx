@@ -1,5 +1,12 @@
 import { useNavigate } from '@tanstack/react-router'
-import { User, Wallet, LogOut, Settings, ShieldCheck } from 'lucide-react'
+import {
+  User,
+  Wallet,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  Headset,
+} from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,6 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useSupportChat } from '@/features/support-chat/hooks/use-support-chat' // -- LLM Hub
 import useDialogState from '@/hooks/use-dialog'
 import { useIsSidebarModuleVisible } from '@/hooks/use-sidebar-config'
 import { useUserDisplay } from '@/hooks/use-user-display'
@@ -31,6 +39,7 @@ export function ProfileDropdown() {
   const isSuperAdmin = user?.role === ROLE.SUPER_ADMIN
   const isWalletVisible = useIsSidebarModuleVisible('/wallet')
   const isSecurityVisible = useIsSidebarModuleVisible('/security')
+  const supportChat = useSupportChat() // -- LLM Hub
   const avatarName = user?.username || displayName
   const avatarFallback = getUserAvatarFallback(avatarName)
   const avatarFallbackStyle = useMemo(
@@ -103,6 +112,15 @@ export function ProfileDropdown() {
               {t('Wallet')}
             </DropdownMenuItem>
           )}
+
+          {/* [LLM Hub BEGIN: Chatwoot 客服入口] -- LLM Hub */}
+          {supportChat.available && (
+            <DropdownMenuItem onClick={supportChat.open}>
+              <Headset className='size-4' />
+              {t('Contact support')}
+            </DropdownMenuItem>
+          )}
+          {/* [LLM Hub END: Chatwoot 客服入口] -- LLM Hub */}
 
           {isSuperAdmin && (
             <DropdownMenuItem

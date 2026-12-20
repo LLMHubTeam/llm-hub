@@ -8154,6 +8154,25 @@
     "When a user submits an invoice request": "Lorsqu'un utilisateur soumet une demande de facture",
     "View and export invoice requests, including the buyer's certificate.": "Consulter et exporter les demandes de facture, y compris le document de l'acheteur.",
     "Mark invoice requests as issued, rejected or voided.": "Marquer les demandes de facture comme émises, refusées ou annulées.",
-    "Invoice management": "Gestion des factures"
+    "Invoice management": "Gestion des factures",
+    "Cannot enable Chatwoot. Enter the Chatwoot URL and website token first.": "Impossible d’activer Chatwoot. Saisissez d’abord l’URL Chatwoot et le jeton du site web.",
+    "Chatwoot URL": "URL Chatwoot",
+    "Contact identifier prefix": "Préfixe d’identifiant de contact",
+    "Contact support": "Contacter le support",
+    "Customer support chat": "Chat d’assistance",
+    "Customer support chat is not available right now": "Le chat d’assistance est indisponible pour le moment",
+    "Customer support chat is not configured": "Le chat d’assistance n’est pas configuré",
+    "Enter the address of the Chatwoot site, without a path": "Saisissez l’adresse du site Chatwoot, sans chemin",
+    "Identity validation secret": "Secret de validation d’identité",
+    "Save customer support chat settings": "Enregistrer les paramètres du chat d’assistance",
+    "Show the Chatwoot chat widget": "Afficher le widget de chat Chatwoot",
+    "Signed-in users appear in Chatwoot as prefix:user ID. Give each site that shares a Chatwoot account its own prefix, and keep it unchanged afterwards.": "Les utilisateurs connectés apparaissent dans Chatwoot sous la forme préfixe:ID utilisateur. Donnez un préfixe distinct à chaque site partageant un compte Chatwoot, puis ne le modifiez plus.",
+    "Signed-in users are identified to Chatwoot. Leave blank to keep the existing secret.": "Les utilisateurs connectés sont identifiés auprès de Chatwoot. Laissez vide pour conserver le secret actuel.",
+    "The Chatwoot URL must be an https:// address without a path, query string or fragment": "L’URL Chatwoot doit être une adresse https:// sans chemin, paramètres de requête ni fragment",
+    "The inbox HMAC token from Chatwoot. Signed-in users are identified only when this secret and the prefix are both set.": "Le jeton HMAC de la boîte de réception Chatwoot. Les utilisateurs connectés ne sont identifiés que si ce secret et le préfixe sont définis.",
+    "The websiteToken in the inbox installation code. It is public.": "Le websiteToken du code d’installation de la boîte de réception. Il est public.",
+    "Use up to 32 lowercase letters, digits, hyphens or underscores": "32 caractères maximum : minuscules, chiffres, traits d’union ou tirets bas",
+    "Visitors can chat without signing in. The launcher is hidden on the playground and chat pages, where the account menu still opens it.": "Les visiteurs peuvent discuter sans se connecter. Le bouton est masqué sur les pages Aire de jeux et chat ; le menu du compte permet toujours de l’ouvrir.",
+    "Website token": "Jeton du site web"
   }
 }
