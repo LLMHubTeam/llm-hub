@@ -109,6 +109,28 @@ function readTaskPricingTiers(
         )
       )
   )
-  if (remaining.length !== 1) return tiers
-  return [...previous, { ...fallback, conditions: remaining[0] }]
+  // [LLM Hub BEGIN: 兜底档按剩余组合的共同条件命名] -- LLM Hub
+  // 原上游代码:
+  // if (remaining.length !== 1) return tiers
+  // return [...previous, { ...fallback, conditions: remaining[0] }]
+  if (remaining.length === 0) return tiers
+  // The values every remaining combination shares name the fallback when they
+  // pick out exactly those combinations, e.g. 1080P for both of its durations.
+  const shared = remaining[0].filter((value) =>
+    remaining.every((combination) =>
+      combination.some(
+        (other) => other.field === value.field && other.value === value.value
+      )
+    )
+  )
+  const sharedCount = combinations.filter((combination) =>
+    shared.every((value) =>
+      combination.some(
+        (other) => other.field === value.field && other.value === value.value
+      )
+    )
+  ).length
+  if (shared.length === 0 || sharedCount !== remaining.length) return tiers
+  return [...previous, { ...fallback, conditions: shared }]
+  // [LLM Hub END: 兜底档按剩余组合的共同条件命名] -- LLM Hub
 }
