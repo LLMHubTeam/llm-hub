@@ -8154,6 +8154,25 @@
     "When a user submits an invoice request": "ユーザーが請求書の発行を申請したとき",
     "View and export invoice requests, including the buyer's certificate.": "請求書の申請を表示・エクスポートします（請求先の証書を含む）。",
     "Mark invoice requests as issued, rejected or voided.": "請求書申請を発行済み・却下・無効にする操作。",
-    "Invoice management": "請求書管理"
+    "Invoice management": "請求書管理",
+    "Cannot enable Chatwoot. Enter the Chatwoot URL and website token first.": "Chatwoot を有効にできません。先に Chatwoot URL とウェブサイトトークンを入力してください。",
+    "Chatwoot URL": "Chatwoot URL",
+    "Contact identifier prefix": "連絡先識別子のプレフィックス",
+    "Contact support": "サポートに問い合わせ",
+    "Customer support chat": "サポートチャット",
+    "Customer support chat is not available right now": "サポートチャットは現在利用できません",
+    "Customer support chat is not configured": "サポートチャットが設定されていません",
+    "Enter the address of the Chatwoot site, without a path": "Chatwoot サイトのアドレスをパスなしで入力してください",
+    "Identity validation secret": "本人確認シークレット",
+    "Save customer support chat settings": "サポートチャット設定を保存",
+    "Show the Chatwoot chat widget": "Chatwoot チャットウィジェットを表示",
+    "Signed-in users appear in Chatwoot as prefix:user ID. Give each site that shares a Chatwoot account its own prefix, and keep it unchanged afterwards.": "ログインユーザーは Chatwoot で「プレフィックス:ユーザー ID」として表示されます。同じ Chatwoot アカウントを使うサイトごとに別のプレフィックスを設定し、以後は変更しないでください。",
+    "Signed-in users are identified to Chatwoot. Leave blank to keep the existing secret.": "ログインユーザーは確認済みの本人として Chatwoot に送られます。空欄のままにすると既存のシークレットを保持します。",
+    "The Chatwoot URL must be an https:// address without a path, query string or fragment": "Chatwoot URL は https:// で始まり、パス、クエリ文字列、フラグメントを含まないアドレスにしてください",
+    "The inbox HMAC token from Chatwoot. Signed-in users are identified only when this secret and the prefix are both set.": "Chatwoot 受信箱の HMAC トークンです。このシークレットとプレフィックスの両方を設定すると、ログインユーザーを識別します。",
+    "The websiteToken in the inbox installation code. It is public.": "受信箱のインストールコードにある websiteToken です。公開して問題ありません。",
+    "Use up to 32 lowercase letters, digits, hyphens or underscores": "小文字、数字、ハイフン、アンダースコアで 32 文字以内にしてください",
+    "Visitors can chat without signing in. The launcher is hidden on the playground and chat pages, where the account menu still opens it.": "訪問者はログインせずにチャットできます。プレイグラウンドとチャットのページではボタンを表示せず、アカウントメニューから開けます。",
+    "Website token": "ウェブサイトトークン"
   }
 }

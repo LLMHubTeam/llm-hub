@@ -135,6 +135,14 @@ func GetStatus(c *gin.Context) {
 		"quota_remind_threshold":      common.QuotaRemindThreshold,
 	}
 
+	// [LLM Hub BEGIN: Chatwoot 网站组件] -- LLM Hub
+	if chatwoot := system_setting.GetChatwootSettings(); chatwoot.WidgetEnabled() {
+		data["chatwoot_base_url"] = chatwoot.BaseURL
+		data["chatwoot_website_token"] = chatwoot.WebsiteToken
+		data["chatwoot_identity_enabled"] = chatwoot.IdentityEnabled()
+	}
+	// [LLM Hub END: Chatwoot 网站组件] -- LLM Hub
+
 	// 根据启用状态注入可选内容
 	if cs.ApiInfoEnabled {
 		data["api_info"] = console_setting.GetApiInfo()
