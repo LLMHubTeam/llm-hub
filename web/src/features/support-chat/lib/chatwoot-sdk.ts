@@ -122,6 +122,25 @@ export function clearChatwootSessionCookies(websiteToken: string): void {
   }
 }
 
+/**
+ * Bind the widget session to a signed-in user. The SDK skips `setUser` while
+ * its user cookie already records the same identity, yet the contact behind
+ * that cookie may since have been deleted or merged in Chatwoot, which would
+ * leave the user chatting anonymously. Dropping only that cookie makes each
+ * page load identify again and keeps the conversation token.
+ */
+export function identifyChatwootUser(
+  widget: ChatwootWidget,
+  websiteToken: string,
+  identity: ChatwootIdentity
+): void {
+  document.cookie = `cw_user_${websiteToken}=; path=/; max-age=0; samesite=lax`
+  widget.setUser(identity.identifier, {
+    name: identity.name,
+    identifier_hash: identity.identifier_hash,
+  })
+}
+
 /** End the identified session in a widget that is already running. */
 export function resetChatwootWidget(widget: ChatwootWidget): void {
   widget.reset()
