@@ -291,8 +291,14 @@ describe('task dynamic pricing', () => {
   test('falls back for a non-canonical task expression', () => {
     const model = pricingModel({
       billing_mode: 'tiered_expr',
-      billing_expr:
-        'u("seconds") > 30 ? tier("long", u("seconds") * 0.3) : tier("short", u("seconds") * 0.4)',
+      // [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+      // 原上游代码:
+      // billing_expr:
+      //   'u("seconds") > 30 ? tier("long", u("seconds") * 0.3) : tier("short", u("seconds") * 0.4)',
+      // A numeric usage condition now displays as price rows; a usage fact
+      // multiplied by itself is still non-canonical.
+      billing_expr: 'tier("base", u("seconds") * u("seconds") * 0.3)',
+      // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
       billing_usage_schema: {
         seconds: { type: 'number', unit: 'second' },
       },
@@ -840,4 +846,31 @@ describe('shared plugin price summaries', () => {
       formatted: '$3',
     })
   })
+
+  // [LLM Hub BEGIN: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+  test('summarizes per-video task tiers as a per-call price range', () => {
+    const model = pricingModel({
+      billing_mode: 'tiered_expr',
+      billing_expr:
+        'u("resolution") == "768P" && u("video_duration") == "6" ? tier("768p_6s", 0.25 + u("seconds") * 0) : u("resolution") == "768P" && u("video_duration") == "10" ? tier("768p_10s", 0.5 + u("seconds") * 0) : tier("1080p", 0.4375 + u("seconds") * 0)',
+      billing_usage_schema: {
+        seconds: { type: 'number', unit: 'second' },
+        resolution: { enum: ['768P', '1080P'] },
+        video_duration: { enum: ['6', '10'] },
+      },
+    })
+    const summary = getDynamicPricingSummary(model, {
+      ...summaryOptions,
+      showRechargePrice: false,
+      groupRatioMultiplier: 1,
+    })
+    assert.ok(summary)
+    const entries = [...summary.primaryEntries, ...summary.secondaryEntries]
+    assert.deepEqual(
+      entries.map((entry) => [entry.shortLabel, entry.unit]),
+      [['Per-call', 'request']]
+    )
+    assert.equal(entries[0].formattedRange, '$0.25 – $0.5')
+  })
+  // [LLM Hub END: 只有固定金额的任务档显示为按次价格] -- LLM Hub
 })

@@ -565,8 +565,14 @@ describe('model cards', () => {
   })
 
   it('keeps an unrecognized expression visible with the special billing message', () => {
-    const expression =
-      'u("seconds") > 30 ? tier("long", u("seconds") * 0.3) : tier("short", u("seconds") * 0.4)'
+    // [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+    // 原上游代码:
+    // const expression =
+    //   'u("seconds") > 30 ? tier("long", u("seconds") * 0.3) : tier("short", u("seconds") * 0.4)'
+    // A numeric usage condition now displays as price rows; a usage fact
+    // multiplied by itself is still unrecognized.
+    const expression = 'tier("base", u("seconds") * u("seconds") * 0.3)'
+    // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
     render(
       <ModelCard
         model={pricingModel({

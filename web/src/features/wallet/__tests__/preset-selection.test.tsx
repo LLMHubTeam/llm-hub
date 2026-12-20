@@ -68,7 +68,7 @@ vi.mock('@/components/layout', () => {
 })
 
 function presetButton(value: string) {
-  const funds = document.getElementById('wallet-add-funds') as HTMLElement
+  const funds = document.querySelector('#wallet-add-funds') as HTMLElement
   return within(funds).getByRole('button', { name: value })
 }
 

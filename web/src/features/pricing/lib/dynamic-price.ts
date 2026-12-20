@@ -130,6 +130,16 @@ function isTaskPricingTier(tier: DynamicPricingTier): tier is ParsedTaskTier {
   )
 }
 
+// [LLM Hub BEGIN: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+export function isPerRequestTaskTier(tier: DynamicPricingTier): boolean {
+  return (
+    isTaskPricingTier(tier) &&
+    tier.constant > 0 &&
+    Object.values(tier.unitPrices).every((value) => Number(value) === 0)
+  )
+}
+// [LLM Hub END: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+
 export function isDynamicPricingModel(model: PricingModel): boolean {
   if (model.billing_plugin_variants?.length) {
     return model.billing_plugin_variants.some(
@@ -293,6 +303,24 @@ export function getDynamicPriceEntries(
   }
 
   if (isTaskPricingTier(tier) && options.usageSchema) {
+    // [LLM Hub BEGIN: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+    // A tier whose usage prices are all zero charges its constant per request,
+    // such as a Hailuo video priced per 6 or 10 seconds: show that price alone.
+    if (isPerRequestTaskTier(tier)) {
+      return [
+        {
+          key: 'constant',
+          field: 'constant',
+          label: 'Price per request',
+          shortLabel: 'Per-call',
+          labelKind: 'i18n',
+          value: tier.constant,
+          formatted: formatTaskUsageUnitPrice(tier.constant, options),
+          unit: 'request',
+        },
+      ]
+    }
+    // [LLM Hub END: 只有固定金额的任务档显示为按次价格] -- LLM Hub
     const usageEntries: DynamicPriceEntry[] = getTaskNumberFields(
       options.usageSchema
     ).flatMap(([field, definition]) => {
@@ -536,6 +564,17 @@ export function getDynamicPricingSummary(
         priceRanges.set(field, { min, max })
       }
     }
+    // [LLM Hub BEGIN: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+    const perRequestPrices = tiers
+      .filter(isPerRequestTaskTier)
+      .map((taskTier) => (taskTier as ParsedTaskTier).constant)
+    if (perRequestPrices.length > 0) {
+      priceRanges.set('constant', {
+        min: Math.min(...perRequestPrices),
+        max: Math.max(...perRequestPrices),
+      })
+    }
+    // [LLM Hub END: 只有固定金额的任务档显示为按次价格] -- LLM Hub
     entries = entries.map((entry) => {
       const range = priceRanges.get(entry.field)
       if (!range) return entry

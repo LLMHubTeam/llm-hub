@@ -43,7 +43,11 @@ func TestHailuoResponsesProtocol(t *testing.T) {
 			"size":     "1920x1080",
 			"metadata": map[string]any{"first_frame_image": "https://cdn.example/frame.png"},
 		},
-		wantUsageKeys:  []string{"input_images", "input_video_seconds", "resolution", "seconds"},
+		wantUsageKeys: []string{"input_images", "input_video_seconds", "resolution", "seconds"},
+		// [LLM Hub BEGIN: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+		// 2.3 also reports its 6s/10s duration option, which only its profile declares.
+		wantSubmitUsageKeys: []string{"input_images", "input_video_seconds", "resolution", "seconds", "video_duration"},
+		// [LLM Hub END: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
 		wantVendorName: "hailuo",
 	})
 }
@@ -70,12 +74,12 @@ func TestHailuoUsageProfilesPerModel(t *testing.T) {
 		},
 		{
 			models:      []string{"MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2.3-Fast"},
-			fields:      []string{"resolution", "seconds"},
+			fields:      []string{"resolution", "seconds", "video_duration"}, // -- LLM Hub
 			resolutions: []string{"768P", "1080P"},
 		},
 		{
 			models:      []string{"MiniMax-Hailuo-02"},
-			fields:      []string{"resolution", "seconds"},
+			fields:      []string{"resolution", "seconds", "video_duration"}, // -- LLM Hub
 			resolutions: []string{"512P", "768P", "1080P"},
 		},
 		{
@@ -113,7 +117,7 @@ func TestHailuoUsageProfilesPerModel(t *testing.T) {
 		facts, err := adaptor.ExtractUsageFactsValidated(c, info)
 		require.NoError(t, err)
 		assert.Equal(t, map[string]any{
-			"seconds": float64(10), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0),
+			"seconds": float64(10), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "10", // -- LLM Hub
 		}, facts)
 	})
 }
@@ -555,7 +559,7 @@ func TestHailuoExtractUsageFacts(t *testing.T) {
 			"seconds": float64(5), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0),
 		}},
 		{"legacy model", "MiniMax-Hailuo-2.3", map[string]any{"prompt": "p", "duration": 10}, map[string]any{
-			"seconds": float64(10), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0),
+			"seconds": float64(10), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "10", // -- LLM Hub
 		}},
 	}
 	for _, testCase := range testCases {
@@ -945,27 +949,27 @@ func TestHailuoThroughNewAPIGateway(t *testing.T) {
 			{
 				name: "v1 ten seconds in 1080P", decoder: "createTask", wantURL: "/v1/video_generation",
 				body:      map[string]any{"model": "MiniMax-Hailuo-2.3", "prompt": "p", "duration": 10, "resolution": "1080P"},
-				wantFacts: map[string]any{"seconds": float64(10), "resolution": "1080P", "input_images": float64(0), "input_video_seconds": float64(0)},
+				wantFacts: map[string]any{"seconds": float64(10), "resolution": "1080P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "10"}, // -- LLM Hub
 			},
 			{
 				name: "v1 resolution the model does not list", decoder: "createTask", wantURL: "/v1/video_generation",
 				body:      map[string]any{"model": "MiniMax-Hailuo-2.3", "prompt": "p", "resolution": "720P"},
-				wantFacts: map[string]any{"seconds": float64(6), "resolution": "1080P", "input_images": float64(0), "input_video_seconds": float64(0)},
+				wantFacts: map[string]any{"seconds": float64(6), "resolution": "1080P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "6"}, // -- LLM Hub
 			},
 			{
 				name: "v1 first and last frames on 2.3", decoder: "createTask", wantURL: "/v1/video_generation",
 				body:      map[string]any{"model": "MiniMax-Hailuo-2.3", "first_frame_image": "a.png", "last_frame_image": "b.png"},
-				wantFacts: map[string]any{"seconds": float64(6), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0)},
+				wantFacts: map[string]any{"seconds": float64(6), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "6"}, // -- LLM Hub
 			},
 			{
 				name: "v1 first and last frames in 512P", decoder: "createTask", wantURL: "/v1/video_generation",
 				body:      map[string]any{"model": "MiniMax-Hailuo-02", "first_frame_image": "a.png", "last_frame_image": "b.png", "resolution": "512P"},
-				wantFacts: map[string]any{"seconds": float64(6), "resolution": "1080P", "input_images": float64(0), "input_video_seconds": float64(0)},
+				wantFacts: map[string]any{"seconds": float64(6), "resolution": "1080P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "6"}, // -- LLM Hub
 			},
 			{
 				name: "v1 alias", decoder: "createTask", wantURL: "/v1/video_generation", upstream: "MiniMax-Hailuo-02",
 				body:      map[string]any{"model": "my-hailuo", "prompt": "p"},
-				wantFacts: map[string]any{"seconds": float64(6), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0)},
+				wantFacts: map[string]any{"seconds": float64(6), "resolution": "768P", "input_images": float64(0), "input_video_seconds": float64(0), "video_duration": "6"}, // -- LLM Hub
 			},
 		} {
 			t.Run(tc.name, func(t *testing.T) {

@@ -1,5 +1,11 @@
 // [LLM Hub BEGIN: 官网首页改版（yunxiu 设计稿）模型路由演示] -- LLM Hub
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'

@@ -1,16 +1,15 @@
 // [LLM Hub BEGIN: 官网首页改版（yunxiu 设计稿）页面组合] -- LLM Hub
 import '@/styles/home-landing.css'
-
 import { useRef, useState } from 'react'
 
 import { useServerAddress } from '@/features/dashboard/hooks/use-status-data'
 
+import type { SdkKey } from '../lib/sdk-samples'
 import {
   DEFAULT_SHOWCASE_MODEL,
   SHOWCASE_MODELS,
   type ShowcaseModelKey,
 } from '../lib/showcase-models'
-import type { SdkKey } from '../lib/sdk-samples'
 import { CodeExamples } from './sections/code-examples'
 import { EcosystemBelt } from './sections/ecosystem-belt'
 import { LandingHero } from './sections/landing-hero'

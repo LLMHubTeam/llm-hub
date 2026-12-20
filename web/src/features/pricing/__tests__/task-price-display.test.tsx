@@ -134,6 +134,129 @@ it('shows nested task conditions and prices in detail and group tables without a
   expect(screen.queryByText('Matched')).not.toBeInTheDocument()
 })
 
+// [LLM Hub BEGIN: 按数值用量条件分档的价格表] -- LLM Hub
+it('shows a numeric duration condition as price rows instead of a special expression', () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { groups: [] } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  clients.push(client)
+  // MiniMax-Hailuo-02: 768P is 2.00 RMB for 6s but 4.00 RMB for 10s.
+  const hailuoModel: PricingModel = {
+    ...model,
+    billing_expr:
+      'u("resolution") == "1080P" ? tier("1080p", u("seconds") * 0.4375 / 6) : u("resolution") == "512P" ? tier("512p", u("seconds") * 0.0125) : u("seconds") >= 10 ? tier("768p_10s", u("seconds") * 0.05) : tier("768p", u("seconds") * 0.25 / 6)',
+    billing_usage_schema: {
+      seconds: { type: 'number', unit: 'second' },
+      resolution: { enum: ['512P', '768P', '1080P'] },
+    },
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <ModelDetailsContent
+        model={hailuoModel}
+        groupRatio={{ default: 1 }}
+        usableGroup={{ default: { desc: '', ratio: 1 } }}
+        endpointMap={{}}
+        autoGroups={[]}
+        priceRate={1}
+        usdExchangeRate={1}
+        tokenUnit='M'
+      />
+      <DynamicPricingBreakdown
+        billingExpr={hailuoModel.billing_expr}
+        usageSchema={hailuoModel.billing_usage_schema}
+      />
+    </QueryClientProvider>
+  )
+  expect(
+    screen.queryByText('Special billing expression')
+  ).not.toBeInTheDocument()
+  expect(
+    screen.getAllByText('resolution: 768P · Billed duration ≥ 10s').length
+  ).toBeGreaterThan(0)
+  expect(
+    screen.getAllByText('resolution: 768P · Billed duration < 10s').length
+  ).toBeGreaterThan(0)
+  expect(screen.getAllByText('resolution: 1080P').length).toBeGreaterThan(0)
+  // 2.00 RMB / 6s and 3.50 RMB / 6s, written as fractions so no rounded tail shows.
+  expect(screen.getAllByText('$0.041667/s').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('$0.072917/s').length).toBeGreaterThan(0)
+  expect(screen.queryByText(/u\("seconds"\)/)).not.toBeInTheDocument()
+})
+// [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub
+
+// [LLM Hub BEGIN: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+it('shows per-video Hailuo prices by resolution and duration like the official table', () => {
+  vi.spyOn(api, 'get').mockResolvedValue({ data: { data: { groups: [] } } })
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  })
+  clients.push(client)
+  // The built-in MiniMax-Hailuo-02 expression: 1080P renders 6 seconds only.
+  const hailuoModel: PricingModel = {
+    ...model,
+    billing_expr:
+      'u("resolution") == "512P" && u("video_duration") == "6" ? tier("512p_6s", 0.075 + u("seconds") * 0) : u("resolution") == "512P" && u("video_duration") == "10" ? tier("512p_10s", 0.125 + u("seconds") * 0) : u("resolution") == "768P" && u("video_duration") == "6" ? tier("768p_6s", 0.25 + u("seconds") * 0) : u("resolution") == "768P" && u("video_duration") == "10" ? tier("768p_10s", 0.5 + u("seconds") * 0) : tier("1080p", 0.4375 + u("seconds") * 0)',
+    billing_usage_schema: {
+      seconds: {
+        type: 'number',
+        unit: 'second',
+        description: { en: 'Video generation unit price' },
+      },
+      resolution: {
+        enum: ['512P', '768P', '1080P'],
+        description: { en: 'Output video resolution' },
+      },
+      video_duration: {
+        enum: ['6', '10'],
+        description: { en: 'Video duration' },
+        enumLabels: { '6': { en: '6s' }, '10': { en: '10s' } },
+      },
+    },
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <ModelDetailsContent
+        model={hailuoModel}
+        groupRatio={{ default: 1 }}
+        usableGroup={{ default: { desc: '', ratio: 1 } }}
+        endpointMap={{}}
+        autoGroups={[]}
+        priceRate={1}
+        usdExchangeRate={8}
+        tokenUnit='M'
+      />
+      <DynamicPricingBreakdown
+        billingExpr={hailuoModel.billing_expr}
+        usageSchema={hailuoModel.billing_usage_schema}
+      />
+    </QueryClientProvider>
+  )
+  for (const row of [
+    'Output video resolution: 512P · 6s',
+    'Output video resolution: 512P · 10s',
+    'Output video resolution: 768P · 6s',
+    'Output video resolution: 768P · 10s',
+    'Output video resolution: 1080P',
+  ]) {
+    expect(screen.getAllByText(row).length).toBeGreaterThan(0)
+  }
+  expect(screen.queryByText('Other cases')).not.toBeInTheDocument()
+  expect(screen.queryByText('Additional charge')).not.toBeInTheDocument()
+  expect(
+    screen.queryByText('Video generation unit price')
+  ).not.toBeInTheDocument()
+  expect(screen.getAllByText('Price per request').length).toBeGreaterThan(0)
+  for (const price of ['$0.075', '$0.125', '$0.25', '$0.5', '$0.4375']) {
+    expect(
+      screen.getAllByText(new RegExp(`^\\${price}`)).length
+    ).toBeGreaterThan(0)
+  }
+  expect(screen.queryByText(/\/s$/)).not.toBeInTheDocument()
+})
+// [LLM Hub END: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+
 it('explains missing task metadata while retaining the original expression', () => {
   const expression = 'tier("base", u("seconds") * 0.09)'
   render(<DynamicPricingBreakdown billingExpr={expression} />)

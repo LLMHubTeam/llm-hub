@@ -36,6 +36,7 @@ import {
 } from '../lib/cache-pricing'
 import {
   formatTaskUsageUnitPrice,
+  isPerRequestTaskTier, // -- LLM Hub
   type DynamicPriceLabelKind,
   type DynamicPriceOptions,
 } from '../lib/dynamic-price'
@@ -455,7 +456,13 @@ export function DynamicPricingBreakdown({
       ) {
         fields.push({
           id: 'constant',
-          label: 'Additional charge',
+          // [LLM Hub BEGIN: 只有固定金额的任务档显示为按次价格] -- LLM Hub
+          // 原上游代码: label: 'Additional charge',
+          label:
+            fields.length === 0 && tiers.every(isPerRequestTaskTier)
+              ? 'Price per request'
+              : 'Additional charge',
+          // [LLM Hub END: 只有固定金额的任务档显示为按次价格] -- LLM Hub
           labelKind: 'i18n',
           unit: 'request',
           value: (tier: BreakdownTier) =>
