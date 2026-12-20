@@ -37,6 +37,38 @@ const H3_MAX_USAGE_SCHEMA = Object.assign({}, H3_USAGE_SCHEMA, {
   },
 });
 
+// [LLM Hub BEGIN: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+// 原上游代码:
+// // Hailuo 2.3 and 2.3-Fast allow duration 6 or 10 at 768P or 1080P.
+// const HAILUO_23_USAGE_SCHEMA = {
+//   seconds: VIDEO_SECONDS_FIELD,
+//   resolution: {
+//     enum: ["768P", "1080P"],
+//     description: RESOLUTION_DESCRIPTION,
+//   },
+// };
+//
+// // Hailuo 02 keeps the 2.3 durations and adds 512P.
+// const HAILUO_02_USAGE_SCHEMA = {
+//   seconds: VIDEO_SECONDS_FIELD,
+//   resolution: {
+//     enum: ["512P", "768P", "1080P"],
+//     description: RESOLUTION_DESCRIPTION,
+//   },
+// };
+
+// MiniMax prices Hailuo 2.3, 2.3-Fast and 02 per video of 6 or 10 seconds,
+// so the duration is also an option a price table can name. The key is not
+// "duration", which the host reads as a number of seconds.
+const HAILUO_VIDEO_DURATION_FIELD = {
+  enum: ["6", "10"],
+  description: { en: "Video duration", zh: "视频时长" },
+  enumLabels: {
+    6: { en: "6s", zh: "6秒" },
+    10: { en: "10s", zh: "10秒" },
+  },
+};
+
 // Hailuo 2.3 and 2.3-Fast allow duration 6 or 10 at 768P or 1080P.
 const HAILUO_23_USAGE_SCHEMA = {
   seconds: VIDEO_SECONDS_FIELD,
@@ -44,6 +76,7 @@ const HAILUO_23_USAGE_SCHEMA = {
     enum: ["768P", "1080P"],
     description: RESOLUTION_DESCRIPTION,
   },
+  video_duration: HAILUO_VIDEO_DURATION_FIELD,
 };
 
 // Hailuo 02 keeps the 2.3 durations and adds 512P.
@@ -53,7 +86,15 @@ const HAILUO_02_USAGE_SCHEMA = {
     enum: ["512P", "768P", "1080P"],
     description: RESOLUTION_DESCRIPTION,
   },
+  video_duration: HAILUO_VIDEO_DURATION_FIELD,
 };
+
+// The duration option of a Hailuo 2.3, 2.3-Fast or 02 video. The decoders
+// allow 6 or 10 only; anything else is reserved at the dearer 10.
+function hailuoVideoDuration(seconds) {
+  return seconds === 6 ? "6" : "10";
+}
+// [LLM Hub END: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
 
 // The 01 series renders 720P only, at a fixed duration of 6 seconds, so no
 // other dimension can change its price.
@@ -104,7 +145,7 @@ export const meta = {
     en: "MiniMax Hailuo video generation (text-to-video, image-to-video, and MiniMax-H3 multimodal reference)",
     zh: "MiniMax 海螺视频生成（文生视频、图生视频、MiniMax-H3 多模态参考生视频）",
   },
-  version: "1.5.0",
+  version: "1.5.1", // -- LLM Hub（原上游: "1.5.0"）
   author: { name: "QuantumNous" },
   channelTypes: [35],
   models: H3_MODELS.concat(V1_MODELS),
@@ -153,22 +194,40 @@ export const meta = {
     {
       models: ["MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2.3-Fast"],
       schema: HAILUO_23_USAGE_SCHEMA,
+      // [LLM Hub BEGIN: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+      // 原上游代码:
+      // examples: [
+      //   { label: "2.3 768P 6s", facts: { seconds: 6, resolution: "768P" } },
+      //   { label: "2.3 768P 10s", facts: { seconds: 10, resolution: "768P" } },
+      //   { label: "2.3 1080P 6s", facts: { seconds: 6, resolution: "1080P" } },
+      // ],
       examples: [
-        { label: "2.3 768P 6s", facts: { seconds: 6, resolution: "768P" } },
-        { label: "2.3 768P 10s", facts: { seconds: 10, resolution: "768P" } },
-        { label: "2.3 1080P 6s", facts: { seconds: 6, resolution: "1080P" } },
+        { label: "2.3 768P 6s", facts: { seconds: 6, resolution: "768P", video_duration: "6" } },
+        { label: "2.3 768P 10s", facts: { seconds: 10, resolution: "768P", video_duration: "10" } },
+        { label: "2.3 1080P 6s", facts: { seconds: 6, resolution: "1080P", video_duration: "6" } },
       ],
+      // [LLM Hub END: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
     },
     {
       models: ["MiniMax-Hailuo-02"],
       schema: HAILUO_02_USAGE_SCHEMA,
+      // [LLM Hub BEGIN: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+      // 原上游代码:
+      // examples: [
+      //   { label: "02 512P 6s", facts: { seconds: 6, resolution: "512P" } },
+      //   { label: "02 512P 10s", facts: { seconds: 10, resolution: "512P" } },
+      //   { label: "02 768P 6s", facts: { seconds: 6, resolution: "768P" } },
+      //   { label: "02 768P 10s", facts: { seconds: 10, resolution: "768P" } },
+      //   { label: "02 1080P 6s", facts: { seconds: 6, resolution: "1080P" } },
+      // ],
       examples: [
-        { label: "02 512P 6s", facts: { seconds: 6, resolution: "512P" } },
-        { label: "02 512P 10s", facts: { seconds: 10, resolution: "512P" } },
-        { label: "02 768P 6s", facts: { seconds: 6, resolution: "768P" } },
-        { label: "02 768P 10s", facts: { seconds: 10, resolution: "768P" } },
-        { label: "02 1080P 6s", facts: { seconds: 6, resolution: "1080P" } },
+        { label: "02 512P 6s", facts: { seconds: 6, resolution: "512P", video_duration: "6" } },
+        { label: "02 512P 10s", facts: { seconds: 10, resolution: "512P", video_duration: "10" } },
+        { label: "02 768P 6s", facts: { seconds: 6, resolution: "768P", video_duration: "6" } },
+        { label: "02 768P 10s", facts: { seconds: 10, resolution: "768P", video_duration: "10" } },
+        { label: "02 1080P 6s", facts: { seconds: 6, resolution: "1080P", video_duration: "6" } },
       ],
+      // [LLM Hub END: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
     },
     {
       models: ["T2V-01-Director", "T2V-01", "I2V-01-Director", "I2V-01-live", "I2V-01", "S2V-01"],
@@ -738,8 +797,16 @@ export function extractUsage(ctx) {
         : 0,
     };
   }
-  if (req.vendorBody) return { seconds: outboundDuration(req.vendorBody), resolution: v1NativeResolution(model, req.vendorBody), input_images: 0, input_video_seconds: 0 };
-  return { seconds: outboundDuration(req), resolution: outboundResolution(req, model), input_images: 0, input_video_seconds: 0 };
+  // [LLM Hub BEGIN: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+  // 原上游代码:
+  // if (req.vendorBody) return { seconds: outboundDuration(req.vendorBody), resolution: v1NativeResolution(model, req.vendorBody), input_images: 0, input_video_seconds: 0 };
+  // return { seconds: outboundDuration(req), resolution: outboundResolution(req, model), input_images: 0, input_video_seconds: 0 };
+  const facts = req.vendorBody
+    ? { seconds: outboundDuration(req.vendorBody), resolution: v1NativeResolution(model, req.vendorBody), input_images: 0, input_video_seconds: 0 }
+    : { seconds: outboundDuration(req), resolution: outboundResolution(req, model), input_images: 0, input_video_seconds: 0 };
+  if (isModernHailuo(model)) facts.video_duration = hailuoVideoDuration(facts.seconds);
+  return facts;
+  // [LLM Hub END: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
 }
 
 export function buildQueryRequest(ctx) {

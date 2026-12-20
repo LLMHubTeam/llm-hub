@@ -339,6 +339,64 @@ func TestMiniMaxH3MaxBuiltinBilling(t *testing.T) {
 	}
 }
 
+// [LLM Hub BEGIN: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+// Hailuo 2.3, 2.3-Fast and 02 charge MiniMax's per-video prices (8 RMB per USD)
+// by resolution and the 6s/10s option the hailuo plugin reports. 1080P renders
+// 6 seconds only; its tier ignores the option.
+func TestHailuoPerVideoBuiltinBilling(t *testing.T) {
+	settings := config.GlobalConfig.Get("billing_setting").(*billing_setting.BillingSetting)
+	saved := *settings
+	savedRatios, savedPrices := ratio_setting.ModelRatio2JSONString(), ratio_setting.ModelPrice2JSONString()
+	savedOptions := common.OptionMap
+	t.Cleanup(func() {
+		*settings, common.OptionMap = saved, savedOptions
+		require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(savedRatios))
+		require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(savedPrices))
+	})
+	common.OptionMap = map[string]string{"billing_setting.billing_mode": `{}`, "billing_setting.billing_expr": `{}`}
+	require.NoError(t, config.GlobalConfig.LoadFromDB(common.OptionMap))
+	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
+	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
+
+	for _, tc := range []struct {
+		model, resolution, duration string
+		wantQuota                   int
+		wantTier                    string
+	}{
+		{"MiniMax-Hailuo-2.3", "768P", "6", 125000, "768p_6s"},        // 2.00 RMB
+		{"MiniMax-Hailuo-2.3", "768P", "10", 250000, "768p_10s"},      // 4.00 RMB
+		{"MiniMax-Hailuo-2.3", "1080P", "6", 218750, "1080p"},         // 3.50 RMB
+		{"MiniMax-Hailuo-2.3-Fast", "768P", "6", 84375, "768p_6s"},    // 1.35 RMB
+		{"MiniMax-Hailuo-2.3-Fast", "768P", "10", 140625, "768p_10s"}, // 2.25 RMB
+		{"MiniMax-Hailuo-2.3-Fast", "1080P", "6", 144375, "1080p"},    // 2.31 RMB
+		{"MiniMax-Hailuo-02", "512P", "6", 37500, "512p_6s"},          // 0.60 RMB
+		{"MiniMax-Hailuo-02", "512P", "10", 62500, "512p_10s"},        // 1.00 RMB
+		{"MiniMax-Hailuo-02", "768P", "6", 125000, "768p_6s"},         // 2.00 RMB
+		{"MiniMax-Hailuo-02", "768P", "10", 250000, "768p_10s"},       // 4.00 RMB
+		{"MiniMax-Hailuo-02", "1080P", "6", 218750, "1080p"},          // 3.50 RMB
+	} {
+		t.Run(tc.model+" "+tc.resolution+" "+tc.duration+"s", func(t *testing.T) {
+			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(tc.model))
+			expr, ok := billing_setting.GetBillingExpr(tc.model)
+			require.True(t, ok)
+			seconds := 6.0
+			if tc.duration == "10" {
+				seconds = 10
+			}
+			result, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000, TaskUsageBilling: true,
+			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{
+				"seconds": seconds, "resolution": tc.resolution, "video_duration": tc.duration,
+			}})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantQuota, result.ActualQuotaAfterGroup)
+			assert.Equal(t, tc.wantTier, result.MatchedTier)
+		})
+	}
+}
+
+// [LLM Hub END: 海螺 2.3/02 按 6 秒、10 秒视频计价] -- LLM Hub
+
 // HappyWan charges input and output video at the same per-second price by
 // output resolution (0.3 / 0.6 / 1.2 RMB at 480P / 720P / 1080P, 8 RMB per USD).
 // The alibaba plugin reports seconds as input plus output duration.
