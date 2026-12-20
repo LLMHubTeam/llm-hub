@@ -30,12 +30,6 @@ const defaultOperationsSettings: OperationsSettings = {
   WorkerUrl: '',
   WorkerValidKey: '',
   WorkerAllowHttpImageRequestEnabled: false,
-  // [LLM Hub BEGIN: Chatwoot 网站组件] -- LLM Hub
-  'chatwoot.enabled': false,
-  'chatwoot.base_url': '',
-  'chatwoot.website_token': '',
-  'chatwoot.identifier_prefix': '',
-  // [LLM Hub END: Chatwoot 网站组件] -- LLM Hub
   LogConsumeEnabled: false,
   'log_setting.user_export_enabled': true,
   'log_setting.max_range_days': 365,

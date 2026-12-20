@@ -249,23 +249,6 @@ func UpdateOption(c *gin.Context) {
 		}
 		option.Value = normalized
 	// [LLM Hub END: Casdoor 地址校验] -- LLM Hub
-	// [LLM Hub BEGIN: Chatwoot 客服设置校验] -- LLM Hub
-	case "chatwoot.base_url":
-		normalized, err := system_setting.NormalizeChatwootBaseURL(option.Value.(string))
-		if err != nil {
-			common.ApiError(c, err)
-			return
-		}
-		option.Value = normalized
-	case "chatwoot.website_token", "chatwoot.identifier_prefix", "chatwoot.hmac_secret":
-		option.Value = strings.TrimSpace(option.Value.(string))
-	case "chatwoot.enabled":
-		settings := system_setting.GetChatwootSettings()
-		if option.Value == "true" && (settings.BaseURL == "" || settings.WebsiteToken == "") {
-			common.ApiErrorT(c, "Cannot enable Chatwoot. Enter the Chatwoot URL and website token first.")
-			return
-		}
-	// [LLM Hub END: Chatwoot 客服设置校验] -- LLM Hub
 	case "LinuxDOOAuthEnabled":
 		if option.Value == "true" && common.LinuxDOClientId == "" {
 			common.ApiErrorT(c, "Cannot enable {{provider}}. Enter the {{provider}} Client ID and Client Secret first.", map[string]any{"provider": "LinuxDO OAuth"})

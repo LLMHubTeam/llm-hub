@@ -179,12 +179,6 @@ export interface SystemStatus {
   quota_remind_enabled?: boolean
   /** Site default low balance reminder threshold, in quota units */
   quota_remind_threshold?: number
-  // [LLM Hub BEGIN: Chatwoot 网站组件] -- LLM Hub
-  /** Present only while the site's Chatwoot widget is enabled */
-  chatwoot_base_url?: string
-  chatwoot_website_token?: string
-  chatwoot_identity_enabled?: boolean
-  // [LLM Hub END: Chatwoot 网站组件] -- LLM Hub
   [key: string]: unknown
 }
 
