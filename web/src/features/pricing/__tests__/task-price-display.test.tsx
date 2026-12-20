@@ -150,6 +150,11 @@ it('shows a numeric duration condition as price rows instead of a special expres
       seconds: { type: 'number', unit: 'second' },
       resolution: { enum: ['512P', '768P', '1080P'] },
     },
+    billing_usage_examples: [
+      { label: '02 768P 6s', facts: { seconds: 6, resolution: '768P' } },
+      { label: '02 768P 10s', facts: { seconds: 10, resolution: '768P' } },
+      { label: '02 1080P 6s', facts: { seconds: 6, resolution: '1080P' } },
+    ],
   }
   render(
     <QueryClientProvider client={client}>
@@ -182,6 +187,11 @@ it('shows a numeric duration condition as price rows instead of a special expres
   // 2.00 RMB / 6s and 3.50 RMB / 6s, written as fractions so no rounded tail shows.
   expect(screen.getAllByText('$0.041667/s').length).toBeGreaterThan(0)
   expect(screen.getAllByText('$0.072917/s').length).toBeGreaterThan(0)
+  // Per-video totals from the plugin examples: 2.00, 4.00 and 3.50 RMB.
+  expect(screen.getByText('Price examples')).toBeVisible()
+  expect(screen.getByText('≈ $0.25')).toBeVisible()
+  expect(screen.getByText('≈ $0.5')).toBeVisible()
+  expect(screen.getByText('≈ $0.4375')).toBeVisible()
   expect(screen.queryByText(/u\("seconds"\)/)).not.toBeInTheDocument()
 })
 // [LLM Hub END: 按数值用量条件分档的价格表] -- LLM Hub

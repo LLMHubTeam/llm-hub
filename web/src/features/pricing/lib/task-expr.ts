@@ -276,7 +276,22 @@ export function evaluateTaskUsageExamples(
   if (!expression || !schema || !examples?.length) return []
   const { billingExpr } = splitBillingExprAndRequestRules(expression)
   const config = tryParseTaskVisualConfig(billingExpr, schema)
-  if (!config) return []
+  // [LLM Hub BEGIN: 非标准任务表达式的价格示例] -- LLM Hub
+  // 原上游代码: if (!config) return []
+  // A tier expression outside the visual editor's shapes (Hailuo's 768P 10s
+  // condition) is evaluated directly, so its examples still show totals. A
+  // result that matched no tier() is not a billing price and stays hidden.
+  if (!config) {
+    return examples.flatMap((example) => {
+      const result = evaluateBillingExpression(billingExpr, {
+        usage: example.facts,
+      })
+      return result.status === 'success' && result.matchedTier
+        ? [{ label: example.label, total: result.cost }]
+        : []
+    })
+  }
+  // [LLM Hub END: 非标准任务表达式的价格示例] -- LLM Hub
   const rows: { label: string; total: number }[] = []
   for (const example of examples) {
     const result = evaluateTaskVisualConfig(config, example.facts, schema)
