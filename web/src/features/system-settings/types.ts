@@ -372,12 +372,6 @@ export type OperationsSettings = {
   WorkerUrl: string
   WorkerValidKey: string
   WorkerAllowHttpImageRequestEnabled: boolean
-  // [LLM Hub BEGIN: Chatwoot 网站组件] -- LLM Hub
-  'chatwoot.enabled': boolean
-  'chatwoot.base_url': string
-  'chatwoot.website_token': string
-  'chatwoot.identifier_prefix': string
-  // [LLM Hub END: Chatwoot 网站组件] -- LLM Hub
   LogConsumeEnabled: boolean
   'log_setting.user_export_enabled': boolean
   'log_setting.max_range_days': number

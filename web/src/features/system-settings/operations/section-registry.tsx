@@ -1,5 +1,4 @@
 import { SystemBehaviorSection } from '../general/system-behavior-section'
-import { ChatwootSettingsSection } from '../integrations/chatwoot-settings-section' // -- LLM Hub
 import { EmailSettingsSection } from '../integrations/email-settings-section'
 import { MonitoringSettingsSection } from '../integrations/monitoring-settings-section'
 import { WorkerSettingsSection } from '../integrations/worker-settings-section'
@@ -66,22 +65,6 @@ const OPERATIONS_SECTIONS = [
       />
     ),
   },
-  // [LLM Hub BEGIN: Chatwoot 网站组件] -- LLM Hub
-  {
-    id: 'support-chat',
-    titleKey: 'Customer support chat',
-    build: (settings: OperationsSettings) => (
-      <ChatwootSettingsSection
-        defaultValues={{
-          'chatwoot.enabled': settings['chatwoot.enabled'],
-          'chatwoot.base_url': settings['chatwoot.base_url'],
-          'chatwoot.website_token': settings['chatwoot.website_token'],
-          'chatwoot.identifier_prefix': settings['chatwoot.identifier_prefix'],
-        }}
-      />
-    ),
-  },
-  // [LLM Hub END: Chatwoot 网站组件] -- LLM Hub
   {
     id: 'worker',
     titleKey: 'Worker Proxy',

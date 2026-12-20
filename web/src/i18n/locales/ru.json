@@ -8152,25 +8152,6 @@
     "When a user submits an invoice request": "Когда пользователь отправляет заявку на счёт",
     "View and export invoice requests, including the buyer's certificate.": "Просмотр и экспорт заявок на счета, включая документ покупателя.",
     "Mark invoice requests as issued, rejected or voided.": "Отметка заявок на счета как выставленных, отклонённых или аннулированных.",
-    "Invoice management": "Управление счетами",
-    "Cannot enable Chatwoot. Enter the Chatwoot URL and website token first.": "Не удалось включить Chatwoot. Сначала укажите URL Chatwoot и токен сайта.",
-    "Chatwoot URL": "URL Chatwoot",
-    "Contact identifier prefix": "Префикс идентификатора контакта",
-    "Contact support": "Связаться с поддержкой",
-    "Customer support chat": "Чат поддержки",
-    "Customer support chat is not available right now": "Чат поддержки сейчас недоступен",
-    "Customer support chat is not configured": "Чат поддержки не настроен",
-    "Enter the address of the Chatwoot site, without a path": "Введите адрес сайта Chatwoot без пути",
-    "Identity validation secret": "Секрет проверки личности",
-    "Save customer support chat settings": "Сохранить настройки чата поддержки",
-    "Show the Chatwoot chat widget": "Показывать виджет чата Chatwoot",
-    "Signed-in users appear in Chatwoot as prefix:user ID. Give each site that shares a Chatwoot account its own prefix, and keep it unchanged afterwards.": "Вошедшие пользователи отображаются в Chatwoot как префикс:ID пользователя. Задайте отдельный префикс каждому сайту с общим аккаунтом Chatwoot и не меняйте его в дальнейшем.",
-    "Signed-in users are identified to Chatwoot. Leave blank to keep the existing secret.": "Вошедшие пользователи передаются в Chatwoot как подтверждённые. Оставьте пустым, чтобы сохранить текущий секрет.",
-    "The Chatwoot URL must be an https:// address without a path, query string or fragment": "URL Chatwoot должен быть адресом https:// без пути, строки запроса и фрагмента",
-    "The inbox HMAC token from Chatwoot. Signed-in users are identified only when this secret and the prefix are both set.": "HMAC-токен входящего ящика Chatwoot. Вошедшие пользователи распознаются, только если заданы и этот секрет, и префикс.",
-    "The websiteToken in the inbox installation code. It is public.": "websiteToken из кода установки входящего ящика. Он публичный.",
-    "Use up to 32 lowercase letters, digits, hyphens or underscores": "Не более 32 символов: строчные буквы, цифры, дефисы или подчёркивания",
-    "Visitors can chat without signing in. The launcher is hidden on the playground and chat pages, where the account menu still opens it.": "Посетители могут писать в чат без входа. На страницах «Песочница» и чата кнопка скрыта, но чат можно открыть из меню аккаунта.",
-    "Website token": "Токен сайта"
+    "Invoice management": "Управление счетами"
   }
 }

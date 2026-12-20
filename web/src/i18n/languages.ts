@@ -82,17 +82,3 @@ export function toIntlLocale(value?: string | null): string | undefined {
     return undefined
   }
 }
-
-// [LLM Hub BEGIN: Chatwoot 组件语言] -- LLM Hub
-/**
- * Convert an interface language code into the locale name the Chatwoot widget
- * uses. Chatwoot ships every interface language; it spells Chinese with an
- * underscore (`zh_CN` / `zh_TW`), and unknown values fall back to English.
- */
-export function toChatwootLocale(value?: string | null): string {
-  const language = normalizeInterfaceLanguage(value)
-  if (language === 'zhCN') return 'zh_CN'
-  if (language === 'zhTW') return 'zh_TW'
-  return language
-}
-// [LLM Hub END: Chatwoot 组件语言] -- LLM Hub
