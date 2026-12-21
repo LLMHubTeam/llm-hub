@@ -17,9 +17,15 @@ import {
   writeSignedInChatUser,
 } from '../lib/chatwoot-sdk'
 
-/** Pages with a bottom input that the launcher bubble would cover. */
-function hidesLauncherBubble(pathname: string): boolean {
-  return pathname === '/playground' || pathname.startsWith('/chat/')
+/**
+ * Console pages (everything under the `_authenticated` layout) keep table
+ * pagination, side-sheet buttons and chat inputs in the bottom-right corner,
+ * so the launcher bubble stays hidden there; the console header button and
+ * the profile menu open the chat, and agent replies still pop up. Public
+ * pages show the bubble.
+ */
+function hidesLauncherBubble(matches: ReadonlyArray<{ routeId: string }>) {
+  return matches.some((match) => match.routeId.startsWith('/_authenticated'))
 }
 
 /**
@@ -32,14 +38,13 @@ export function SupportChatWidget() {
   const { status } = useStatus()
   const userId = useAuthStore((state) => state.auth.user?.id)
   const router = useRouter()
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+  const hideBubble = useRouterState({
+    select: (state) => hidesLauncherBubble(state.matches),
   })
   const baseUrl = status?.chatwoot_base_url
   const websiteToken = status?.chatwoot_website_token
   const identityEnabled = status?.chatwoot_identity_enabled === true
   const locale = toChatwootLocale(i18n.resolvedLanguage || i18n.language)
-  const hideBubble = hidesLauncherBubble(pathname)
   const [loaded, setLoaded] = useState(() => Boolean(getChatwootWidget()))
 
   useEffect(() => {
@@ -53,7 +58,7 @@ export function SupportChatWidget() {
         baseUrl,
         websiteToken,
         locale: toChatwootLocale(i18n.resolvedLanguage || i18n.language),
-        hideMessageBubble: hidesLauncherBubble(router.state.location.pathname),
+        hideMessageBubble: hidesLauncherBubble(router.state.matches),
         signedInUserId: user ? String(user.id) : null,
       })
     }

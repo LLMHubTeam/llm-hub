@@ -52,10 +52,27 @@ function renderWidget(initialPath = '/') {
       </>
     ),
   })
-  const page = (path: string) =>
+  // Mirrors the app: public pages at the root, console pages under the
+  // pathless `_authenticated` layout.
+  const consoleLayout = createRoute({
+    getParentRoute: () => root,
+    id: '_authenticated',
+    component: Outlet,
+  })
+  const publicPage = (path: string) =>
     createRoute({ getParentRoute: () => root, path, component: () => null })
+  const consolePage = (path: string) =>
+    createRoute({
+      getParentRoute: () => consoleLayout,
+      path,
+      component: () => null,
+    })
   const router = createRouter({
-    routeTree: root.addChildren([page('/'), page('/playground')]),
+    routeTree: root.addChildren([
+      publicPage('/'),
+      publicPage('/pricing'),
+      consoleLayout.addChildren([consolePage('/usage-logs')]),
+    ]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   })
   const client = new QueryClient({
@@ -227,9 +244,11 @@ it('identifies the signed-in user again when the browser kept the identity cooki
   expect(document.cookie).toContain('cw_conversation=new-anonymous-token')
 })
 
-it('hides the launcher bubble on the playground and shows it on other pages', async () => {
+it('hides the launcher bubble on console pages and shows it on public pages', async () => {
+  // Console pages keep tables' pagination and side sheets' buttons in the
+  // bottom-right corner; there the chat opens from the header button instead.
   mockServer(ENABLED_STATUS)
-  const router = renderWidget('/playground')
+  const router = renderWidget('/usage-logs')
   const widget = await finishLoadingSdk()
 
   expect(window.chatwootSettings).toMatchObject({ hideMessageBubble: true })
@@ -237,7 +256,7 @@ it('hides the launcher bubble on the playground and shows it on other pages', as
     expect(widget.toggleBubbleVisibility).toHaveBeenLastCalledWith('hide')
   )
 
-  await act(() => router.navigate({ to: '/' }))
+  await act(() => router.navigate({ to: '/pricing' }))
 
   await waitFor(() =>
     expect(widget.toggleBubbleVisibility).toHaveBeenLastCalledWith('show')
