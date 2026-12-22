@@ -185,6 +185,18 @@ func TestConvertClaudeRequestForwardsThinkingBlockBinding(t *testing.T) {
 			wantThinking: `{"type":"between_tools"}`,
 		},
 		{
+			name:         "Sonnet 5.6 thinking off stays adaptive instead of between_tools",
+			model:        "claude-sonnet-5-6-none",
+			thinking:     `{"type":"adaptive"}`,
+			wantThinking: `{"type":"adaptive"}`,
+		},
+		{
+			name:         "Opus 5.6 thinking off stays adaptive",
+			model:        "claude-opus-5-6-none",
+			thinking:     `{"type":"adaptive"}`,
+			wantThinking: `{"type":"adaptive"}`,
+		},
+		{
 			name:         "request without block_binding gets none",
 			model:        "claude-opus-5-5-high",
 			thinking:     `{"type":"adaptive"}`,

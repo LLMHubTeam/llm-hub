@@ -26,8 +26,10 @@ var awsModelIDMap = map[string]string{
 	"claude-fable-5-2":  "anthropic.claude-fable-5-2",
 	"claude-opus-5":     "anthropic.claude-opus-5",
 	"claude-opus-5-5":   "anthropic.claude-opus-5-5",
+	"claude-opus-5-6":   "anthropic.claude-opus-5-6",
 	"claude-sonnet-5":   "anthropic.claude-sonnet-5",
 	"claude-sonnet-5-5": "anthropic.claude-sonnet-5-5",
+	"claude-sonnet-5-6": "anthropic.claude-sonnet-5-6",
 	"claude-haiku-5-5":  "anthropic.claude-haiku-5-5",
 	// [LLM Hub END: Claude 5 与 5.1 AWS 模型映射] -- LLM Hub
 	// Nova models
@@ -139,6 +141,11 @@ var awsModelCanCrossRegionMap = map[string]map[string]bool{
 		"ap": true,
 		"eu": true,
 	},
+	// Bedrock serves the Claude 5.6 models only through the global and us
+	// inference profiles.
+	"anthropic.claude-opus-5-6": {
+		"us": true,
+	},
 	"anthropic.claude-sonnet-5": {
 		"us": true,
 		"ap": true,
@@ -148,6 +155,9 @@ var awsModelCanCrossRegionMap = map[string]map[string]bool{
 		"us": true,
 		"ap": true,
 		"eu": true,
+	},
+	"anthropic.claude-sonnet-5-6": {
+		"us": true,
 	},
 	"anthropic.claude-haiku-5-5": {
 		"us": true,

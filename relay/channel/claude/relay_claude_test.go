@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/relayconvert"
+	"github.com/QuantumNous/new-api/relaykit/relayconvert/reasoning"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/tokenkit"
 	"github.com/gin-gonic/gin"
@@ -670,6 +671,33 @@ func TestOpenAIChatRequestToClaudeMessages_ClaudeFable51HighUsesAdaptiveThinking
 	require.Nil(t, claudeRequest.Temperature)
 	require.Nil(t, claudeRequest.TopP)
 	require.Nil(t, claudeRequest.TopK)
+}
+
+// Claude Opus 5.6 and Sonnet 5.6 reject both disabled and between_tools
+// thinking, so a thinking-off request runs adaptive thinking at low effort,
+// and requests without an effort run at medium.
+func TestOpenAIChatRequestToClaudeMessages_Claude56ThinkingOffUsesLowEffort(t *testing.T) {
+	for _, model := range []string{"claude-opus-5-6", "claude-sonnet-5-6"} {
+		t.Run(model, func(t *testing.T) {
+			assert.Equal(t, reasoning.EffortMedium, reasoning.ClaudeDefaultEffort(model))
+
+			original := dto.GeneralOpenAIRequest{
+				Model:       model + "-none",
+				Temperature: commonPointer(0.7),
+				TopP:        commonPointer(0.9),
+				Messages:    []dto.Message{{Role: "user", Content: "hello"}},
+			}
+			outbound, info := applyOpenAIChatReasoningThroughHandlerOrder(t, original)
+			claudeRequest, err := relayconvert.OpenAIChatRequestToClaudeMessages(nil, info, *outbound)
+			require.NoError(t, err)
+			require.Equal(t, model, claudeRequest.Model)
+			require.NotNil(t, claudeRequest.Thinking)
+			require.Equal(t, "adaptive", claudeRequest.Thinking.Type)
+			require.JSONEq(t, `{"effort":"low"}`, string(claudeRequest.OutputConfig))
+			require.Nil(t, claudeRequest.Temperature)
+			require.Nil(t, claudeRequest.TopP)
+		})
+	}
 }
 
 func TestOpenAIChatRequestToClaudeMessages_ClaudeHaiku55MediumUsesAdaptiveThinking(t *testing.T) {

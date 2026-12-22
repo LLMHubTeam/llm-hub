@@ -223,6 +223,26 @@ func TestDoAwsClientRequest_ForwardsThinkingBlockBindingAndBetaList(t *testing.T
 	assert.JSONEq(t, `{"type":"adaptive","display":"summarized","block_binding":{"prefix_mismatch_behavior":"drop_block"}}`, string(payload.Thinking))
 }
 
+// Bedrock serves the Claude 5.6 models only through the global and us
+// inference profiles, so other regions keep the bare base model ID.
+func TestAwsClaude56ModelIDUsesUSInferenceProfileOnly(t *testing.T) {
+	for _, tt := range []struct {
+		model, region, want string
+	}{
+		{"claude-opus-5-6", "us", "us.anthropic.claude-opus-5-6"},
+		{"claude-sonnet-5-6", "us", "us.anthropic.claude-sonnet-5-6"},
+		{"claude-opus-5-6", "eu", "anthropic.claude-opus-5-6"},
+		{"claude-sonnet-5-6", "ap", "anthropic.claude-sonnet-5-6"},
+		{"claude-opus-5-5", "eu", "eu.anthropic.claude-opus-5-5"},
+	} {
+		id := getAwsModelID(tt.model)
+		if awsModelCanCrossRegion(id, tt.region) {
+			id = awsModelCrossRegion(id, tt.region)
+		}
+		assert.Equal(t, tt.want, id, "%s in %s", tt.model, tt.region)
+	}
+}
+
 // InvokeModel takes the model and streaming from the request, so the
 // pass-through body keeps no copy of either, even when the client repeats them.
 func TestBuildAwsRequestBodyPassThroughDropsRepeatedModelAndStream(t *testing.T) {

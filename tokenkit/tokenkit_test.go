@@ -29,6 +29,8 @@ func TestModelFamily(t *testing.T) {
 		{"claude-fable-5-2", FamilyClaude47},
 		{"Claude-Opus-5-5", FamilyClaude47},
 		{"claude-haiku-5-5", FamilyClaude47},
+		{"claude-opus-5-6", FamilyClaude47},
+		{"global.anthropic.claude-sonnet-5-6", FamilyClaude47},
 		{"claude-mythos-preview", FamilyClaude47},
 		{"gemini-3.7-flash", FamilyGemini},
 		{"gpt-5.6-sol", FamilyOpenAI},

@@ -111,6 +111,7 @@ func TestImageTokensBoundForgedSizes(t *testing.T) {
 	assert.Equal(t, 39*39+4, ImageTokens("claude-sonnet-4-6", Image{Width: huge, Height: huge}))
 	assert.Equal(t, 69*69+3, ImageTokens("claude-opus-5-5", Image{Width: huge, Height: huge}))
 	assert.Equal(t, 69*69+3, ImageTokens("claude-haiku-5-5", Image{Width: huge, Height: huge}))
+	assert.Equal(t, 69*69+3, ImageTokens("claude-sonnet-5-6", Image{Width: huge, Height: huge}))
 	assert.Equal(t, 13*258, ImageTokens("gemini-2.5-pro", Image{Width: huge, Height: huge}))
 }
 

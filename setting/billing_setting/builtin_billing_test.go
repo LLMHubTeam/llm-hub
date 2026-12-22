@@ -630,29 +630,31 @@ func TestClaudeSonnetAndOpus55BuiltinBilling(t *testing.T) {
 	require.NoError(t, ratio_setting.UpdateModelRatioByJSONString(`{}`))
 	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
 
-	t.Run("claude-opus-5-5", func(t *testing.T) {
-		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-opus-5-5"))
-		expr, ok := billing_setting.GetBillingExpr("claude-opus-5-5")
-		require.True(t, ok)
+	for _, model := range []string{"claude-opus-5-5", "claude-opus-5-6", "claude-opus-5.6"} {
+		t.Run(model, func(t *testing.T) {
+			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(model))
+			expr, ok := billing_setting.GetBillingExpr(model)
+			require.True(t, ok)
 
-		usage := &dto.Usage{
-			UsageSemantic:               "anthropic",
-			PromptTokens:                1000,
-			CompletionTokens:            200,
-			ClaudeCacheCreation5mTokens: 300,
-			ClaudeCacheCreation1hTokens: 100,
-			PromptTokensDetails: dto.InputTokenDetails{
-				CachedTokens: 500,
-			},
-		}
-		params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
-		result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
-			ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
-		}, params)
-		require.NoError(t, err)
-		assert.Equal(t, 5200, result.ActualQuotaAfterGroup)
-		assert.Equal(t, "base", result.MatchedTier)
-	})
+			usage := &dto.Usage{
+				UsageSemantic:               "anthropic",
+				PromptTokens:                1000,
+				CompletionTokens:            200,
+				ClaudeCacheCreation5mTokens: 300,
+				ClaudeCacheCreation1hTokens: 100,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens: 500,
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
+			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err)
+			assert.Equal(t, 5200, result.ActualQuotaAfterGroup)
+			assert.Equal(t, "base", result.MatchedTier)
+		})
+	}
 
 	t.Run("claude-fable-5-2", func(t *testing.T) {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-fable-5-2"))
@@ -679,29 +681,31 @@ func TestClaudeSonnetAndOpus55BuiltinBilling(t *testing.T) {
 		assert.Equal(t, "base", result.MatchedTier)
 	})
 
-	t.Run("claude-sonnet-5-5", func(t *testing.T) {
-		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-sonnet-5-5"))
-		expr, ok := billing_setting.GetBillingExpr("claude-sonnet-5-5")
-		require.True(t, ok)
+	for _, model := range []string{"claude-sonnet-5-5", "claude-sonnet-5-6", "claude-sonnet-5.6"} {
+		t.Run(model, func(t *testing.T) {
+			assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode(model))
+			expr, ok := billing_setting.GetBillingExpr(model)
+			require.True(t, ok)
 
-		usage := &dto.Usage{
-			UsageSemantic:               "anthropic",
-			PromptTokens:                1000,
-			CompletionTokens:            200,
-			ClaudeCacheCreation5mTokens: 300,
-			ClaudeCacheCreation1hTokens: 100,
-			PromptTokensDetails: dto.InputTokenDetails{
-				CachedTokens: 500,
-			},
-		}
-		params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
-		result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
-			ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
-		}, params)
-		require.NoError(t, err)
-		assert.Equal(t, 2600, result.ActualQuotaAfterGroup)
-		assert.Equal(t, "base", result.MatchedTier)
-	})
+			usage := &dto.Usage{
+				UsageSemantic:               "anthropic",
+				PromptTokens:                1000,
+				CompletionTokens:            200,
+				ClaudeCacheCreation5mTokens: 300,
+				ClaudeCacheCreation1hTokens: 100,
+				PromptTokensDetails: dto.InputTokenDetails{
+					CachedTokens: 500,
+				},
+			}
+			params := service.BuildTieredTokenParams(usage, true, billingexpr.UsedVars(expr))
+			result, err := billingexpr.ComputeTieredQuota(&billingexpr.BillingSnapshot{
+				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000,
+			}, params)
+			require.NoError(t, err)
+			assert.Equal(t, 2600, result.ActualQuotaAfterGroup)
+			assert.Equal(t, "base", result.MatchedTier)
+		})
+	}
 
 	t.Run("claude-haiku-5-5", func(t *testing.T) {
 		assert.Equal(t, billing_setting.BillingModeTieredExpr, billing_setting.GetBillingMode("claude-haiku-5-5"))
