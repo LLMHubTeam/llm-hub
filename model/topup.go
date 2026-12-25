@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/logger"
@@ -14,9 +16,9 @@ import (
 
 // [LLM Hub BEGIN: 充值金额保留小数位数] -- LLM Hub
 // TopUpAmountDecimalPlaces is how many decimal places top_ups.amount keeps on
-// MySQL and PostgreSQL. Orders are priced, stored and credited with the amount
-// rounded to this many places. Four places keep a typed CNY amount exact at a
-// rate of 8 (¥15 = $1.875), matching the four decimals the web console sends.
+// MySQL and PostgreSQL. Four places keep a typed CNY amount exact at a rate of 8
+// (¥15 = $1.875), matching the four decimals the web console sends. An order
+// that needs more places stores zero here and the exact units in FractionalUnits.
 const TopUpAmountDecimalPlaces = 4
 
 // [LLM Hub END: 充值金额保留小数位数] -- LLM Hub
@@ -26,7 +28,7 @@ type TopUp struct {
 	UserId int `json:"user_id" gorm:"index"`
 	// [LLM Hub BEGIN: 充值记录金额浮点支持] -- LLM Hub
 	// 原上游代码:
-	// 	Amount          int64   `json:"amount"`
+	// 	Amount int64 `json:"amount"`
 	// precision/scale instead of type:decimal(...): the SQLite migrator reads
 	// that column back as a bare "decimal" and rebuilds the table on every
 	// AutoMigrate. MySQL gets decimal(20,4) and PostgreSQL numeric(20,4); the
@@ -36,13 +38,27 @@ type TopUp struct {
 	// quota points of legacy Creem orders (at most MaxWalletQuota).
 	Amount float64 `json:"amount" gorm:"precision:20;scale:4"`
 	// [LLM Hub END: 充值记录金额浮点支持] -- LLM Hub
-	Money           float64 `json:"money"`
-	TradeNo         string  `json:"trade_no" gorm:"unique;type:varchar(255);index"`
-	PaymentMethod   string  `json:"payment_method" gorm:"type:varchar(50)"`
-	PaymentProvider string  `json:"payment_provider" gorm:"type:varchar(50);default:''"`
-	CreateTime      int64   `json:"create_time"`
-	CompleteTime    int64   `json:"complete_time"`
-	Status          string  `json:"status"`
+	// Exact wallet credit agreed at checkout. NULL keeps pre-upgrade orders
+	// on their original provider-specific conversion.
+	CreditQuota *int `json:"-" gorm:"type:bigint"`
+	// [LLM Hub BEGIN: 超出四位小数的充值金额] -- LLM Hub
+	// 原上游代码:
+	// // Only needed for purchases that the legacy integer Amount cannot represent.
+	// // This is for display. Settlement always uses CreditQuota for these rows.
+	// Only needed for purchases that need more than TopUpAmountDecimalPlaces.
+	// This is for display. Settlement always uses CreditQuota for these rows.
+	// [LLM Hub END: 超出四位小数的充值金额] -- LLM Hub
+	FractionalUnits *float64 `json:"-"`
+	Money           float64  `json:"money"`
+	// Stripe's Money holds credited units for older fulfillment nodes. Keep
+	// the local-currency checkout price separate so they cannot credit it.
+	CheckoutMoney   *float64 `json:"-"`
+	TradeNo         string   `json:"trade_no" gorm:"unique;type:varchar(255);index"`
+	PaymentMethod   string   `json:"payment_method" gorm:"type:varchar(50)"`
+	PaymentProvider string   `json:"payment_provider" gorm:"type:varchar(50);default:''"`
+	CreateTime      int64    `json:"create_time"`
+	CompleteTime    int64    `json:"complete_time"`
+	Status          string   `json:"status"`
 }
 
 const (
@@ -71,6 +87,94 @@ var (
 	ErrTopUpQuotaLimitExceeded  error = common.NewMessage("Top-up quota limit exceeded")
 	ErrWalletQuotaLimitExceeded error = common.NewMessage("Wallet quota limit exceeded")
 )
+
+// [LLM Hub BEGIN: Creem 历史点数订单识别倍数] -- LLM Hub
+// creemLegacyPointsRatio separates a Creem order's stored amount in USD, which is
+// close to the price paid, from a legacy order's raw quota points, which are
+// QuotaPerUnit times larger.
+const creemLegacyPointsRatio = 1000
+
+// [LLM Hub END: Creem 历史点数订单识别倍数] -- LLM Hub
+
+// creditedQuota returns the wallet quota a completed order adds. Without a snapshot, Creem orders
+// store the product quota in Amount, Stripe orders store the charged amount
+// after the group ratio in Money, and the other providers store purchased
+// units in Amount.
+//
+// Orders created before PaymentProvider existed need care. Stripe and Creem
+// both used "ref_" trade numbers, and early Creem orders left PaymentMethod
+// empty, so a "ref_" order without a native PaymentMethod is ambiguous and
+// fails closed. Legacy epay orders ("USR" trade numbers) could carry any
+// PaymentMethod, including "stripe" or "creem", so PaymentMethod only selects
+// a native provider for "ref_" orders.
+func (topUp *TopUp) creditedQuota() (int, error) {
+	if topUp.CreditQuota != nil {
+		if *topUp.CreditQuota <= 0 || *topUp.CreditQuota > common.MaxWalletQuota {
+			return 0, ErrInvalidTopUpQuota
+		}
+		return *topUp.CreditQuota, nil
+	}
+	provider := topUp.PaymentProvider
+	if provider == "" && strings.HasPrefix(topUp.TradeNo, "ref_") {
+		if topUp.PaymentMethod != PaymentMethodCreem && topUp.PaymentMethod != PaymentMethodStripe {
+			return 0, ErrInvalidTopUpQuota
+		}
+		provider = topUp.PaymentMethod
+	}
+
+	quotaPerUnit := common.QuotaPerUnit
+	quotaPerUnitValid := quotaPerUnit > 0 && !math.IsInf(quotaPerUnit, 0)
+	var amount decimal.Decimal
+	switch provider {
+	case PaymentProviderCreem:
+		if topUp.Amount <= 0 {
+			return 0, ErrInvalidTopUpQuota
+		}
+		// [LLM Hub BEGIN: Creem 充值额度浮点换算] -- LLM Hub
+		// 原上游代码:
+		// amount = decimal.NewFromInt(topUp.Amount)
+		// 新订单的 Amount 存美元额度（Quota / QuotaPerUnit），与支付金额 Money 同一量级；
+		// 改造前的历史订单存的是原始点数，比美元额度大 QuotaPerUnit 倍。Amount 超过支付金额
+		// creemLegacyPointsRatio 倍时不可能是美元额度，按原始点数入账；否则按美元额度换算。
+		// 不再按 Amount 绝对值判断：小额历史订单和大额新订单都会被误判为另一种单位。
+		amount = decimal.NewFromFloat(topUp.Amount)
+		if !(topUp.Money > 0 && topUp.Amount > topUp.Money*creemLegacyPointsRatio) {
+			if !quotaPerUnitValid {
+				return 0, ErrInvalidTopUpQuota
+			}
+			amount = amount.Mul(decimal.NewFromFloat(quotaPerUnit))
+		}
+		// [LLM Hub END: Creem 充值额度浮点换算] -- LLM Hub
+	case PaymentProviderStripe:
+		if !quotaPerUnitValid || !(topUp.Money > 0) || math.IsInf(topUp.Money, 0) {
+			return 0, ErrInvalidTopUpQuota
+		}
+		amount = decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(quotaPerUnit))
+	default:
+		if !quotaPerUnitValid || topUp.Amount <= 0 {
+			return 0, ErrInvalidTopUpQuota
+		}
+		// [LLM Hub BEGIN: 充值额度浮点换算] -- LLM Hub
+		// 原上游代码:
+		// amount = decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(quotaPerUnit))
+		amount = decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(quotaPerUnit))
+		// [LLM Hub END: 充值额度浮点换算] -- LLM Hub
+	}
+
+	quota, err := common.WalletQuotaFromDecimalStrict(amount)
+	if err != nil || quota <= 0 {
+		return 0, ErrInvalidTopUpQuota
+	}
+	return quota, nil
+}
+
+// PaymentAmount returns the price at checkout, before any Stripe promotion codes.
+func (topUp *TopUp) PaymentAmount() float64 {
+	if topUp.CheckoutMoney != nil {
+		return *topUp.CheckoutMoney
+	}
+	return topUp.Money
+}
 
 func (topUp *TopUp) Insert() error {
 	var err error
@@ -154,13 +258,25 @@ func GetTopUpById(id int) *TopUp {
 }
 
 func GetTopUpByTradeNo(tradeNo string) *TopUp {
-	var topUp *TopUp
-	var err error
-	err = DB.Where("trade_no = ?", tradeNo).First(&topUp).Error
-	if err != nil {
-		return nil
+	order, _ := FindTopUpByTradeNo(tradeNo)
+	return order
+}
+
+// FindTopUpByTradeNo returns (nil, nil) for a missing order and
+// preserves database errors so webhook callers can request redelivery.
+func FindTopUpByTradeNo(tradeNo string) (*TopUp, error) {
+	if tradeNo == "" {
+		return nil, nil
 	}
-	return topUp
+	var order TopUp
+	err := DB.Where("trade_no = ?", tradeNo).First(&order).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &order, nil
 }
 
 func UpdatePendingTopUpStatus(tradeNo string, expectedPaymentProvider string, targetStatus string) error {
@@ -224,17 +340,9 @@ func RechargeEpay(tradeNo string, actualPaymentMethod string, callerIp string) (
 			topUp.PaymentMethod = actualPaymentMethod
 		}
 		var quotaErr error
-		// [LLM Hub BEGIN: 易支付充值额度浮点换算] -- LLM Hub
-		// 原上游代码:
-		// quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-		// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		// )
-		quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		// [LLM Hub END: 易支付充值额度浮点换算] -- LLM Hub
-		if quotaErr != nil || quotaToAdd <= 0 {
-			return ErrInvalidTopUpQuota
+		quotaToAdd, quotaErr = topUp.creditedQuota()
+		if quotaErr != nil {
+			return quotaErr
 		}
 		topUp.CompleteTime = common.GetTimestamp()
 		topUp.Status = common.TopUpStatusSuccess
@@ -275,15 +383,22 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 	err = DB.Transaction(func(tx *gorm.DB) error {
 		err := lockForUpdate(tx).Where(refCol+" = ?", referenceId).First(topUp).Error
 		if err != nil {
-			return errors.New("top-up order not found")
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrTopUpNotFound
+			}
+			return err
 		}
 
 		if topUp.PaymentProvider != PaymentProviderStripe {
 			return ErrPaymentMethodMismatch
 		}
 
+		// Stripe can retry a successful checkout if its acknowledgement was lost.
+		if topUp.Status == common.TopUpStatusSuccess {
+			return nil
+		}
 		if topUp.Status != common.TopUpStatusPending {
-			return errors.New("invalid top-up order status")
+			return ErrTopUpStatusInvalid
 		}
 
 		topUp.CompleteTime = common.GetTimestamp()
@@ -293,11 +408,9 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 			return err
 		}
 
-		quota, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		if err != nil || quota <= 0 {
-			return ErrInvalidTopUpQuota
+		quota, err = topUp.creditedQuota()
+		if err != nil {
+			return err
 		}
 		return creditTopUpQuota(tx, topUp.UserId, quota, map[string]any{
 			"stripe_customer": customerId,
@@ -305,16 +418,25 @@ func Recharge(referenceId string, customerId string, callerIp string) (err error
 	})
 
 	if err != nil {
-		common.SysError(common.LogText("topup failed: %s", err.Error()))
-		return errors.New("top-up failed")
+		return err
+	}
+	if quota == 0 {
+		// Already fulfilled. Do not repeat the cache credit or the audit log.
+		return nil
 	}
 	syncCreditUserQuotaCache(topUp.UserId, quota, common.LogText("stripe topup"))
 
 	// [LLM Hub BEGIN: Stripe 充值日志金额格式化] -- LLM Hub
 	// 原上游代码:
-	// RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quota), "amount": topUp.Amount}), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
-	RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quota), "amount": topUp.Amount}), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
+	// paid := float64(topUp.Amount)
+	paid := topUp.Amount
 	// [LLM Hub END: Stripe 充值日志金额格式化] -- LLM Hub
+	if topUp.CheckoutMoney != nil {
+		paid = *topUp.CheckoutMoney
+	}
+	RecordTopupLog(topUp.UserId, common.NewMessage("Online top-up succeeded, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{
+		"quota": logger.FormatQuota(quota), "amount": paid,
+	}), callerIp, topUp.PaymentMethod, PaymentMethodStripe)
 
 	return nil
 }
@@ -508,27 +630,11 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 			return common.NewMessage("Order is not pending payment and cannot be completed")
 		}
 
-		// 计算应充值额度：
-		// - Stripe 订单：Money 代表经分组倍率换算后的美元数量，直接 * QuotaPerUnit
-		// - 其他订单（如易支付）：Amount 为美元数量，* QuotaPerUnit
+		// 与各支付渠道回调共用同一额度换算，避免补单与回调入账不一致
 		var quotaErr error
-		if topUp.PaymentProvider == PaymentProviderStripe {
-			quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-				decimal.NewFromFloat(topUp.Money).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-			)
-		} else {
-			// [LLM Hub BEGIN: 手动完成充值额度浮点换算] -- LLM Hub
-			// 原上游代码:
-			// quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-			// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-			// )
-			quotaToAdd, quotaErr = common.WalletQuotaFromDecimalStrict(
-				decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-			)
-			// [LLM Hub END: 手动完成充值额度浮点换算] -- LLM Hub
-		}
-		if quotaErr != nil || quotaToAdd <= 0 {
-			return ErrInvalidTopUpQuota
+		quotaToAdd, quotaErr = topUp.creditedQuota()
+		if quotaErr != nil {
+			return quotaErr
 		}
 
 		// 标记完成
@@ -544,7 +650,7 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 		}
 
 		userId = topUp.UserId
-		payMoney = topUp.Money
+		payMoney = topUp.PaymentAmount()
 		paymentMethod = topUp.PaymentMethod
 		return nil
 	})
@@ -558,14 +664,6 @@ func ManualCompleteTopUp(tradeNo string, callerIp string) error {
 	RecordTopupLog(userId, common.NewMessage("Administrator completed the order, amount added: {{quota}}, payment amount: {{amount}}", map[string]any{"quota": logger.FormatQuota(quotaToAdd), "amount": fmt.Sprintf("%f", payMoney)}), callerIp, paymentMethod, "admin")
 	return nil
 }
-
-// [LLM Hub BEGIN: Creem 历史点数订单识别倍数] -- LLM Hub
-// creemLegacyPointsRatio separates a Creem order's stored amount in USD, which is
-// close to the price paid, from a legacy order's raw quota points, which are
-// QuotaPerUnit times larger.
-const creemLegacyPointsRatio = 1000
-
-// [LLM Hub END: Creem 历史点数订单识别倍数] -- LLM Hub
 
 func RechargeCreem(referenceId string, customerEmail string, customerName string, callerIp string) (err error) {
 	if referenceId == "" {
@@ -601,21 +699,9 @@ func RechargeCreem(referenceId string, customerEmail string, customerName string
 			return err
 		}
 
-		// [LLM Hub BEGIN: Creem 充值额度浮点换算] -- LLM Hub
-		// 新订单的 Amount 存美元额度（Quota / QuotaPerUnit），与支付金额 Money 同一量级；
-		// 改造前的历史订单存的是原始点数，比美元额度大 QuotaPerUnit 倍。Amount 超过支付金额
-		// creemLegacyPointsRatio 倍时不可能是美元额度，按原始点数入账；否则按美元额度换算。
-		// 不再按 Amount 绝对值判断：小额历史订单和大额新订单都会被误判为另一种单位。
-		if topUp.Money > 0 && topUp.Amount > topUp.Money*creemLegacyPointsRatio {
-			quota, err = common.WalletQuotaFromDecimalStrict(decimal.NewFromFloat(topUp.Amount))
-		} else {
-			quota, err = common.WalletQuotaFromDecimalStrict(
-				decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-			)
-		}
-		// [LLM Hub END: Creem 充值额度浮点换算] -- LLM Hub
-		if err != nil || quota <= 0 {
-			return ErrInvalidTopUpQuota
+		quota, err = topUp.creditedQuota()
+		if err != nil {
+			return err
 		}
 
 		// 构建更新字段，优先使用邮箱，如果邮箱为空则使用用户名
@@ -681,17 +767,9 @@ func RechargeWaffo(tradeNo string, callerIp string) (err error) {
 			return errors.New("invalid top-up order status")
 		}
 
-		// [LLM Hub BEGIN: Waffo 充值额度浮点换算] -- LLM Hub
-		// 原上游代码:
-		// quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-		// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		// )
-		quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		// [LLM Hub END: Waffo 充值额度浮点换算] -- LLM Hub
-		if err != nil || quotaToAdd <= 0 {
-			return ErrInvalidTopUpQuota
+		quotaToAdd, err = topUp.creditedQuota()
+		if err != nil {
+			return err
 		}
 
 		topUp.CompleteTime = common.GetTimestamp()
@@ -747,17 +825,9 @@ func RechargeWaffoPancake(tradeNo string) (err error) {
 			return errors.New("invalid top-up order status")
 		}
 
-		// [LLM Hub BEGIN: Waffo Pancake 充值额度浮点换算] -- LLM Hub
-		// 原上游代码:
-		// quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-		// 	decimal.NewFromInt(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		// )
-		quotaToAdd, err = common.WalletQuotaFromDecimalStrict(
-			decimal.NewFromFloat(topUp.Amount).Mul(decimal.NewFromFloat(common.QuotaPerUnit)),
-		)
-		// [LLM Hub END: Waffo Pancake 充值额度浮点换算] -- LLM Hub
-		if err != nil || quotaToAdd <= 0 {
-			return ErrInvalidTopUpQuota
+		quotaToAdd, err = topUp.creditedQuota()
+		if err != nil {
+			return err
 		}
 
 		topUp.CompleteTime = common.GetTimestamp()

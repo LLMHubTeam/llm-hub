@@ -22,6 +22,7 @@ services:
     image: llm-hub-dev:local
     container_name: llm-hub-dev
     restart: unless-stopped
+    stop_grace_period: 3m
     ports:
       - "3000:3000"
     volumes:
