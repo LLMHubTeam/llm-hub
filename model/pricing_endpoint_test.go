@@ -109,6 +109,39 @@ func TestPricingAdvancedCustomUsesConfiguredEndpointTypes(t *testing.T) {
 	}, byModel["gpt-4o"])
 }
 
+// [LLM Hub BEGIN: 图片编辑路由端点识别测试] -- LLM Hub
+func TestPricingAdvancedCustomShowsImageEditRoute(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+
+	insertPricingEndpointChannel(t, 102, constant.ChannelTypeAdvancedCustom, pricingEndpointAdvancedCustomConfig(
+		dto.AdvancedCustomRoute{
+			IncomingPath: "/v1/chat/completions",
+			UpstreamPath: "/v1/chat/completions",
+			Models:       []string{"re:^gpt-[0-9]"},
+		},
+		dto.AdvancedCustomRoute{
+			IncomingPath: "/v1/images/generations",
+			UpstreamPath: "/v1/images/generations",
+			Models:       []string{"re:^gpt-image-"},
+		},
+		dto.AdvancedCustomRoute{
+			IncomingPath: "/v1/images/edits",
+			UpstreamPath: "/v1/images/edits",
+			Models:       []string{"re:^gpt-image-"},
+		},
+	))
+	insertPricingEndpointAbility(t, 102, "gpt-image-2.6-sunburst")
+	insertPricingEndpointAbility(t, 102, "gpt-6.3-astra")
+
+	byModel := pricingEndpointTypesByModel(t)
+
+	assert.Equal(t, []constant.EndpointType{"image-generation", "image-edit"}, byModel["gpt-image-2.6-sunburst"])
+	assert.Equal(t, []constant.EndpointType{constant.EndpointTypeOpenAI}, byModel["gpt-6.3-astra"])
+	assert.Equal(t, common.EndpointInfo{Path: "/v1/images/edits", Method: "POST"}, GetSupportedEndpointMap()["image-edit"])
+}
+
+// [LLM Hub END: 图片编辑路由端点识别测试] -- LLM Hub
+
 func TestPricingModelMetadataEndpointsMergeWithAdvancedCustomInference(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 
