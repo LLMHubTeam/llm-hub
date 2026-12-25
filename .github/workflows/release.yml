@@ -15,6 +15,7 @@ on:
       - '!*-alpha*'
 
 jobs:
+  # 原上游在此调用 plugin-sync.yml，要求内置插件与官方插件市场一致。本仓库改过内置插件，已删除该检查 -- LLM Hub
   linux:
     name: Linux Release
     runs-on: ubuntu-latest
@@ -47,9 +48,20 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Build Backend (amd64)
+        # A runner's cgo compiler can target CPUs newer than GOAMD64=v1.
+        env:
+          CGO_ENABLED: '0'
+          GOAMD64: v1
         run: |
           go mod download
-          go build -pgo="$(go list -m -f '{{.Dir}}' github.com/MoeForge/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$VERSION' -extldflags '-static'" -o llm-hub-$VERSION
+          # 原上游: -o new-api-$VERSION，并另外构建 arm64 -- LLM Hub
+          go build -pgo="$(go list -m -f '{{.Dir}}' github.com/MoeForge/moejs)/default.pgo" -ldflags "-s -w -X 'github.com/QuantumNous/new-api/common.Version=$VERSION'" -o llm-hub-$VERSION
+      - name: Install Linux test tools
+        run: |
+          sudo apt-get update
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y qemu-user
+      - name: Check Linux amd64 startup without AVX
+        run: timeout 30s qemu-x86_64 -cpu Westmere "./llm-hub-$VERSION" --version
       - name: Generate checksums
         run: sha256sum llm-hub-* > checksums-linux.txt
 

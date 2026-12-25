@@ -13,6 +13,7 @@ on:
         type: string
 
 jobs:
+  # 原上游在此调用 plugin-sync.yml，要求内置插件与官方插件市场一致。本仓库改过内置插件，已删除该检查 -- LLM Hub
   build_single_arch:
     name: Build & push (${{ matrix.arch }})
     strategy:
@@ -35,21 +36,14 @@ jobs:
       - name: Check out
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
-          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 0 || 1 }}
-          ref: ${{ github.event.inputs.tag || github.ref }}
+          # 原上游: ref: ${{ needs.plugin-sync.outputs.commit }} -- LLM Hub
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
       - name: Resolve tag & write VERSION
         id: version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          if [ -n "${{ github.event.inputs.tag }}" ]; then
-            TAG="${{ github.event.inputs.tag }}"
-            if ! git rev-parse "refs/tags/$TAG" >/dev/null 2>&1; then
-              echo "::error::Tag '$TAG' does not exist"
-              exit 1
-            fi
-          else
-            TAG=${GITHUB_REF#refs/tags/}
-          fi
           echo "TAG=${TAG}" >> $GITHUB_ENV
           echo "tag=${TAG}" >> $GITHUB_OUTPUT
           echo "${TAG}" > VERSION
