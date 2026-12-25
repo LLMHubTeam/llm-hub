@@ -3,6 +3,7 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationPopover } from '@/components/notification-popover'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
+import { SupportChatHeaderButton } from '@/features/support-chat/components/support-chat-header-button' // -- LLM Hub
 import { SystemUpdateAction } from '@/features/system-update/system-update-action'
 import { useNotifications } from '@/hooks/use-notifications'
 import { useTopNavLinks } from '@/hooks/use-top-nav-links'
@@ -114,6 +115,7 @@ export function AppHeader({
           {showSearch && (
             <Search className='w-8 flex-none [&>span]:hidden sm:[&>span]:inline' />
           )}
+          <SupportChatHeaderButton /> {/* -- LLM Hub */}
           {showNotifications && (
             <NotificationPopover
               open={notifications.popoverOpen}

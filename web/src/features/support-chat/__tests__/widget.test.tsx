@@ -28,6 +28,9 @@ const IDENTITY = {
   identifier_hash: 'signed-by-server',
   name: 'Alice',
 }
+const USER_COOKIE = `cw_user_${WEBSITE_TOKEN}`
+/** Identities the fake SDK actually forwarded to the widget iframe. */
+const identifiedInWidget: string[] = []
 
 function mockServer(status: Record<string, unknown>) {
   // The HTTP API is the external boundary; every other module runs for real.
@@ -49,10 +52,27 @@ function renderWidget(initialPath = '/') {
       </>
     ),
   })
-  const page = (path: string) =>
+  // Mirrors the app: public pages at the root, console pages under the
+  // pathless `_authenticated` layout.
+  const consoleLayout = createRoute({
+    getParentRoute: () => root,
+    id: '_authenticated',
+    component: Outlet,
+  })
+  const publicPage = (path: string) =>
     createRoute({ getParentRoute: () => root, path, component: () => null })
+  const consolePage = (path: string) =>
+    createRoute({
+      getParentRoute: () => consoleLayout,
+      path,
+      component: () => null,
+    })
   const router = createRouter({
-    routeTree: root.addChildren([page('/'), page('/playground')]),
+    routeTree: root.addChildren([
+      publicPage('/'),
+      publicPage('/pricing'),
+      consoleLayout.addChildren([consolePage('/usage-logs')]),
+    ]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   })
   const client = new QueryClient({
@@ -77,7 +97,16 @@ async function finishLoadingSdk(): Promise<ChatwootWidget> {
   expect(script).not.toBeNull()
   const widget: ChatwootWidget = {
     hasLoaded: false,
-    setUser: vi.fn(),
+    setUser: vi.fn((identifier: string) => {
+      // Like the real SDK: skip when the user cookie already records this identity.
+      if (
+        document.cookie.split('; ').includes(`${USER_COOKIE}=${identifier}`)
+      ) {
+        return
+      }
+      identifiedInWidget.push(identifier)
+      document.cookie = `${USER_COOKIE}=${identifier}; path=/`
+    }),
     reset: vi.fn(),
     setLocale: vi.fn(),
     toggle: vi.fn(),
@@ -107,6 +136,7 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   localStorage.clear()
   clearCookies()
+  identifiedInWidget.length = 0
   useAuthStore.getState().auth.setUser(null)
 })
 
@@ -197,9 +227,28 @@ it('keeps the chat session of the same signed-in user across page loads', async 
   expect(document.cookie).toContain('cw_conversation=own-token')
 })
 
-it('hides the launcher bubble on the playground and shows it on other pages', async () => {
+it('identifies the signed-in user again when the browser kept the identity cookie from an earlier visit', async () => {
+  // Chatwoot may have deleted or merged the contact behind that cookie since,
+  // so trusting the cookie would leave the user chatting anonymously.
   mockServer(ENABLED_STATUS)
-  const router = renderWidget('/playground')
+  localStorage.setItem(`support-chat-user:${WEBSITE_TOKEN}`, '42')
+  document.cookie = 'cw_conversation=new-anonymous-token; path=/'
+  document.cookie = `${USER_COOKIE}=llmhub:42; path=/`
+  useAuthStore.getState().auth.setUser({ id: 42, username: 'alice', role: 1 })
+  renderWidget()
+
+  const widget = await finishLoadingSdk()
+
+  await waitFor(() => expect(widget.setUser).toHaveBeenCalled())
+  expect(identifiedInWidget).toEqual(['llmhub:42'])
+  expect(document.cookie).toContain('cw_conversation=new-anonymous-token')
+})
+
+it('hides the launcher bubble on console pages and shows it on public pages', async () => {
+  // Console pages keep tables' pagination and side sheets' buttons in the
+  // bottom-right corner; there the chat opens from the header button instead.
+  mockServer(ENABLED_STATUS)
+  const router = renderWidget('/usage-logs')
   const widget = await finishLoadingSdk()
 
   expect(window.chatwootSettings).toMatchObject({ hideMessageBubble: true })
@@ -207,7 +256,7 @@ it('hides the launcher bubble on the playground and shows it on other pages', as
     expect(widget.toggleBubbleVisibility).toHaveBeenLastCalledWith('hide')
   )
 
-  await act(() => router.navigate({ to: '/' }))
+  await act(() => router.navigate({ to: '/pricing' }))
 
   await waitFor(() =>
     expect(widget.toggleBubbleVisibility).toHaveBeenLastCalledWith('show')
