@@ -11,7 +11,6 @@ import {
   type DragEvent,
   type KeyboardEvent,
   useCallback,
-  useEffect,
   useMemo,
   useState,
 } from 'react'
@@ -227,6 +226,7 @@ const MODE_DESCRIPTIONS: Record<string, string> = {
   move_header: 'Move a request header',
 }
 
+const CLAUDE_CACHE_CONTEXT_KEY = 'claude_prompt_cache_key'
 const SYNC_TARGET_TYPE_OPTIONS = [
   { label: 'Request Body Field', value: 'json' },
   { label: 'Request Header Field', value: 'header' },
@@ -674,6 +674,9 @@ const parseSyncTargetSpec = (spec: string): { type: string; key: string } => {
   if (idx < 0) return { type: 'json', key: raw }
   const prefix = raw.slice(0, idx).trim().toLowerCase()
   const key = raw.slice(idx + 1).trim()
+  if (prefix === 'context' && key === CLAUDE_CACHE_CONTEXT_KEY) {
+    return { type: 'context', key }
+  }
   return prefix === 'header' ? { type: 'header', key } : { type: 'json', key }
 }
 
@@ -1141,7 +1144,7 @@ export function ParamOverrideEditorDialog(
   const [jsonText, setJsonText] = useState('')
   const [jsonError, setJsonError] = useState('')
   const [operationSearch, setOperationSearch] = useState('')
-  const [selectedOperationId, setSelectedOperationId] = useState('')
+  const [selection, setSelectedOperationId] = useState('')
   const [expandedConditions, setExpandedConditions] = useState<
     Record<string, boolean>
   >({})
@@ -1153,9 +1156,11 @@ export function ParamOverrideEditorDialog(
   const [templatePresetKey, setTemplatePresetKey] =
     useState('operations_default')
 
-  // Initialize state when dialog opens
-  useEffect(() => {
-    if (!props.open) return
+  // Reset the draft before rendering a reopened dialog or an external edit.
+  const [loadedValue, setLoadedValue] = useState<string | null>(null)
+  if (!props.open && loadedValue !== null) setLoadedValue(null)
+  if (props.open && loadedValue !== props.value) {
+    setLoadedValue(props.value)
     const state = parseInitialState(props.value)
     setEditMode(state.editMode)
     setVisualMode(state.visualMode)
@@ -1174,18 +1179,11 @@ export function ParamOverrideEditorDialog(
     } else {
       setTemplatePresetKey('operations_default')
     }
-  }, [props.open, props.value])
+  }
 
-  // Keep selectedOperationId valid
-  useEffect(() => {
-    if (operations.length === 0) {
-      setSelectedOperationId('')
-      return
-    }
-    if (!operations.some((o) => o.id === selectedOperationId)) {
-      setSelectedOperationId(operations[0].id)
-    }
-  }, [operations, selectedOperationId])
+  const selectedOperationId = operations.some((op) => op.id === selection)
+    ? selection
+    : operations[0]?.id || ''
 
   // Template preset options filtered by group
   const templatePresetOptions = useMemo(
@@ -3170,6 +3168,10 @@ type SyncFieldsEditorProps = {
 
 function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
   const { t } = useTranslation()
+  const isClaudeCache = syncFieldsEditorProps.syncFromTarget.type === 'context'
+  const sourceOptions = isClaudeCache
+    ? [{ label: 'Context', value: 'context' }]
+    : SYNC_TARGET_TYPE_OPTIONS
   return (
     <div className='space-y-3'>
       <label className='text-xs font-medium'>{t('Sync Endpoints')}</label>
@@ -3180,7 +3182,8 @@ function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
           </label>
           <div className='flex gap-2'>
             <Select
-              items={SYNC_TARGET_TYPE_OPTIONS.map((o) => ({
+              disabled={isClaudeCache}
+              items={sourceOptions.map((o) => ({
                 value: o.value,
                 label: t(o.label),
               }))}
@@ -3203,7 +3206,7 @@ function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
-                  {SYNC_TARGET_TYPE_OPTIONS.map((o) => (
+                  {sourceOptions.map((o) => (
                     <SelectItem key={o.value} value={o.value}>
                       {t(o.label)}
                     </SelectItem>
@@ -3212,6 +3215,7 @@ function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
               </SelectContent>
             </Select>
             <Input
+              readOnly={isClaudeCache}
               value={syncFieldsEditorProps.syncFromTarget.key}
               onChange={(e) =>
                 syncFieldsEditorProps.updateOperation(
@@ -3239,6 +3243,7 @@ function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
                 value: o.value,
                 label: t(o.label),
               }))}
+              disabled={isClaudeCache}
               value={syncFieldsEditorProps.syncToTarget.type || 'json'}
               onValueChange={(v) =>
                 v !== null &&
@@ -3267,6 +3272,7 @@ function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
               </SelectContent>
             </Select>
             <Input
+              readOnly={isClaudeCache}
               value={syncFieldsEditorProps.syncToTarget.key}
               onChange={(e) =>
                 syncFieldsEditorProps.updateOperation(
@@ -3287,6 +3293,11 @@ function SyncFieldsEditor(syncFieldsEditorProps: SyncFieldsEditorProps) {
       </div>
       <div className='flex flex-wrap gap-1'>
         {[
+          {
+            label: t('Claude prompt cache key'),
+            from: `context:${CLAUDE_CACHE_CONTEXT_KEY}`,
+            to: 'json:prompt_cache_key',
+          },
           {
             label: 'header:session_id -> json:prompt_cache_key',
             from: 'header:session_id',
