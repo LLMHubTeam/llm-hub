@@ -93,7 +93,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 			c.Status(http.StatusInternalServerError)
 			return
 		}
-		c.Header("Cache-Control", "no-cache")
+		c.Header("Cache-Control", "no-store")
 		c.Data(http.StatusOK, "text/html; charset=utf-8", page)
 	}
 	// [LLM Hub END: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
@@ -130,7 +130,7 @@ func SetWebRouter(router *gin.Engine, assets WebAssets, pluginDispatcher gin.Han
 			}
 			// [LLM Hub BEGIN: SEO 页面元数据、robots 和 sitemap] -- LLM Hub
 			// 原上游代码:
-			// c.Header("Cache-Control", "no-cache")
+			// c.Header("Cache-Control", "no-store")
 			// c.Data(http.StatusOK, "text/html; charset=utf-8", assets.IndexPage)
 			servePage(c)
 			// [LLM Hub END: SEO 页面元数据、robots 和 sitemap] -- LLM Hub

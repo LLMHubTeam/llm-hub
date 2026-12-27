@@ -2,10 +2,8 @@ package billing_setting
 
 import "github.com/QuantumNous/new-api/constant"
 
-// deepSeekPeak is DeepSeek's peak window: Monday to Friday, 09:00-12:00 and
-// 14:00-18:00 Beijing time. The Chinese public holidays DeepSeek bills
-// off-peak are not known in advance and bill at peak here.
-const deepSeekPeak = `weekday("Asia/Shanghai") >= 1 && weekday("Asia/Shanghai") <= 5 && ((hour("Asia/Shanghai") >= 9 && hour("Asia/Shanghai") < 12) || (hour("Asia/Shanghai") >= 14 && hour("Asia/Shanghai") < 18))`
+// DeepSeek bills weekends at off-peak rates even on makeup workdays.
+const deepSeekPeak = `weekday("Asia/Shanghai") >= 1 && weekday("Asia/Shanghai") <= 5 && ((hour("Asia/Shanghai") >= 9 && hour("Asia/Shanghai") < 12) || (hour("Asia/Shanghai") >= 14 && hour("Asia/Shanghai") < 18)) && !holiday("CN")`
 
 // 原上游代码: const deepSeekFlashExpr = deepSeekPeak + ` ? tier("peak", p * 0.3 + cr * 0.006 + c * 1.2) : tier("off_peak", p * 0.15 + cr * 0.003 + c * 0.6)` -- LLM Hub
 // 本地按 1 USD = 8 RMB 换算人民币官方价。 -- LLM Hub
