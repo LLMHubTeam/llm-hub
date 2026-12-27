@@ -4,6 +4,7 @@ import { StaticDataTable } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
 import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge } from '@/components/status-badge'
+import { getChannelTypeLabel } from '@/features/channels/lib/channel-utils'
 
 import type { Model } from '../types'
 import { ModelSquareStatus } from './model-square-status'
@@ -32,7 +33,7 @@ export function ModelConnections(props: { model: Model }) {
               {
                 id: 'type',
                 header: t('Type'),
-                cell: (channel) => channel.type,
+                cell: (channel) => t(getChannelTypeLabel(channel.type)),
               },
             ]}
           />

@@ -88,7 +88,7 @@ func TestPublicWebsiteSEO(t *testing.T) {
 			response := httptest.NewRecorder()
 			engine.ServeHTTP(response, request)
 			require.Equal(t, http.StatusOK, response.Code)
-			assert.Equal(t, "no-cache", response.Header().Get("Cache-Control"))
+			assert.Equal(t, "no-store", response.Header().Get("Cache-Control"))
 			doc, err := html.Parse(strings.NewReader(response.Body.String()))
 			require.NoError(t, err)
 			var titles, descriptions, scripts, headings int
