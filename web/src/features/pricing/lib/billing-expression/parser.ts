@@ -1,6 +1,7 @@
 import {
   BILLING_FUNCTIONS,
   BILLING_VARIABLES,
+  CLOCK_FUNCTIONS,
   TIME_FUNCTIONS,
   BillingExpressionError,
   expressionDependencies,
@@ -383,7 +384,17 @@ function checkExpressionTypes(ast: ExpressionNode): void {
       if (['param', 'header', 'u', ...TIME_FUNCTIONS].includes(node.name)) {
         requireType(node.args[0], 'string')
       }
-      if (node.name === 'header') result = 'string'
+      if (node.name === 'holiday') {
+        const region = node.args[0]
+        if (region.kind !== 'literal' || region.value !== 'CN') {
+          throw new BillingExpressionError({
+            code: 'type',
+            detail: 'holiday("CN")',
+            position: region.start,
+          })
+        }
+        result = 'boolean'
+      } else if (node.name === 'header') result = 'string'
       else if (node.name === 'has') {
         requireType(node.args[1], 'string')
         result = 'boolean'
@@ -488,7 +499,7 @@ export function compileBillingExpression(source: string): CompilationResult {
       const calls = expressionDependencies(node.condition).functions
       if (
         ![...calls].some((name) =>
-          ['param', 'header', ...TIME_FUNCTIONS].includes(name)
+          ['param', 'header', ...CLOCK_FUNCTIONS].includes(name)
         )
       ) {
         return
