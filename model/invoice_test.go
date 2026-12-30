@@ -1,7 +1,9 @@
 package model
 
 import (
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -239,19 +241,62 @@ func TestInvoiceRequestLinksEachOrderOnce(t *testing.T) {
 	})
 }
 
+func TestInvoiceRequestReceiveEmail(t *testing.T) {
+	withInvoiceDatabases(t, func(t *testing.T) {
+		now := invoiceTestTime(2026, time.December, 17, 12, 0, 0)
+		paid := invoiceTestTime(2026, time.May, 1, 9, 0, 0)
+
+		tests := []struct {
+			name         string
+			accountEmail string
+			receiveEmail string
+			want         string
+			wantErr      error
+		}{
+			{name: "account email by default", accountEmail: "buyer@example.com", receiveEmail: " ", want: "buyer@example.com"},
+			{name: "another address", accountEmail: "buyer@example.com", receiveEmail: " finance@example.com ", want: "finance@example.com"},
+			{name: "account without email", receiveEmail: "finance@example.com", want: "finance@example.com"},
+			{name: "no address at all", wantErr: ErrInvoiceReceiveEmailInvalid},
+			{name: "malformed address", accountEmail: "buyer@example.com", receiveEmail: "finance@", wantErr: ErrInvoiceReceiveEmailInvalid},
+			{name: "two addresses", accountEmail: "buyer@example.com", receiveEmail: "a@example.com,b@example.com", wantErr: ErrInvoiceReceiveEmailInvalid},
+			{name: "too long for the column", accountEmail: "buyer@example.com", receiveEmail: "a@" + strings.Repeat("b.", 130) + "com", wantErr: ErrInvoiceReceiveEmailInvalid},
+		}
+		for i, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				userId := createInvoiceTestUser(t, tc.accountEmail)
+				tradeNo := fmt.Sprintf("receive-email-%d", i)
+				createInvoiceTestTopUp(t, userId, tradeNo, PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
+				title, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试大学", TaxId: invoiceTestTaxIdA}, nil)
+				require.NoError(t, err)
+
+				invoice, err := CreateInvoiceRequest(userId, InvoiceRequestInput{TradeNos: []string{tradeNo}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal, ReceiveEmail: tc.receiveEmail}, now)
+				if tc.wantErr != nil {
+					require.ErrorIs(t, err, tc.wantErr)
+					return
+				}
+				require.NoError(t, err)
+				detail, err := GetUserInvoiceDetail(userId, invoice.Id)
+				require.NoError(t, err)
+				assert.Equal(t, tc.want, detail.ReceiveEmail)
+				user := &User{}
+				require.NoError(t, DB.Select("email").Where("id = ?", userId).First(user).Error)
+				assert.Equal(t, tc.accountEmail, user.Email, "the account email stays unchanged")
+			})
+		}
+	})
+}
+
 func TestInvoiceRequestRejectsInvalidInput(t *testing.T) {
 	withInvoiceDatabases(t, func(t *testing.T) {
 		now := invoiceTestTime(2026, time.December, 17, 12, 0, 0)
 		paid := invoiceTestTime(2026, time.May, 1, 9, 0, 0)
 		userId := createInvoiceTestUser(t, "buyer@example.com")
-		noEmailUserId := createInvoiceTestUser(t, "")
 		otherUserId := createInvoiceTestUser(t, "other@example.com")
 		createInvoiceTestTopUp(t, userId, "mine", PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
 		createInvoiceTestTopUp(t, otherUserId, "theirs", PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
-		createInvoiceTestTopUp(t, noEmailUserId, "no-email", PaymentProviderEpay, common.TopUpStatusSuccess, 10, paid)
 		title, err := CreateInvoiceTitle(userId, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
 		require.NoError(t, err)
-		noEmailTitle, err := CreateInvoiceTitle(noEmailUserId, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
+		otherTitle, err := CreateInvoiceTitle(otherUserId, InvoiceTitleInput{Name: "测试科技有限公司", TaxId: invoiceTestTaxIdA}, invoiceTestLicense())
 		require.NoError(t, err)
 
 		tests := []struct {
@@ -262,8 +307,7 @@ func TestInvoiceRequestRejectsInvalidInput(t *testing.T) {
 			wantErr error
 		}{
 			{name: "order of another user", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"theirs"}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceOrdersUnavailable},
-			{name: "title of another user", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: noEmailTitle.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceTitleNotFound},
-			{name: "account without email", userId: noEmailUserId, input: InvoiceRequestInput{TradeNos: []string{"no-email"}, TitleId: noEmailTitle.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceEmailRequired},
+			{name: "title of another user", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: otherTitle.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceTitleNotFound},
 			{name: "special invoice disabled", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: title.Id, InvoiceType: InvoiceTypeSpecial}, special: false, wantErr: ErrInvoiceSpecialUnavailable},
 			{name: "unknown invoice type", userId: userId, input: InvoiceRequestInput{TradeNos: []string{"mine"}, TitleId: title.Id, InvoiceType: "paper"}, special: true, wantErr: ErrInvoiceTypeInvalid},
 			{name: "no orders", userId: userId, input: InvoiceRequestInput{TradeNos: []string{" "}, TitleId: title.Id, InvoiceType: InvoiceTypeNormal}, special: true, wantErr: ErrInvoiceNoOrders},

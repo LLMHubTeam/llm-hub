@@ -140,7 +140,7 @@ export function InvoiceRequestsCard() {
         icon={History}
         title={t('No invoice requests yet')}
         description={t(
-          'Issued invoices are sent to the email address of your account.'
+          'Issued invoices are sent to the receiving email of each request.'
         )}
       />
     )
@@ -167,7 +167,7 @@ export function InvoiceRequestsCard() {
       <TitledCard
         title={t('Invoice requests')}
         description={t(
-          'Issued invoices are sent to the email address of your account.'
+          'Issued invoices are sent to the receiving email of each request.'
         )}
         icon={<History className='h-4 w-4' aria-hidden='true' />}
         iconTone='chart-4'

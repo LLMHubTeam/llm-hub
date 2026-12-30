@@ -24,10 +24,11 @@ const (
 )
 
 type invoiceRequestPayload struct {
-	TradeNos    []string `json:"trade_nos"`
-	TitleId     int      `json:"title_id"`
-	InvoiceType string   `json:"invoice_type"`
-	Remark      string   `json:"remark"`
+	TradeNos     []string `json:"trade_nos"`
+	TitleId      int      `json:"title_id"`
+	InvoiceType  string   `json:"invoice_type"`
+	Remark       string   `json:"remark"`
+	ReceiveEmail string   `json:"receive_email"`
 }
 
 func requireInvoiceEnabled(c *gin.Context) bool {
@@ -209,10 +210,11 @@ func CreateInvoiceRequest(c *gin.Context) {
 		return
 	}
 	invoice, err := model.CreateInvoiceRequest(c.GetInt("id"), model.InvoiceRequestInput{
-		TradeNos:    payload.TradeNos,
-		TitleId:     payload.TitleId,
-		InvoiceType: payload.InvoiceType,
-		Remark:      payload.Remark,
+		TradeNos:     payload.TradeNos,
+		TitleId:      payload.TitleId,
+		InvoiceType:  payload.InvoiceType,
+		Remark:       payload.Remark,
+		ReceiveEmail: payload.ReceiveEmail,
 	}, common.GetTimestamp())
 	if err != nil {
 		common.ApiError(c, err)
