@@ -71,6 +71,11 @@ export type InvoiceTitleFormValues = z.output<typeof invoiceTitleFormSchema>
 export const invoiceRequestFormSchema = z.object({
   title_id: z.string().min(1, 'Select a title'),
   invoice_type: z.enum(['normal', 'special']),
+  receive_email: z
+    .string()
+    .trim()
+    .max(254, 'Enter a valid email address to receive the invoice')
+    .pipe(z.email('Enter a valid email address to receive the invoice')),
   remark: z.string().trim().max(200, 'The remark can be up to 200 characters'),
 })
 

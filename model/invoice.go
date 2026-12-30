@@ -75,7 +75,7 @@ var (
 	ErrInvoiceTooManyOrders        error = common.NewMessage("Too many orders in one invoice request")
 	ErrInvoiceOrdersUnavailable    error = common.NewMessage("Some orders can no longer be invoiced. Refresh the list and try again")
 	ErrInvoiceRemarkTooLong        error = common.NewMessage("The remark can be up to 200 characters")
-	ErrInvoiceEmailRequired        error = common.NewMessage("Bind an email address to your account before requesting an invoice")
+	ErrInvoiceReceiveEmailInvalid  error = common.NewMessage("Enter a valid email address to receive the invoice")
 	ErrInvoiceNotFound             error = common.NewMessage("Invoice request not found")
 	ErrInvoiceNotCancellable       error = common.NewMessage("Only pending invoice requests can be cancelled")
 	errInvoiceLicenseOwnerMismatch       = errors.New("invoice license attachment owner mismatch")
@@ -244,6 +244,8 @@ type InvoiceRequestInput struct {
 	TitleId     int
 	InvoiceType string
 	Remark      string
+	// ReceiveEmail is where the invoice is sent; blank uses the account email.
+	ReceiveEmail string
 }
 
 type InvoiceDetail struct {
@@ -745,8 +747,9 @@ func CreateInvoiceRequest(userId int, input InvoiceRequestInput, now int64) (*In
 		if err := lockForUpdate(tx).Select("id", "email").Where("id = ?", userId).First(user).Error; err != nil {
 			return err
 		}
-		if strings.TrimSpace(user.Email) == "" {
-			return ErrInvoiceEmailRequired
+		receiveEmail := cmp.Or(strings.TrimSpace(input.ReceiveEmail), strings.TrimSpace(user.Email))
+		if common.Validate.Var(receiveEmail, "required,email,max=254") != nil {
+			return ErrInvoiceReceiveEmailInvalid
 		}
 		// Locking the title orders this submission against a concurrent edit
 		// or deletion, which both check the title's pending requests.
@@ -780,7 +783,7 @@ func CreateInvoiceRequest(userId int, input InvoiceRequestInput, now int64) (*In
 			BuyerPhone:       title.Phone,
 			BuyerBankName:    title.BankName,
 			BuyerBankAccount: title.BankAccount,
-			ReceiveEmail:     user.Email,
+			ReceiveEmail:     receiveEmail,
 			AmountCents:      amountCents,
 			ItemName:         setting.ItemName,
 			UserRemark:       remark,

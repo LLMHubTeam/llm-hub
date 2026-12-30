@@ -952,7 +952,7 @@ export const STATIC_I18N_KEYS = [
   'Select at least one order',
   'Too many orders in one invoice request',
   'Some orders can no longer be invoiced. Refresh the list and try again',
-  'Bind an email address to your account before requesting an invoice',
+  'Enter a valid email address to receive the invoice',
   'Invoice request not found',
   'Only pending invoice requests can be cancelled',
   'The invoice start time is recorded automatically and cannot be changed',

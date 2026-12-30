@@ -117,6 +117,7 @@ export interface InvoiceRequestPayload {
   trade_nos: string[]
   title_id: number
   invoice_type: InvoiceType
+  receive_email: string
   remark: string
 }
 

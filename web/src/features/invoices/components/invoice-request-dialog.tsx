@@ -15,6 +15,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
@@ -57,21 +58,27 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
     props.titles.find((title) => title.is_default) ?? props.titles[0]
   const defaultTitleId = defaultTitle ? String(defaultTitle.id) : ''
   const specialEnabled = props.overview?.special_invoice_enabled === true
-  const email = props.overview?.email ?? ''
+  const accountEmail = props.overview?.email ?? ''
 
   const form = useForm<InvoiceRequestFormValues>({
     resolver: zodResolver(invoiceRequestFormSchema),
     defaultValues: {
       title_id: defaultTitleId,
       invoice_type: 'normal',
+      receive_email: accountEmail,
       remark: '',
     },
   })
 
   useEffect(() => {
     if (!props.open) return
-    form.reset({ title_id: defaultTitleId, invoice_type: 'normal', remark: '' })
-  }, [props.open, defaultTitleId, form])
+    form.reset({
+      title_id: defaultTitleId,
+      invoice_type: 'normal',
+      receive_email: accountEmail,
+      remark: '',
+    })
+  }, [props.open, defaultTitleId, accountEmail, form])
 
   const close = () => {
     if (createRequest.isPending) return
@@ -84,6 +91,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
         trade_nos: props.tradeNos,
         title_id: Number(values.title_id),
         invoice_type: values.invoice_type,
+        receive_email: values.receive_email,
         remark: values.remark,
       })
     } catch {
@@ -97,7 +105,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
   const invoiceTypes: InvoiceType[] = specialEnabled
     ? ['normal', 'special']
     : ['normal']
-  const canSubmit = email !== '' && props.titles.length > 0
+  const canSubmit = props.titles.length > 0
 
   return (
     <Dialog
@@ -132,6 +140,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
         <form
           id={FORM_ID}
           className='space-y-4 py-2'
+          noValidate
           onSubmit={form.handleSubmit(submit)}
         >
           <dl className='bg-muted/40 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-lg p-3 text-sm'>
@@ -143,19 +152,7 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
             <dd>{props.tradeNos.length}</dd>
             <dt className='text-muted-foreground'>{t('Invoice item')}</dt>
             <dd className='break-all'>{props.overview?.item_name}</dd>
-            <dt className='text-muted-foreground'>{t('Sent to')}</dt>
-            <dd className='break-all'>{email || '-'}</dd>
           </dl>
-
-          {email === '' && (
-            <Alert variant='destructive'>
-              <AlertDescription>
-                {t(
-                  'Bind an email address to your account before requesting an invoice'
-                )}
-              </AlertDescription>
-            </Alert>
-          )}
 
           {props.titles.length === 0 ? (
             <Alert>
@@ -237,6 +234,25 @@ export function InvoiceRequestDialog(props: InvoiceRequestDialogProps) {
                 <FormDescription>
                   {t(
                     'A special VAT invoice lets a general taxpayer deduct input VAT. The tax rate follows the invoice actually issued.'
+                  )}
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name='receive_email'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Receiving email')}</FormLabel>
+                <FormControl>
+                  <Input {...field} type='email' autoComplete='email' />
+                </FormControl>
+                <FormDescription>
+                  {t(
+                    'The invoice is sent to this address. Changing it here does not change your account email.'
                   )}
                 </FormDescription>
                 <FormMessage />
