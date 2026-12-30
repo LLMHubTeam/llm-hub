@@ -240,8 +240,8 @@ func TestVeo31BuiltinBilling(t *testing.T) {
 
 // Seedream prices are per image in RMB at 8 RMB per USD, as published at
 // https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md:
-// 5.5 charges 0.05 per input image and 0.13 / 0.23 per output image up to 2.61M /
-// 4.63M pixels; 5.0 pro charges 0.02 per input image and 0.30 / 0.60 per output
+// 5.5 charges 0.05 per input image and 0.13 / 0.23 / 0.52 per output image up to
+// 2.61M / 4.63M / 8.30M pixels; 5.0 pro charges 0.02 per input image and 0.30 / 0.60 per output
 // image, or 0.15 / 0.30 when layers are decomposed. The built-in table charges
 // every input image on purpose, so the first free one of 5.0 pro is not modeled.
 func TestSeedreamBuiltinBilling(t *testing.T) {
@@ -260,22 +260,24 @@ func TestSeedreamBuiltinBilling(t *testing.T) {
 	require.NoError(t, ratio_setting.UpdateModelPriceByJSONString(`{}`))
 
 	tests := []struct {
-		name                  string
-		model                 string
-		lower, higher, inputs float64
-		layered               bool
-		wantQuota             int
-		wantTier              string
+		name                           string
+		model                          string
+		lower, higher, above2k, inputs float64
+		layered                        bool
+		wantQuota                      int
+		wantTier                       string
 	}{
-		{"5.5 one image up to 2.61M", "doubao-seedream-5-5-261028", 1, 0, 0, false, 8125, "standard"},
-		{"5.5 one image up to 4.63M", "doubao-seedream-5-5-261028", 0, 1, 0, false, 14375, "standard"},
-		{"5.5 every input image is charged", "doubao-seedream-5-5-261028", 0, 1, 3, false, 23750, "standard"},
-		{"5.5 layers are priced like single images", "doubao-seedream-5-5-261028", 5, 1, 1, true, 58125, "standard"},
-		{"5.0 pro one image up to 2.61M", "doubao-seedream-5-0-pro-260628", 1, 0, 0, false, 18750, "standard"},
-		{"5.0 pro one image above 2.61M", "doubao-seedream-5-0-pro-260628", 0, 1, 0, false, 37500, "standard"},
-		{"5.0 pro input images", "doubao-seedream-5-0-pro-260628", 1, 0, 2, false, 21250, "standard"},
-		{"5.0 pro layer decomposition", "doubao-seedream-5-0-pro-260628", 4, 1, 1, true, 57500, "layers"},
-		{"5.0 pro alias", "doubao-seedream-5.0-pro", 0, 1, 0, false, 37500, "standard"},
+		{"5.5 one image up to 2.61M", "doubao-seedream-5-5-261028", 1, 0, 0, 0, false, 8125, "standard"},
+		{"5.5 one image up to 4.63M", "doubao-seedream-5-5-261028", 0, 1, 0, 0, false, 14375, "standard"},
+		{"5.5 every input image is charged", "doubao-seedream-5-5-261028", 0, 1, 0, 3, false, 23750, "standard"},
+		{"5.5 layers are priced like single images", "doubao-seedream-5-5-261028", 5, 1, 0, 1, true, 58125, "standard"},
+		{"5.5 one image up to 8.30M", "doubao-seedream-5-5-261028", 0, 1, 1, 0, false, 32500, "standard"},
+		{"5.5 mixed sizes add the difference only above 4.63M", "doubao-seedream-5-5-261028", 1, 2, 1, 1, false, 58125, "standard"},
+		{"5.0 pro one image up to 2.61M", "doubao-seedream-5-0-pro-260628", 1, 0, 0, 0, false, 18750, "standard"},
+		{"5.0 pro one image above 2.61M", "doubao-seedream-5-0-pro-260628", 0, 1, 0, 0, false, 37500, "standard"},
+		{"5.0 pro input images", "doubao-seedream-5-0-pro-260628", 1, 0, 0, 2, false, 21250, "standard"},
+		{"5.0 pro layer decomposition", "doubao-seedream-5-0-pro-260628", 4, 1, 0, 1, true, 57500, "layers"},
+		{"5.0 pro alias", "doubao-seedream-5.0-pro", 0, 1, 0, 0, false, 37500, "standard"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -285,7 +287,7 @@ func TestSeedreamBuiltinBilling(t *testing.T) {
 			result, err := billingexpr.ComputeTieredQuotaWithRequest(&billingexpr.BillingSnapshot{
 				ExprString: expr, ExprHash: billingexpr.ExprHashString(expr), GroupRatio: 1, QuotaPerUnit: 500000, TaskUsageBilling: true,
 			}, billingexpr.TokenParams{}, billingexpr.RequestInput{Usage: map[string]any{
-				"images_up_to_1_5k": tt.lower, "images_above_1_5k": tt.higher, "input_images": tt.inputs, "layer_decomposition": tt.layered,
+				"images_up_to_1_5k": tt.lower, "images_above_1_5k": tt.higher, "images_above_2k": tt.above2k, "input_images": tt.inputs, "layer_decomposition": tt.layered,
 			}})
 			require.NoError(t, err)
 			assert.Equal(t, tt.wantQuota, result.ActualQuotaAfterGroup)
@@ -1173,6 +1175,19 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 			{"doubao-seedance-2-5-260628", map[string]any{"resolution": "4k", "video_input": "video", "tokens": float64(1000000)}, "4k_video", 1187500},
 			{"doubao-seedance-2-5-flash-261115", map[string]any{"resolution": "720p", "video_input": "none", "tokens": float64(1000000)}, "standard", 2875000},
 			{"doubao-seedance-2-5-flash-261115", map[string]any{"resolution": "720p", "video_input": "video", "tokens": float64(1000000)}, "video", 1750000},
+			// Seedance 2.6 and 2.6 flash list prices, 1M tokens in RMB divided by 8.
+			{"doubao-seedance-2-6-261215", map[string]any{"resolution": "720p", "video_input": "none", "tokens": float64(1000000)}, "720p", 4375000},
+			{"doubao-seedance-2-6-261215", map[string]any{"resolution": "720p", "video_input": "video", "tokens": float64(1000000)}, "720p_video", 2625000},
+			{"doubao-seedance-2-6-261215", map[string]any{"resolution": "1080p", "video_input": "none", "tokens": float64(1000000)}, "1080p", 4812500},
+			{"doubao-seedance-2-6-261215", map[string]any{"resolution": "1080p", "video_input": "video", "tokens": float64(1000000)}, "1080p_video", 2875000},
+			{"doubao-seedance-2-6-261215", map[string]any{"resolution": "4k", "video_input": "none", "tokens": float64(1000000)}, "4k", 1937500},
+			{"doubao-seedance-2-6-261215", map[string]any{"resolution": "4k", "video_input": "video", "tokens": float64(1000000)}, "4k_video", 1187500},
+			{"doubao-seedance-2-6-flash-261215", map[string]any{"resolution": "480p", "video_input": "none", "tokens": float64(1000000)}, "480p", 1937500},
+			{"doubao-seedance-2-6-flash-261215", map[string]any{"resolution": "480p", "video_input": "video", "tokens": float64(1000000)}, "480p_video", 1187500},
+			{"doubao-seedance-2-6-flash-261215", map[string]any{"resolution": "720p", "video_input": "none", "tokens": float64(1000000)}, "720p", 1750000},
+			{"doubao-seedance-2-6-flash-261215", map[string]any{"resolution": "720p", "video_input": "video", "tokens": float64(1000000)}, "720p_video", 1062500},
+			{"doubao-seedance-2-6-flash-261215", map[string]any{"resolution": "1080p", "video_input": "none", "tokens": float64(1000000)}, "1080p", 1562500},
+			{"doubao-seedance-2-6-flash-261215", map[string]any{"resolution": "1080p", "video_input": "video", "tokens": float64(1000000)}, "1080p_video", 937500},
 			{"doubao-seedream-5-0-pro-260628", map[string]any{"layer_decomposition": true, "images_up_to_1_5k": float64(4), "images_above_1_5k": float64(1), "input_images": float64(1)}, "layers", 57500},
 		} {
 			expr, ok := billing_setting.GetBillingExpr(tc.model)
