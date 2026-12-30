@@ -120,7 +120,7 @@ export function updateAccessToken(
       }
     : authRequestOptions
   return authResult(
-    api.patch(`/api/user/access_tokens/${id}`, input, options),
+    api.post(`/api/user/access_tokens/${id}/update`, input, options),
     'Failed to save'
   )
 }
@@ -131,7 +131,7 @@ export async function revokeAccessToken(
   signal: AbortSignal
 ): Promise<void> {
   await authResult<null>(
-    api.delete(`/api/user/access_tokens/${id}`, {
+    api.post(`/api/user/access_tokens/${id}/delete`, undefined, {
       ...authRequestOptions,
       headers: { 'X-Security-Proof': proofToken },
       singleUseAuthorization: true,
@@ -146,7 +146,7 @@ export async function revokeLegacyAccessToken(
   signal: AbortSignal
 ): Promise<void> {
   await authResult<null>(
-    api.delete('/api/user/access_tokens/legacy', {
+    api.post('/api/user/access_tokens/legacy/revoke', undefined, {
       ...authRequestOptions,
       headers: { 'X-Security-Proof': proofToken },
       singleUseAuthorization: true,

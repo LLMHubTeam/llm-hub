@@ -124,6 +124,11 @@ function DynamicPriceEntryLabel(props: { entry: DynamicPriceEntry }) {
 
 function UnconfiguredTaskPricingNotice(props: { model: PricingModel }) {
   const { t, i18n } = useTranslation()
+  if (props.model.price_unavailable) {
+    return (
+      <p className='text-muted-foreground text-sm'>{t('No available price')}</p>
+    )
+  }
   const numberFields = getTaskNumberFields(props.model.billing_usage_schema)
   const enumFields = getTaskEnumFields(props.model.billing_usage_schema)
 
@@ -993,6 +998,7 @@ const ORDINARY_PRICING_TAB = '__model__'
 
 function GroupPricingSection(props: GroupPricingSectionProps) {
   const { t } = useTranslation()
+  if (props.model.price_unavailable) return null
   const variants = props.model.billing_plugin_variants
   if (!variants?.length) {
     return <ProviderGroupPricingSection {...props} />
@@ -1575,6 +1581,10 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                 }}
               />
             )} */}
+            {/* The hidden cards above also show the notice for a model without a price. */}
+            {props.model.price_unavailable && (
+              <UnconfiguredTaskPricingNotice model={props.model} />
+            )}
             {/* [LLM Hub END: 概览 Tab 仅展示按分组实际结算单价，隐藏基准单价与动态单价原卡片] -- LLM Hub */}
             <GroupPricingSection
               model={props.model}
