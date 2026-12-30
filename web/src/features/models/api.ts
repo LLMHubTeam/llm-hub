@@ -123,7 +123,7 @@ export async function deleteModel(
   removeFromChannels = false,
   removePricing = false
 ): Promise<{ success: boolean; message?: string; data: ModelDeleteResult }> {
-  const res = await api.delete(`/api/models/${id}`, {
+  const res = await api.post(`/api/models/${id}/delete`, undefined, {
     params: {
       remove_from_channels: removeFromChannels,
       remove_pricing: removePricing,
@@ -196,7 +196,7 @@ export async function updateVendor(
 export async function deleteVendor(
   id: number
 ): Promise<{ success: boolean; message?: string }> {
-  const res = await api.delete(`/api/vendors/${id}`)
+  const res = await api.post(`/api/vendors/${id}/delete`)
   return res.data
 }
 
@@ -304,7 +304,7 @@ export async function updatePrefillGroup(data: {
 export async function deletePrefillGroup(
   id: number
 ): Promise<{ success: boolean; message?: string }> {
-  const res = await api.delete(`/api/prefill_group/${id}`)
+  const res = await api.post(`/api/prefill_group/${id}/delete`)
   return res.data
 }
 
@@ -442,7 +442,7 @@ export async function getDeploymentContainerDetails(
 export async function deleteDeployment(
   id: string | number
 ): Promise<{ success: boolean; message?: string }> {
-  const res = await api.delete(`/api/deployments/${id}`)
+  const res = await api.post(`/api/deployments/${id}/delete`)
   return res.data
 }
 

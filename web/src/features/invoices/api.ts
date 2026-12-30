@@ -71,7 +71,7 @@ export async function updateInvoiceTitle(
 }
 
 export async function deleteInvoiceTitle(id: number): Promise<void> {
-  const res = await api.delete(`/api/invoice/titles/${id}`)
+  const res = await api.post(`/api/invoice/titles/${id}/delete`)
   requireServerSuccess(res.data)
 }
 
