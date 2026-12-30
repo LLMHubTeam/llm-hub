@@ -54,13 +54,11 @@ type ApiMethod = (url: string) => Promise<{ data: unknown }>
 type MockableApi = {
   get: ApiMethod
   post: ApiMethod
-  delete: ApiMethod
 }
 
 const apiClient = api as unknown as MockableApi
 const originalGet = apiClient.get
 const originalPost = apiClient.post
-const originalDelete = apiClient.delete
 
 const verificationMethods = {
   data: {
@@ -140,7 +138,6 @@ afterEach(() => {
   useSystemConfigStore.setState(useSystemConfigStore.getInitialState(), true)
   apiClient.get = originalGet
   apiClient.post = originalPost
-  apiClient.delete = originalDelete
 })
 
 describe('UserBindingDialog built-in bindings', () => {
@@ -173,6 +170,10 @@ describe('UserBindingDialog built-in bindings', () => {
       }
     }
     apiClient.post = async (url) => {
+      if (url.startsWith('/api/user/7/bindings/')) {
+        deletedUrls.push(url)
+        return { data: { success: true, message: 'success' } }
+      }
       if (url !== '/api/verify') throw new Error(`Unexpected POST ${url}`)
       return {
         data: {
@@ -185,10 +186,6 @@ describe('UserBindingDialog built-in bindings', () => {
           },
         },
       }
-    }
-    apiClient.delete = async (url) => {
-      deletedUrls.push(url)
-      return { data: { success: true, message: 'success' } }
     }
 
     renderWithQueryClient(
@@ -211,7 +208,9 @@ describe('UserBindingDialog built-in bindings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm Unbind' }))
       await completeUnbindVerification()
       await waitFor(() => {
-        expect(deletedUrls.at(-1)).toBe(`/api/user/7/bindings/${bindingType}`)
+        expect(deletedUrls.at(-1)).toBe(
+          `/api/user/7/bindings/${bindingType}/clear`
+        )
       })
       await waitFor(() => {
         expect(
