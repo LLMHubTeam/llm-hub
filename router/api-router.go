@@ -191,7 +191,7 @@ func SetApiRouter(router *gin.Engine) {
 			invoiceRoute.GET("/titles", controller.GetInvoiceTitles)
 			invoiceRoute.POST("/titles", middleware.CriticalRateLimit(), controller.CreateInvoiceTitle)
 			invoiceRoute.PUT("/titles/:id", middleware.CriticalRateLimit(), controller.UpdateInvoiceTitle)
-			invoiceRoute.DELETE("/titles/:id", controller.DeleteInvoiceTitle)
+			registerDashboardWrite(invoiceRoute, http.MethodDelete, "/titles/:id", "/titles/:id/delete", controller.DeleteInvoiceTitle)
 			invoiceRoute.GET("/titles/:id/license", middleware.DisableCache(), controller.GetInvoiceTitleLicense)
 			invoiceRoute.POST("/", middleware.CriticalRateLimit(), controller.CreateInvoiceRequest)
 			invoiceRoute.GET("/self", controller.GetUserInvoices)

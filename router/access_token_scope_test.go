@@ -281,6 +281,7 @@ func TestDashboardPOSTAliases(t *testing.T) {
 		{"DELETE /api/vendors/:id", "/api/vendors/:id/delete"},
 		{"DELETE /api/models/:id", "/api/models/:id/delete"},
 		{"DELETE /api/deployments/:id", "/api/deployments/:id/delete"},
+		{"DELETE /api/invoice/titles/:id", "/api/invoice/titles/:id/delete"}, // -- LLM Hub
 		{"DELETE /api/channel/disabled", "/api/channel/disabled/clear"},
 		{"DELETE /api/channel/:id", "/api/channel/:id/actions/delete"},
 		{"DELETE /api/channel/ollama/delete", "/api/channel/ollama/delete"},
