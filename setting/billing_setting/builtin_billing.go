@@ -206,6 +206,8 @@ var builtinBillingExpr = map[string]string{
 
 	// [LLM Hub BEGIN: Alibaba Qwen 官方计费表达式] -- LLM Hub
 	// https://help.aliyun.com/zh/model-studio/ (华北2（北京）列表价, 汇率 1 USD = 8 RMB)
+	// qwen-image-3.5: 1K 0.08元/张 ($0.01), 2K 0.16元/张 ($0.02), 输入 0.05元/张 ($0.00625)
+	"qwen-image-3.5": `u("output_image_type") == "qima_output_2k" ? tier("2k", u("image_count") * 0.02 + u("input_image_count") * 0.00625) : tier("1k", u("image_count") * 0.01 + u("input_image_count") * 0.00625)`,
 	// qwen-image-3.0: 1K/2K 输出 0.18元/张 ($0.0225), 输入 0.02元/张 ($0.0025)
 	"qwen-image-3.0": `tier("standard", u("image_count") * 0.0225 + u("input_image_count") * 0.0025)`,
 	// qwen-image-3.0-pro: 1K 0.25元/张 ($0.03125), 2K 0.50元/张 ($0.0625), 输入 0.02元/张 ($0.0025)
