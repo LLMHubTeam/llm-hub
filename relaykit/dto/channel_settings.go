@@ -246,6 +246,7 @@ const (
 	advancedCustomEndpointPathJinaRerank             = "/v1/rerank"
 	advancedCustomEndpointPathImageGeneration        = "/v1/images/generations"
 	advancedCustomEndpointPathImageEdit              = "/v1/images/edits" // -- LLM Hub
+	advancedCustomEndpointPathOpenAIVideos           = "/v1/videos"
 	advancedCustomEndpointPathEmbeddings             = "/v1/embeddings"
 )
 
@@ -386,6 +387,8 @@ func advancedCustomEndpointTypeFromIncomingPath(incomingPath string) (types.Endp
 		return types.EndpointTypeImageGeneration, true
 	case advancedCustomEndpointPathImageEdit: // -- LLM Hub
 		return types.EndpointTypeImageEdit, true // -- LLM Hub
+	case advancedCustomEndpointPathOpenAIVideos:
+		return types.EndpointTypeOpenAIVideo, true
 	case advancedCustomEndpointPathEmbeddings:
 		return types.EndpointTypeEmbeddings, true
 	default:
