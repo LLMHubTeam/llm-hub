@@ -60,10 +60,10 @@ export function LegalConsent({
               {t('User Agreement')}
             </a>
           )}
-          {/* [LLM Hub BEGIN: 协议连接词走 i18n] -- LLM Hub */}
-          {/* 原上游代码: {hasUserAgreement && hasPrivacyPolicy && ' and the '} */}
+          {/* [LLM Hub BEGIN: 协议连接词后保留空格] -- LLM Hub */}
+          {/* 原上游代码: {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `} */}
           {hasUserAgreement && hasPrivacyPolicy && ` ${t('and')} `}{' '}
-          {/* [LLM Hub END: 协议连接词走 i18n] -- LLM Hub */}
+          {/* [LLM Hub END: 协议连接词后保留空格] -- LLM Hub */}
           {hasPrivacyPolicy && (
             <a
               href='/privacy-policy'

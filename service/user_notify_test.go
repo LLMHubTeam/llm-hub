@@ -191,7 +191,7 @@ func TestChannelNoticesFollowEachAdministratorsSwitch(t *testing.T) {
 	}, received)
 }
 
-// [LLM Hub BEGIN: 发票通知]
+// [LLM Hub BEGIN: 发票通知] -- LLM Hub
 
 // Review notices go to enabled administrators who may handle invoices and
 // whose invoice switch is on; until they choose, only root receives them.
@@ -312,4 +312,4 @@ func TestInvoiceNoticesReachReviewersAndOwners(t *testing.T) {
 	assert.Equal(t, "Invoice request INV-1 was rejected. Reason: &lt;script&gt;x&lt;/script&gt;. Its orders are available again, so you can submit a new request.<br/>Open: <a href='https://hub.example/wallet/invoices'>https://hub.example/wallet/invoices</a>", content)
 }
 
-// [LLM Hub END: 发票通知]
+// [LLM Hub END: 发票通知] -- LLM Hub

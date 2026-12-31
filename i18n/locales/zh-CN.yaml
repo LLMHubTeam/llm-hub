@@ -101,7 +101,7 @@ channel.upstream_update_more_omitted: "（其余 {{.Count}} 个已省略）"
 
 channel.notify_scheduled_subject: "渠道“{{.Name}}” (#{{.Id}}) 插件通知"
 
-# [LLM Hub BEGIN: 发票通知]
+# [LLM Hub BEGIN: 发票通知] -- LLM Hub
 invoice.notify_link: "前往查看：{{.Link}}"
 invoice.notify_review_subject: "有新的开票申请"
 invoice.notify_new_request: "用户 {{.Username}} 提交了开票申请 {{.RequestNo}}，金额 ¥{{.Amount}}。"
@@ -112,4 +112,4 @@ invoice.notify_rejected_subject: "您的开票申请未通过"
 invoice.notify_rejected: "开票申请 {{.RequestNo}} 未通过，原因：{{.Reason}}。相关订单已释放，可重新提交申请。"
 invoice.notify_voided_subject: "您的发票已作废"
 invoice.notify_voided: "发票 {{.InvoiceNumber}}（开票申请 {{.RequestNo}}）已作废，原因：{{.Reason}}。相关订单已释放，可重新提交申请。"
-# [LLM Hub END: 发票通知]
+# [LLM Hub END: 发票通知] -- LLM Hub

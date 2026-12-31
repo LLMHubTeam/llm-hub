@@ -332,7 +332,7 @@ describe('notifications a user receives', () => {
     expect(sentBody(put)).toMatchObject({ channel_notify_enabled: true })
   })
 
-  // [LLM Hub BEGIN: 发票通知]
+  // [LLM Hub BEGIN: 发票通知] -- LLM Hub
   it.each([
     { name: 'admin', role: ROLE.ADMIN, checked: false },
     { name: 'root', role: ROLE.SUPER_ADMIN, checked: true },
@@ -369,5 +369,5 @@ describe('notifications a user receives', () => {
     await save(onUpdate)
     expect(sentBody(put)).toMatchObject({ invoice_notify_enabled: true })
   })
-  // [LLM Hub END: 发票通知]
+  // [LLM Hub END: 发票通知] -- LLM Hub
 })
