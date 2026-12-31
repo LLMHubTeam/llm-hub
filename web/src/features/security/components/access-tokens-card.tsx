@@ -223,7 +223,7 @@ export function AccessTokensCard() {
       {catalog && (
         <AccessTokenCreateDialog
           open={createOpen}
-          hidden={access.showVerification}
+          hidden={access.hideFormDialog}
           catalog={catalog}
           pending={access.pending}
           onOpenChange={setCreateOpen}
@@ -234,7 +234,7 @@ export function AccessTokensCard() {
         <AccessTokenEditDialog
           key={editTarget.id}
           token={editTarget}
-          hidden={access.showVerification}
+          hidden={access.hideFormDialog}
           catalog={catalog}
           pending={access.updatePending}
           onClose={() => setEditTarget(null)}
