@@ -1,12 +1,15 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"math"
 	"net/http"
 	"net/url"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -178,11 +181,23 @@ func GetEpayClient() *epay.Client {
 	return withUrl
 }
 
+const (
+	epayRSACreatePath       = "/api/pay/create"
+	epayRSARequestTimeout   = 30 * time.Second
+	epayRSAMaxResponseBytes = 1 << 20 // 1 MiB
+)
+
+var errEpayCreateOutcomeUncertain = errors.New("epay create order outcome uncertain")
+
+func isEpayRSAClient(client *epay.Client) bool {
+	return client != nil && client.Config != nil && strings.EqualFold(client.Config.SignType, epay.SignTypeRSA)
+}
+
 func epayCallbackPartnerMatches(client *epay.Client, params map[string]string) bool {
 	if client == nil || client.Config == nil {
 		return false
 	}
-	if !strings.EqualFold(client.Config.SignType, epay.SignTypeRSA) {
+	if !isEpayRSAClient(client) {
 		return true
 	}
 	expectedPID := client.Config.PartnerID
@@ -190,6 +205,102 @@ func epayCallbackPartnerMatches(client *epay.Client, params map[string]string) b
 		return false
 	}
 	return params["pid"] == expectedPID
+}
+
+// startEpayPurchase initiates an Epay checkout.
+// In MD5 mode it returns the gateway submit URL and signed form parameters for browser POST.
+// In RSA mode it posts the merchant-signed request directly from the server to /api/pay/create
+// and returns only the verified jump URL with an empty parameter map so the merchant RSA signature
+// never leaves the backend.
+func startEpayPurchase(ctx context.Context, client *epay.Client, args *epay.PurchaseArgs, clientIP string) (string, map[string]string, error) {
+	if !isEpayRSAClient(client) {
+		return client.Purchase(args)
+	}
+	if args == nil || args.NotifyUrl == nil || args.ReturnUrl == nil || client.BaseUrl == nil {
+		return "", nil, errors.New("epay create order missing required arguments")
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	clientIP = strings.TrimSpace(clientIP)
+	if clientIP == "" {
+		clientIP = "127.0.0.1"
+	}
+	signedParams, err := client.SignParams(map[string]string{
+		"type":         args.Type,
+		"out_trade_no": args.ServiceTradeNo,
+		"notify_url":   args.NotifyUrl.String(),
+		"return_url":   args.ReturnUrl.String(),
+		"name":         args.Name,
+		"money":        args.Money,
+		"device":       string(args.Device),
+		"method":       "jump",
+		"clientip":     clientIP,
+	})
+	if err != nil {
+		return "", nil, err
+	}
+
+	createURL := *client.BaseUrl
+	createURL.Path = path.Join(createURL.Path, epayRSACreatePath)
+	createURL.RawPath = ""
+	createURL.RawQuery = ""
+	createURL.Fragment = ""
+
+	form := url.Values{}
+	for key, value := range signedParams {
+		form.Set(key, value)
+	}
+
+	reqCtx, cancel := context.WithTimeout(ctx, epayRSARequestTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, createURL.String(), strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", nil, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Accept", "application/json")
+
+	httpClient := &http.Client{
+		Timeout: epayRSARequestTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	resp, err := httpClient.Do(req)
+	if err != nil {
+		return "", nil, fmt.Errorf("%w: %w", errEpayCreateOutcomeUncertain, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", nil, fmt.Errorf("epay create order returned HTTP %d", resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, epayRSAMaxResponseBytes+1))
+	if err != nil {
+		return "", nil, fmt.Errorf("%w: %w", errEpayCreateOutcomeUncertain, err)
+	}
+	if len(body) > epayRSAMaxResponseBytes {
+		return "", nil, errors.New("epay create order response exceeds maximum size")
+	}
+
+	fields, err := client.VerifyResponse(body)
+	if err != nil {
+		return "", nil, err
+	}
+	if pid := strings.TrimSpace(fields["pid"]); pid != "" && pid != client.Config.PartnerID {
+		return "", nil, errors.New("epay create order partner id mismatch")
+	}
+	payType := strings.TrimSpace(fields["pay_type"])
+	if !strings.EqualFold(payType, "jump") {
+		return "", nil, fmt.Errorf("epay create order returned unsupported pay_type %q", payType)
+	}
+	payInfo := strings.TrimSpace(fields["pay_info"])
+	parsedPayURL, err := url.Parse(payInfo)
+	if err != nil || (!strings.EqualFold(parsedPayURL.Scheme, "http") && !strings.EqualFold(parsedPayURL.Scheme, "https")) || parsedPayURL.Host == "" {
+		return "", nil, errors.New("epay create order returned invalid payment URL")
+	}
+	return payInfo, map[string]string{}, nil
 }
 
 // Keep the original selection for preset discounts, its value in price
@@ -411,10 +522,18 @@ func checkedTopUpQuantity(c *gin.Context, userID int, amount float64, minimum in
 }
 
 func RequestEpay(c *gin.Context) {
+	if !isPaymentComplianceConfirmed() {
+		paymentError(c, common.NewMessage("Payment, redemption, subscription, and invitation reward features are disabled. The administrator must confirm compliance terms before enabling them."))
+		return
+	}
 	var req EpayRequest
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		paymentError(c, common.NewMessage("Invalid parameters"))
+		return
+	}
+	if !isEpayTopUpEnabled() {
+		paymentError(c, common.NewMessage("Payment information has not been configured by administrator"))
 		return
 	}
 	id := c.GetInt("id")
@@ -449,54 +568,44 @@ func RequestEpay(c *gin.Context) {
 		paymentError(c, common.NewMessage("Payment information has not been configured by administrator"))
 		return
 	}
-	// [LLM Hub BEGIN: 易支付商品名称与错误日志浮点格式化] -- LLM Hub
-	// 原上游代码:
-	// uri, params, err := client.Purchase(&epay.PurchaseArgs{
-	// 	Type:           req.PaymentMethod,
-	// 	ServiceTradeNo: tradeNo,
-	// 	Name:           fmt.Sprintf("TUC%d", req.Amount),
-	// 	Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
-	// 	Device:         epay.PC,
-	// 	NotifyUrl:      notifyUrl,
-	// 	ReturnUrl:      returnUrl,
-	// })
-	// if err != nil {
-	// 	logger.LogError(c.Request.Context(), fmt.Sprintf("易支付 拉起支付失败 user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
-	// 	c.JSON(http.StatusOK, gin.H{"message": "error", "data": "拉起支付失败"})
-	// 	return
-	// }
-	uri, params, err := client.Purchase(&epay.PurchaseArgs{
+	topUp := quantity.pendingOrder(id, tradeNo, model.PaymentProviderEpay, req.PaymentMethod, payMoney)
+	err = topUp.Insert()
+	if err != nil {
+		// [LLM Hub BEGIN: 易支付建单失败日志浮点格式化] -- LLM Hub
+		// 原上游代码:
+		// logger.LogError(c.Request.Context(), common.LogText("Epay failed to create top-up order user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
+		logger.LogError(c.Request.Context(), common.LogText("Epay failed to create top-up order user_id=%d trade_no=%s payment_method=%s amount=%v error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
+		// [LLM Hub END: 易支付建单失败日志浮点格式化] -- LLM Hub
+		paymentError(c, common.NewMessage("Failed to create order"))
+		return
+	}
+	uri, params, err := startEpayPurchase(c.Request.Context(), client, &epay.PurchaseArgs{
 		Type:           req.PaymentMethod,
 		ServiceTradeNo: tradeNo,
-		Name:           fmt.Sprintf("TUC%v", req.Amount),
+		Name:           fmt.Sprintf("TUC%v", req.Amount), // 原上游代码: fmt.Sprintf("TUC%d", req.Amount) -- LLM Hub
 		Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
 		Device:         epay.PC,
 		NotifyUrl:      notifyUrl,
 		ReturnUrl:      returnUrl,
-	})
+	}, c.ClientIP())
 	if err != nil {
+		if !errors.Is(err, errEpayCreateOutcomeUncertain) {
+			topUp.Status = common.TopUpStatusFailed
+			_ = topUp.Update()
+		}
+		// [LLM Hub BEGIN: 易支付拉起失败日志浮点格式化] -- LLM Hub
+		// 原上游代码:
+		// logger.LogError(c.Request.Context(), common.LogText("Epay failed to start payment user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
 		logger.LogError(c.Request.Context(), common.LogText("Epay failed to start payment user_id=%d trade_no=%s payment_method=%s amount=%v error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
+		// [LLM Hub END: 易支付拉起失败日志浮点格式化] -- LLM Hub
 		paymentError(c, common.NewMessage("Failed to start payment"))
 		return
 	}
-	// [LLM Hub END: 易支付商品名称与错误日志浮点格式化] -- LLM Hub
-	topUp := quantity.pendingOrder(id, tradeNo, model.PaymentProviderEpay, req.PaymentMethod, payMoney)
-	err = topUp.Insert()
-	// [LLM Hub BEGIN: 易支付订单结果日志浮点格式化] -- LLM Hub
+	// [LLM Hub BEGIN: 易支付建单成功日志浮点格式化] -- LLM Hub
 	// 原上游代码:
-	// if err != nil {
-	// 	logger.LogError(c.Request.Context(), fmt.Sprintf("易支付 创建充值订单失败 user_id=%d trade_no=%s payment_method=%s amount=%d error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
-	// 	c.JSON(http.StatusOK, gin.H{"message": "error", "data": "创建订单失败"})
-	// 	return
-	// }
-	// logger.LogInfo(c.Request.Context(), fmt.Sprintf("易支付 充值订单创建成功 user_id=%d trade_no=%s payment_method=%s amount=%d money=%.2f uri=%q params=%q", id, tradeNo, req.PaymentMethod, req.Amount, payMoney, uri, common.GetJsonString(params)))
-	if err != nil {
-		logger.LogError(c.Request.Context(), common.LogText("Epay failed to create top-up order user_id=%d trade_no=%s payment_method=%s amount=%v error=%q", id, tradeNo, req.PaymentMethod, req.Amount, err.Error()))
-		paymentError(c, common.NewMessage("Failed to create order"))
-		return
-	}
+	// logger.LogInfo(c.Request.Context(), common.LogText("Epay top-up order created user_id=%d trade_no=%s payment_method=%s amount=%d money=%.2f uri=%q params=%q", id, tradeNo, req.PaymentMethod, req.Amount, payMoney, uri, common.GetJsonString(params)))
 	logger.LogInfo(c.Request.Context(), common.LogText("Epay top-up order created user_id=%d trade_no=%s payment_method=%s amount=%v money=%.2f uri=%q params=%q", id, tradeNo, req.PaymentMethod, req.Amount, payMoney, uri, common.GetJsonString(params)))
-	// [LLM Hub END: 易支付订单结果日志浮点格式化] -- LLM Hub
+	// [LLM Hub END: 易支付建单成功日志浮点格式化] -- LLM Hub
 	c.JSON(http.StatusOK, gin.H{"message": "success", "data": params, "url": uri})
 }
 

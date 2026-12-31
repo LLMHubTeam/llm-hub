@@ -13,10 +13,7 @@ const VIDEO_MODELS = {
   "doubao-seedance-2-0-260128": { resolutions: ["480p", "720p", "1080p", "4k"], maxDuration: 15, videoInput: true },
   "doubao-seedance-2-0-fast-260128": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
   "doubao-seedance-2-0-mini-260615": { resolutions: ["480p", "720p"], maxDuration: 15, videoInput: true },
-  // [LLM Hub BEGIN: Seedance 2.5 支持 4K] -- LLM Hub
-  // 原上游代码: "doubao-seedance-2-5-260628": { resolutions: ["480p", "720p", "1080p"], maxDuration: 30, videoInput: true },
   "doubao-seedance-2-5-260628": { resolutions: ["480p", "720p", "1080p", "4k"], maxDuration: 30, videoInput: true },
-  // [LLM Hub END: Seedance 2.5 支持 4K] -- LLM Hub
   "doubao-seedance-2-5-flash-261115": { resolutions: ["480p", "720p"], minDuration: 4, maxDuration: 30, videoInput: true },
   "doubao-seedance-2-6-261215": { resolutions: ["720p", "1080p", "4k"], minDuration: 4, maxDuration: 30, videoInput: true },
   "doubao-seedance-2-6-flash-261215": { resolutions: ["480p", "720p", "1080p"], minDuration: 4, maxDuration: 30, videoInput: true },
@@ -123,6 +120,22 @@ const IMAGE_MODELS = {
     fastPromptMode: true,
   },
 };
+// BytePlus serves the same models under its own names.
+const BYTEPLUS_MODELS = {
+  "dreamina-seedance-2-0-260128": "doubao-seedance-2-0-260128",
+  "dreamina-seedance-2-0-fast-260128": "doubao-seedance-2-0-fast-260128",
+  "dreamina-seedance-2-0-mini-260615": "doubao-seedance-2-0-mini-260615",
+  "dreamina-seedance-2-5-260628": "doubao-seedance-2-5-260628",
+  "dreamina-seedance-2-5-flash-261115": "doubao-seedance-2-5-flash-261115",
+  "dreamina-seedance-2-6-261215": "doubao-seedance-2-6-261215",
+  "dreamina-seedance-2-6-flash-261215": "doubao-seedance-2-6-flash-261215",
+  "dola-seedream-5-0-pro-260628": "doubao-seedream-5-0-pro-260628",
+  "dola-seedream-5-5-261028": "doubao-seedream-5-5-261028",
+};
+for (const name of Object.keys(BYTEPLUS_MODELS)) {
+  const models = VIDEO_MODELS[BYTEPLUS_MODELS[name]] ? VIDEO_MODELS : IMAGE_MODELS;
+  models[name] = models[BYTEPLUS_MODELS[name]];
+}
 // [LLM Hub BEGIN: 豆包 Seedream 别名模型声明] -- LLM Hub
 // Undated names that clients send through a channel's model mapping. Volcengine
 // rolls the dated IDs, so each alias stays declared with the capabilities of its
@@ -514,6 +527,7 @@ function estimateTokens(seconds, resolution) {
 }
 
 function videoInputRatio(model, resolution, content) {
+  model = BYTEPLUS_MODELS[model] || model;
   const video = hasVideo(content);
   const res = trimmed(resolution).toLowerCase();
   if (model === "doubao-seedance-2-6-261215") {
@@ -529,7 +543,7 @@ function videoInputRatio(model, resolution, content) {
   }
   if (model === "doubao-seedance-2-5-260628") {
     if (res === "1080p") return video ? 7.0 / 10.7 : 11.7 / 10.7;
-    if (res === "4k") return video ? 19 / 70 : 31 / 70; // -- LLM Hub
+    if (res === "4k") return video ? 19 / 70 : 31 / 70;
     return video ? 42 / 70 : 1;
   }
   if (model === "doubao-seedance-2-0-260128") {

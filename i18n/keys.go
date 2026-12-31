@@ -123,7 +123,7 @@ const (
 	MsgChannelUpstreamUpdateMoreOmitted     = "channel.upstream_update_more_omitted"
 )
 
-// [LLM Hub BEGIN: 发票通知]
+// [LLM Hub BEGIN: 发票通知] -- LLM Hub
 // Invoice notices: new requests for invoice reviewers, and results for users
 const (
 	MsgInvoiceNotifyLink            = "invoice.notify_link"
@@ -138,4 +138,4 @@ const (
 	MsgInvoiceNotifyVoided          = "invoice.notify_voided"
 )
 
-// [LLM Hub END: 发票通知]
+// [LLM Hub END: 发票通知] -- LLM Hub

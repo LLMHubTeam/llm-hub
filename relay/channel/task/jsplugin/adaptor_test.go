@@ -1629,7 +1629,7 @@ export function extractUsage(ctx) {
 	assert.Equal(t, "1080p", facts3["resolution"])
 }
 
-// [LLM Hub END: 任务适配器模型级用量架构覆盖测试] -- LLM Hub
+// [LLM Hub END: 任务适配器模型级用量架构配置测试] -- LLM Hub
 
 func TestTaskAdaptorAcceptsNormalizedLegacyTokenCounters(t *testing.T) {
 	source := `

@@ -1155,6 +1155,9 @@ func TestNewBuiltinBillingExpressions(t *testing.T) {
 		}{
 			{"qwen-image-3.0-pro", map[string]any{"output_image_type": "qima_output_1k", "image_count": float64(2), "input_image_count": float64(1)}, "1k", 32500},
 			{"qwen-image-3.0-pro", map[string]any{"output_image_type": "qima_output_2k", "image_count": float64(2), "input_image_count": float64(1)}, "2k", 63750},
+			// qwen-image-3.5, 2 images + 10 inputs: (2 * 0.08 + 10 * 0.05) / 8 = $0.0825 at 1K, (2 * 0.16 + 10 * 0.05) / 8 = $0.1025 at 2K.
+			{"qwen-image-3.5", map[string]any{"output_image_type": "qima_output_1k", "image_count": float64(2), "input_image_count": float64(10)}, "1k", 41250},
+			{"qwen-image-3.5", map[string]any{"output_image_type": "qima_output_2k", "image_count": float64(2), "input_image_count": float64(10)}, "2k", 51250},
 			{"z-image-turbo", map[string]any{"prompt_extend": false, "image_count": float64(2)}, "standard", 12500},
 			{"z-image-turbo", map[string]any{"prompt_extend": true, "image_count": float64(2)}, "prompt_extend", 25000},
 			{"wan2.6-i2v-flash", map[string]any{"audio": true, "resolution": "1080P", "seconds": float64(5)}, "1080p_audio", 156250},

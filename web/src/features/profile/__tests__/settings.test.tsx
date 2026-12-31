@@ -42,7 +42,8 @@ afterEach(() => vi.restoreAllMocks())
 
 /** The body a PUT sends over the wire: undefined fields are left out. */
 function sentBody(put: { mock: { calls: unknown[][] } }): unknown {
-  return JSON.parse(JSON.stringify(put.mock.calls[0][1]))
+  const body = JSON.stringify(put.mock.calls[0][1])
+  return JSON.parse(body)
 }
 
 describe('user settings saves across profile and security', () => {
@@ -331,7 +332,7 @@ describe('notifications a user receives', () => {
     expect(sentBody(put)).toMatchObject({ channel_notify_enabled: true })
   })
 
-  // [LLM Hub BEGIN: 发票通知]
+  // [LLM Hub BEGIN: 发票通知] -- LLM Hub
   it.each([
     { name: 'admin', role: ROLE.ADMIN, checked: false },
     { name: 'root', role: ROLE.SUPER_ADMIN, checked: true },
@@ -368,5 +369,5 @@ describe('notifications a user receives', () => {
     await save(onUpdate)
     expect(sentBody(put)).toMatchObject({ invoice_notify_enabled: true })
   })
-  // [LLM Hub END: 发票通知]
+  // [LLM Hub END: 发票通知] -- LLM Hub
 })
