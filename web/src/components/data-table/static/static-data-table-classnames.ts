@@ -1,6 +1,6 @@
 export const staticDataTableClassNames = {
-  container: 'overflow-hidden rounded-md border',
-  sectionContainer: 'border-border/60 rounded-lg',
+  container: 'overflow-hidden rounded-xl border',
+  sectionContainer: 'border-border/60 rounded-xl',
   embeddedContainer: 'rounded-none border-0',
   compactTable: 'text-sm',
   compactHeaderRow: 'hover:bg-transparent',
