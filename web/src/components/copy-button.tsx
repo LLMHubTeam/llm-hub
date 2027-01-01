@@ -17,7 +17,9 @@ interface CopyButtonProps {
   className?: string
   iconClassName?: string
   variant?: 'ghost' | 'outline' | 'default' | 'secondary' | 'destructive'
-  size?: 'default' | 'sm' | 'lg' | 'icon'
+  size?: 'default' | 'sm' | 'lg' | 'icon' | 'icon-xs'
+  disabled?: boolean
+  notify?: boolean
   tooltip?: string
   successTooltip?: string
   'aria-label'?: string
@@ -30,12 +32,14 @@ export function CopyButton({
   iconClassName,
   variant = 'ghost',
   size = 'icon',
+  disabled,
+  notify = false,
   tooltip,
   successTooltip,
   'aria-label': ariaLabel,
 }: CopyButtonProps) {
   const { t } = useTranslation()
-  const { copiedText, copyToClipboard } = useCopyToClipboard({ notify: false })
+  const { copiedText, copyToClipboard } = useCopyToClipboard({ notify })
   const isCopied = copiedText === value
   const resolvedTooltip = tooltip ?? t('Copy to clipboard')
   const resolvedSuccessTooltip = successTooltip ?? t('Copied!')
@@ -44,6 +48,8 @@ export function CopyButton({
 
   const button = (
     <Button
+      type='button'
+      disabled={disabled}
       variant={variant}
       size={size}
       className={cn('shrink-0', className)}

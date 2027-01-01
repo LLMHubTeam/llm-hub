@@ -1,4 +1,5 @@
 export type PerformanceSummary = {
+  avg_ttft_ms?: number
   avg_latency_ms: number
   success_rate: number
   avg_tps: number
@@ -37,11 +38,8 @@ export type PerformanceMetricsData = {
 
 export type SuccessRatePoint = { ts: number; success_rate: number }
 
-export type PerfModelSummary = {
+export type PerfModelSummary = PerformanceSummary & {
   model_name: string
-  avg_latency_ms: number
-  success_rate: number
-  avg_tps: number
   recent_success_series?: SuccessRatePoint[]
   request_count?: number
 }
