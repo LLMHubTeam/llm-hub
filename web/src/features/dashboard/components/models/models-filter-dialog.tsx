@@ -23,12 +23,14 @@ import {
 import {
   buildDefaultDashboardFilters,
   cleanFilters,
+  dashboardTimeRange,
+  granularityForRangeDays,
 } from '@/features/dashboard/lib'
 import type {
   DashboardChartPreferences,
   DashboardFilters,
 } from '@/features/dashboard/types'
-import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
+import type { TimeGranularity } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -43,15 +45,6 @@ interface ModelsFilterProps {
   descriptionKey?: string
 }
 
-// Quick-range presets imply a sensible granularity (matching the app's
-// range<->granularity pairing), so picking "7 Days" requests daily buckets
-// instead of leaving the granularity on its previous value (e.g. hourly).
-function granularityForRangeDays(days: number): TimeGranularity {
-  if (days <= 1) return 'hour'
-  if (days >= 29) return 'week'
-  return 'day'
-}
-
 // Highlights the matching quick-range button when the applied range spans an
 // exact preset; custom ranges leave every quick button unselected.
 function detectQuickRangeDays(
@@ -60,8 +53,12 @@ function detectQuickRangeDays(
   const start = filters?.start_timestamp
   const end = filters?.end_timestamp
   if (!start || !end) return null
-  const days = Math.round((end.getTime() - start.getTime()) / 86_400_000)
-  return TIME_RANGE_PRESETS.some((preset) => preset.days === days) ? days : null
+  return (
+    TIME_RANGE_PRESETS.find(({ days }) => {
+      const range = dashboardTimeRange(days, { end_timestamp: end })
+      return start.getTime() === range.start_timestamp * 1000
+    })?.days ?? null
+  )
 }
 
 /**
@@ -105,6 +102,12 @@ export function ModelsFilter(props: ModelsFilterProps) {
     setOpen(nextOpen)
   }
 
+  const invalidRange = Boolean(
+    filters.start_timestamp &&
+    filters.end_timestamp &&
+    filters.start_timestamp >= filters.end_timestamp
+  )
+
   const handleApply = () => {
     props.onFilterChange(
       cleanFilters(
@@ -116,12 +119,7 @@ export function ModelsFilter(props: ModelsFilterProps) {
 
   const handleReset = () => {
     const days = props.preferences.defaultTimeRangeDays
-    const { start, end } = getRollingDateRange(days)
-    setFilters({
-      ...buildDefaultDashboardFilters(props.preferences),
-      start_timestamp: start,
-      end_timestamp: end,
-    })
+    setFilters(buildDefaultDashboardFilters(props.preferences))
     setSelectedRange(days)
     props.onReset()
     setOpen(false)
@@ -138,12 +136,12 @@ export function ModelsFilter(props: ModelsFilterProps) {
   }
 
   const handleQuickRange = (days: number) => {
-    const { start, end } = getRollingDateRange(days)
+    const range = dashboardTimeRange(days)
 
     setFilters((prev) => ({
       ...prev,
-      start_timestamp: start,
-      end_timestamp: end,
+      start_timestamp: new Date(range.start_timestamp * 1000),
+      end_timestamp: new Date(range.end_timestamp * 1000),
       time_granularity: granularityForRangeDays(days),
     }))
     setSelectedRange(days)
@@ -173,7 +171,7 @@ export function ModelsFilter(props: ModelsFilterProps) {
             <RotateCcw className='mr-2 h-4 w-4' />
             {t('Reset')}
           </Button>
-          <Button onClick={handleApply} type='submit'>
+          <Button disabled={invalidRange} onClick={handleApply} type='submit'>
             <Search className='mr-2 h-4 w-4' />
             {t('Apply Filters')}
           </Button>
@@ -194,6 +192,7 @@ export function ModelsFilter(props: ModelsFilterProps) {
                   key={range.days}
                   type='button'
                   size='sm'
+                  aria-pressed={selectedRange === range.days}
                   variant={selectedRange === range.days ? 'default' : 'outline'}
                   onClick={() => handleQuickRange(range.days)}
                   className={cn(
@@ -232,6 +231,11 @@ export function ModelsFilter(props: ModelsFilterProps) {
                 }
                 placeholder={t('Select end time')}
               />
+              {invalidRange && (
+                <p role='alert' className='text-destructive text-xs'>
+                  {t('End time must be after start time')}
+                </p>
+              )}
             </div>
           </div>
 

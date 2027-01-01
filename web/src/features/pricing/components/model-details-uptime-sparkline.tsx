@@ -12,6 +12,7 @@ import {
   getSuccessRateDotClass,
   getSuccessRateTextClass,
 } from '@/features/performance-metrics/lib/format'
+import dayjs from '@/lib/dayjs'
 import { cn } from '@/lib/utils'
 
 import { aggregateUptime, type UptimeDayPoint } from '../lib/mock-stats'
@@ -31,7 +32,8 @@ import { aggregateUptime, type UptimeDayPoint } from '../lib/mock-stats'
 type SparklineSize = 'sm' | 'md'
 
 type UptimeSparklineProps = {
-  series: UptimeDayPoint[]
+  series: (Pick<UptimeDayPoint, 'date' | 'uptime_pct'> &
+    Partial<UptimeDayPoint>)[]
   overallSuccessRate?: number
   size?: SparklineSize
   showOverall?: boolean
@@ -48,6 +50,7 @@ function heightFor(uptime: number): string {
 }
 
 export function UptimeSparkline(props: UptimeSparklineProps) {
+  const { t } = useTranslation()
   const size = props.size ?? 'md'
   const showOverall = props.showOverall ?? true
 
@@ -72,7 +75,7 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
       <div
         className={cn('flex items-end', containerHeight, gap)}
         role='img'
-        aria-label={`30 day uptime ${overall.toFixed(2)}%`}
+        aria-label={`${t('Success rate')} ${formatUptimePct(overall)}`}
       >
         {props.series.map((day) => (
           <Tooltip key={day.date}>
@@ -98,9 +101,13 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
               />
             </TooltipTrigger>
             <TooltipContent side='top' className='font-mono text-xs'>
-              <div className='font-medium'>{day.date}</div>
+              <div className='font-medium'>
+                {day.date.includes('T')
+                  ? dayjs(day.date).format('YYYY-MM-DD HH:mm')
+                  : day.date}
+              </div>
               <div>{formatUptimePct(day.uptime_pct)}</div>
-              {day.outage_minutes > 0 && (
+              {(day.outage_minutes ?? 0) > 0 && (
                 <div className='text-muted-foreground'>
                   {day.outage_minutes} min outage
                 </div>
